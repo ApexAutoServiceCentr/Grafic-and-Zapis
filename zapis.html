@@ -509,7 +509,7 @@ var SN={};STS.forEach(function(s){SN[s.k]=s.n});
 /* ---------- роли и права ----------
    edit — создавать и менять записи (и ставить статусы), del — удалять записи, stats — статистика,
    set — настройки (посты, часы) и «Сотрудники и график» в графике, graf — менять график смен, users — пользователи и пароли */
-var ROLES={adm:{n:'Администратор сервиса',p:'edit del'},sc:{n:'Сервисный консультант',p:'edit del stats'},war:{n:'Гарантийный инженер',p:'edit stats'},mc:{n:'Мастер цеха',p:'edit del stats graf'},head:{n:'Руководитель сервиса',p:'edit del stats set graf'},dir:{n:'Директор',p:'edit del stats set graf'},mech:{n:'Механики',p:''},atz:{n:'Администратор торгового зала',p:''},ozch:{n:'Отдел запчастей',p:''},spk:{n:'СПК',p:''},owner:{n:'Владелец (управляет пользователями)',p:'edit del stats set graf users'}};
+var ROLES={adm:{n:'Администратор сервиса',p:'edit del'},sc:{n:'Сервисный консультант',p:'edit del stats'},war:{n:'Гарантийный инженер',p:'edit stats'},mc:{n:'Мастер цеха',p:'edit del stats graf'},head:{n:'Руководитель сервиса',p:'edit del stats set graf'},dir:{n:'Директор',p:'edit del stats set graf'},mech:{n:'Механики',p:''},atz:{n:'Администратор торгового зала',p:''},ozch:{n:'Отдел запчастей',p:''},spk:{n:'СПК',p:''},owner:{n:'Разработчик (управляет пользователями)',p:'edit del stats set graf users'}};
 var ROLE_ORDER=['adm','sc','war','mc','head','dir','ozch','spk','atz','mech','owner'];
 var UID=null;
 /* Функции, открытые пока только части ролей. Чтобы открыть функцию другим, добавьте их роли в список:
@@ -517,14 +517,14 @@ var UID=null;
 var FEAT={cnt:['owner'],wa:['owner'],tpl:['owner'],load:['owner'],stats:['owner'],mday:['owner'],print:['owner'],move:['owner'],obrAdd:['owner'],obrWork:['owner'],obrView:['owner'],obrRep:['owner'],zrep:['owner'],exp:ROLE_ORDER.slice(),tabG:ROLE_ORDER.filter(function(r){return r!=='atz'}),tabZ:ROLE_ORDER.filter(function(r){return r!=='atz'})};
 /* какие вкладки видит роль: «Обращения» по умолчанию — у тех, кому открыта хоть одна функция обращений */
 var TAB_L=[['tabG','График смен',''],['tabO','Обращения',''],['tabZ','Запись на сервис','']];
-var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['wa','WhatsApp в карточке','отправка сообщения клиенту','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; владелец — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»','']];
+var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['wa','WhatsApp в карточке','отправка сообщения клиенту','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; разработчик — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»','']];
 function featRoles(k){var a=state.cfg.acc&&state.cfg.acc.feat&&state.cfg.acc.feat[k];if(a)return a;if(k==='obrEdit'){var e=[];['obrAdd','obrWork'].forEach(function(x){featRoles(x).forEach(function(y){if(e.indexOf(y)<0)e.push(y)})});return e}if(k==='tabO'){var r=[];['obrAdd','obrWork','obrView'].forEach(function(x){featRoles(x).forEach(function(y){if(r.indexOf(y)<0)r.push(y)})});return r}return FEAT[k]||[]}
 function featNeed(k,r){var n=(FEAT_L.filter(function(x){return x[0]===k})[0]||[])[3];if(!n)return true;if(n==='mday')return featRoles('mday').indexOf(r)>=0;return roleBase(r).indexOf(n)>=0}
-/* владелец может сам выключить у себя функцию или вкладку (список acc.off); «Запись» у владельца всегда открыта — там вход и настройки */
+/* разработчик может сам выключить у себя функцию или вкладку (список acc.off); «Запись» у разработчика всегда открыта — там вход и настройки */
 function ownOff(k){var a=state.cfg.acc&&state.cfg.acc.off;return k!=='tabZ'&&!!a&&a.indexOf(k)>=0}
 function feat(k){var u=me();if(!u)return false;if(u.role==='owner')return !ownOff(k);return featRoles(k).indexOf(u.role)>=0&&featNeed(k,u.role)}
 function me(){var u=UID&&state.users&&state.users[UID];return u&&!u.del?u:null}
-/* основные права роли: из «Доступа к функциям» (настраивает владелец), иначе — как задано в ROLES */
+/* основные права роли: из «Доступа к функциям» (настраивает разработчик), иначе — как задано в ROLES */
 var BASE_P=[['edit','Создавать и менять записи','и ставить статусы'],['del','Удалять записи',''],['graf','Менять график смен','режимы корректировки'],['set','Сотрудники, посты, режим работы','и шаблоны сообщений']];
 function roleBase(r){var a=state.cfg.acc&&state.cfg.acc.base&&state.cfg.acc.base[r];if(a)return a;return ((ROLES[r]||{}).p||'').split(' ').filter(function(x){return x&&x!=='stats'})}
 function can(p){var u=me();if(!u||!ROLES[u.role])return false;if(u.role==='owner')return p==='stats'?feat('stats'):true;if(p==='users')return false;if(p==='stats')return feat('stats');return roleBase(u.role).indexOf(p)>=0}
@@ -725,7 +725,7 @@ function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
 function b64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))))}
 function ghUrl(p){return 'https://api.github.com/repos/'+encodeURIComponent(GH.owner)+'/'+encodeURIComponent(GH.repo)+p}
 function ghHead(x){var h={Accept:'application/vnd.github+json'},k;if(token)h.Authorization='Bearer '+token;if(x)for(k in x)h[k]=x[k];return h}
-/* Адрес репозитория по умолчанию берём из адреса страницы (владелец.github.io/репозиторий).
+/* Адрес репозитория по умолчанию берём из адреса страницы (разработчик.github.io/репозиторий).
    Без токена файлы читаем прямо с сайта GitHub Pages — у API без токена лимит 60 запросов в час на весь офис. */
 (function(){var h=location.hostname.toLowerCase();if(!/\.github\.io$/.test(h))return;var seg=location.pathname.split('/')[1]||'';
   GH.owner=h.replace(/\.github\.io$/,'');GH.repo=(seg&&!/\.html?$/i.test(seg))?seg:h;
@@ -827,7 +827,7 @@ async function absorb(f){
   var m=merge(state,rs);
   dirty=canon(m)!==canon(rs);
   state=m;
-  if(!me()){var gone=state.users[UID];dropKey();state=emptyState();showLock(gone?'Ваш пользователь удалён. Обратитесь к владельцу.':'');return false}
+  if(!me()){var gone=state.users[UID];dropKey();state=emptyState();showLock(gone?'Ваш пользователь удалён. Обратитесь к разработчику.':'');return false}
   cacheLocal();applyPerm();
   return true;
 }
@@ -896,7 +896,7 @@ function showLock(msg){
   }else if(!remoteReady){
     h='<div class="sub" style="margin:0">Загрузка…</div>';
   }else if(canWrite){
-    h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете владельцем — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль владельца потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль владельца, не короче 8 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
+    h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете разработчиком — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль разработчика потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль разработчика, не короче 8 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
   }else{
     h='<h2 style="margin-top:0">Защита данных ещё не включена</h2>'+note+'<div class="sub">Откройте страницу на устройстве, где введён токен GitHub, или введите токен ниже: появится шаг включения защиты.</div><div id="ghLock"></div>';
   }
@@ -1429,7 +1429,7 @@ function obDo(id,k,c,lv,nr){var o=state.o&&state.o[id],u=me();if(!obCanAct(o))re
   else if(k==='cons'||k==='other'){o.st='done';o.res=k;o.ct=now();o.cb=UID;o.cbn=u.name;o.note=c}
   else return 'Неизвестное действие';
   obSave(o);return ''}
-/* правка уже созданного обращения: владелец — любое; остальные — открытое, которое сами создали или ведут (или свободное, если отрабатывают обращения) */
+/* правка уже созданного обращения: разработчик — любое; остальные — открытое, которое сами создали или ведут (или свободное, если отрабатывают обращения) */
 function obCanEdit(o){var u=me();if(!(o&&u&&canWrite&&!o.del&&feat('obrEdit')))return false;if(u.role==='owner')return true;return obOpen(o)&&(o.byU===UID||o.resp===UID||(feat('obrWork')&&!o.resp))}
 var OB_EF=['way','client','phone','brand','model','year','why','desc'];
 function obEdit(id,f){var o=state.o&&state.o[id],u=me();if(!obCanEdit(o))return 'Нет прав менять это обращение';o=JSON.parse(JSON.stringify(o));
@@ -1440,7 +1440,7 @@ function obEdit(id,f){var o=state.o&&state.o[id],u=me();if(!obCanEdit(o))return 
   var ch={};OB_EF.forEach(function(k){var x=o[k]==null?'':String(o[k]),y=n[k]==null?'':String(n[k]);if(x!==y)ch[k]=[x,y]});
   if(!Object.keys(ch).length)return '';
   for(var k in n)o[k]=n[k];o.h=(o.h||[]).concat([{t:now(),n:u.name,a:'e',ch:ch}]);obSave(o);return ''}
-function obDel(id){var u=me(),o=state.o&&state.o[id];if(!u||u.role!=='owner'||!canWrite)return 'Удалять может только владелец';if(!o)return '';o=JSON.parse(JSON.stringify(o));o.del=true;obSave(o);return ''}
+function obDel(id){var u=me(),o=state.o&&state.o[id];if(!u||u.role!=='owner'||!canWrite)return 'Удалять может только разработчик';if(!o)return '';o=JSON.parse(JSON.stringify(o));o.del=true;obSave(o);return ''}
 function obShell(k){try{if(window.parent!==window&&parent.showTab&&parent.document.getElementById('fo')){parent.showTab(k);return true}}catch(e){}return false}
 /* «Записать» из обращения: переходим в таблицу записи, внизу — плашка с клиентом; карточка открывается, когда выберут время */
 function obBook(id){var o=state.o&&state.o[id];if(!obCanAct(o)||!can('edit'))return 'Нет прав записывать';  obPending=o.id;obBanUpd();obShell('zapis');return ''}
@@ -1588,7 +1588,7 @@ function pwDialog(title,o){o=o||{};return new Promise(function(res){
   ok.onclick=submit;no.onclick=function(){done(null)};
   m.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();submit()}else if(e.key==='Escape'){e.preventDefault();done(null)}};
 })}
-/* ---------- пользователи (только владелец) ---------- */
+/* ---------- пользователи (только разработчик) ---------- */
 var uOpen=false,uDelArm=null,uMsg='';
 function applyUBox(){var t=document.getElementById('uToggle');document.getElementById('uBox').style.display=uOpen?'':'none';t.textContent='Пользователи '+(uOpen?'▾':'▸');t.setAttribute('aria-expanded',uOpen);if(uOpen)renderUsers();fitMenu()}
 function closeU(){if(uOpen){uOpen=false;applyUBox()}}
@@ -1608,7 +1608,7 @@ function uErr(t,ok){var e=document.getElementById('uErr');if(e){e.style.color=ok
 async function setUserPw(id,pw){var w=await wrapFor(pw,SALT,KEY);if(await pwTaken(w.K,id))return 'Такой пароль уже есть у другого пользователя — придумайте другой';var u=state.users[id];u.iv=w.iv;u.w=w.w;u.u=now();return ''}
 document.getElementById('uToggle').onclick=function(){if(!uOpen&&!(canWrite&&KEY&&can('users')))return;var o=!uOpen;collapseMenuSections();uOpen=o;uDelArm=null;applyUBox()};
 document.getElementById('usr').addEventListener('change',function(e){var t=e.target;if(t.dataset.ur===undefined||!can('users'))return;var u=state.users[t.dataset.ur];if(!u)return;
-  if(u.role==='owner'&&t.value!=='owner'&&owners()<=1){uErr('Должен остаться хотя бы один владелец');t.value='owner';return}
+  if(u.role==='owner'&&t.value!=='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');t.value='owner';return}
   u.role=t.value;u.u=now();commit();uMsg='Роль «'+u.name+'» изменена';renderUsers();var e2=document.getElementById('uErr');if(e2)e2.style.color='var(--ok)'});
 document.getElementById('usr').addEventListener('click',async function(e){var t=e.target.closest('button');if(!t||!can('users'))return;
   if(t.id==='nuGo'){var name=fv('nuName').trim(),role=fv('nuRole'),pw=fv('nuPw');
@@ -1623,24 +1623,24 @@ document.getElementById('usr').addEventListener('click',async function(e){var t=
     var p=await pwDialog('Новый пароль: '+u.name,{two:true,ph:'Новый пароль, не короче 6 символов',check:async function(v){if(v.length<6)return 'Пароль должен быть не короче 6 символов';return await setUserPw(u.id,v)}});
     if(p!==null){commit();var _m='Пароль для «'+u.name+'» изменён';renderUsers();uErr(_m,true)}return}
   if(t.dataset.ud){var id2=t.dataset.ud,u2=state.users[id2];if(!u2||id2===UID)return;
-    if(u2.role==='owner'&&owners()<=1){uErr('Должен остаться хотя бы один владелец');return}
+    if(u2.role==='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');return}
     if(uDelArm!==id2){uDelArm=id2;renderUsers();return}
     state.users[id2]={id:id2,del:true,u:now(),name:u2.name};uDelArm=null;commit();var _m='Удалён: '+u2.name;renderUsers();uErr(_m,true)}
 });
 
-/* ---------- доступ к функциям (только владелец) ---------- */
+/* ---------- доступ к функциям (только разработчик) ---------- */
 var usrOpen=false,accOpen=false,ACC_R=['adm','sc','war','mc','head','dir','ozch','spk','atz','mech'];
 var ACC_S={owner:'Вла&shy;делец',adm:'Адм. сервиса',sc:'Консуль&shy;тант',war:'Гарант. инженер',mc:'Мастер цеха',head:'Руково&shy;дитель',dir:'Дирек&shy;тор',ozch:'ОЗЧ',spk:'СПК',atz:'АТЗ',mech:'Меха&shy;ники'};
 function accGet(){var a=state.cfg.acc?JSON.parse(JSON.stringify(state.cfg.acc)):{};a.base=a.base||{};a.feat=a.feat||{};a.off=a.off||[];ACC_R.forEach(function(r){if(!a.base[r])a.base[r]=roleBase(r).slice()});FEAT_L.concat(TAB_L).forEach(function(f){if(!a.feat[f[0]])a.feat[f[0]]=featRoles(f[0]).filter(function(r){return r!=='owner'})});return a}
 function accHtml(){var a=accGet(),hd='<tr><th class="f">'+'%s'+'</th>'+ACC_R.map(function(r){return '<th>'+ACC_S[r]+'</th>'}).join('')+'</tr>';
-  var h='<details class="acc" id="accD"'+(accOpen?' open':'')+'><summary>Доступ к функциям</summary><div class="sub" style="margin:4px 0 0">Отметьте, что можно каждой роли. Владелец может выключить у себя вкладки и новые функции; основные права и вкладка «Запись» у владельца всегда открыты. Сохраняется сразу и действует на всех устройствах.</div>';
+  var h='<details class="acc" id="accD"'+(accOpen?' open':'')+'><summary>Доступ к функциям</summary><div class="sub" style="margin:4px 0 0">Отметьте, что можно каждой роли. Разработчик может выключить у себя вкладки и новые функции; основные права и вкладка «Запись» у разработчика всегда открыты. Сохраняется сразу и действует на всех устройствах.</div>';
   var hdO='<tr><th class="f">%s</th><th>'+ACC_S.owner+'</th>'+ACC_R.map(function(r){return '<th>'+ACC_S[r]+'</th>'}).join('')+'</tr>';
-  function oc(k,lbl){return k==='tabZ'?'<td><input type="checkbox" checked disabled title="У владельца всегда открыта: здесь вход и настройки" aria-label="Владелец: '+esc(lbl)+'"></td>':'<td><input type="checkbox" data-ao="'+k+'"'+(a.off.indexOf(k)<0?' checked':'')+' aria-label="Владелец: '+esc(lbl)+'"></td>'}
+  function oc(k,lbl){return k==='tabZ'?'<td><input type="checkbox" checked disabled title="У разработчика всегда открыта: здесь вход и настройки" aria-label="Разработчик: '+esc(lbl)+'"></td>':'<td><input type="checkbox" data-ao="'+k+'"'+(a.off.indexOf(k)<0?' checked':'')+' aria-label="Разработчик: '+esc(lbl)+'"></td>'}
   h+='<h4>Вкладки</h4><div class="tw"><table>'+hdO.replace('%s','Вкладка');
   TAB_L.forEach(function(f){h+='<tr><td class="f">'+f[1]+'</td>'+oc(f[0],f[1])+ACC_R.map(function(r){return '<td><input type="checkbox" data-af="'+f[0]+'" data-r="'+r+'"'+(a.feat[f[0]].indexOf(r)>=0?' checked':'')+' aria-label="'+esc(ROLES[r].n+': вкладка '+f[1])+'"></td>'}).join('')+'</tr>'});
   h+='</table></div><div class="sub" style="margin:4px 0 0">Что делать во вкладке «Обращения», задаётся ниже в «Новых функциях». Вход в программу всегда на экране записи, после входа сотрудник попадает в открытую ему вкладку.</div>';
   h+='<h4>Основные права</h4><div class="tw"><table>'+hdO.replace('%s','Право');
-  BASE_P.forEach(function(p){h+='<tr><td class="f">'+p[1]+(p[2]?'<small>'+p[2]+'</small>':'')+'</td><td><input type="checkbox" checked disabled title="У владельца основные права всегда открыты" aria-label="Владелец: '+esc(p[1])+'"></td>'+ACC_R.map(function(r){return '<td><input type="checkbox" data-ab="'+p[0]+'" data-r="'+r+'"'+(a.base[r].indexOf(p[0])>=0?' checked':'')+' aria-label="'+esc(ROLES[r].n+': '+p[1])+'"></td>'}).join('')+'</tr>'});
+  BASE_P.forEach(function(p){h+='<tr><td class="f">'+p[1]+(p[2]?'<small>'+p[2]+'</small>':'')+'</td><td><input type="checkbox" checked disabled title="У разработчика основные права всегда открыты" aria-label="Разработчик: '+esc(p[1])+'"></td>'+ACC_R.map(function(r){return '<td><input type="checkbox" data-ab="'+p[0]+'" data-r="'+r+'"'+(a.base[r].indexOf(p[0])>=0?' checked':'')+' aria-label="'+esc(ROLES[r].n+': '+p[1])+'"></td>'}).join('')+'</tr>'});
   h+='</table></div><div class="sub" style="margin:4px 0 0">Осторожно: без права «Создавать и менять записи» роль не сможет записывать клиентов. Менять записи и график на устройстве можно только с введённым токеном GitHub.</div>';
   h+='<h4>Новые функции</h4><div class="tw"><table>'+hdO.replace('%s','Функция');
   FEAT_L.forEach(function(f){h+='<tr><td class="f">'+f[1]+(f[2]?'<small>'+f[2]+'</small>':'')+'</td>'+oc(f[0],f[1])+ACC_R.map(function(r){var need=f[3],ok=!need||(need==='mday'?a.feat.mday.indexOf(r)>=0:a.base[r].indexOf(need)>=0);
