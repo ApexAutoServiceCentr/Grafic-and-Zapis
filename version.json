@@ -1,0 +1,53 @@
+{
+ "version": "1.5.0",
+ "notes": "Меню ☰ в стиле программы. «Инструменты разработчика» — только у разработчика. WhatsApp — в обычном оформлении.",
+ "minElectron": "39.0.0",
+ "installer": "",
+ "files": [
+  {
+   "name": "icon.ico",
+   "sha256": "e1c9ede0991082b9e19ab7b75dd6c69a2dc324a82f8c54f1c30308cd45f7c3f9",
+   "size": 12513
+  },
+  {
+   "name": "main.js",
+   "sha256": "ea12b11bf5ae3de768b491bad85aaa5898235697dd7352b6e2d43776584dd251",
+   "size": 26100
+  },
+  {
+   "name": "menu-preload.js",
+   "sha256": "cde0bee1f35bed1d1b6bd0fb03ea5b47816d0b1d7167e53145f65b0cd1780679",
+   "size": 252
+  },
+  {
+   "name": "menu.html",
+   "sha256": "32dcbaa986d691003a1ee16e6dacae55148b27293383e7108351633e6b8ef095",
+   "size": 4471
+  },
+  {
+   "name": "offline.html",
+   "sha256": "19a2ec5b0ff3eea21d3ad6258396e998709a01ae205c5250dbd46ac3171dcabc",
+   "size": 1777
+  },
+  {
+   "name": "preload.js",
+   "sha256": "d821ebb26fcf0fdbf55d094ca1d209cf2fb7fa0f79f84dd83bd8efd4bf32f676",
+   "size": 877
+  },
+  {
+   "name": "title-preload.js",
+   "sha256": "a6e3734e54f19e144fa3dfc10c7e3fb145956b1fab0641ecd4df5301255e2132",
+   "size": 252
+  },
+  {
+   "name": "title.html",
+   "sha256": "8b7bcb84b25ce98d632fc4235873f4fdc09d8f9dc6d026d930f3c866e6d4fe11",
+   "size": 2197
+  },
+  {
+   "name": "wa-offline.html",
+   "sha256": "45c7a2c33a5d7a6f88b084d2e7a4ec7a1fefa7b13bf9a4f4a7fc8e89437e4e7b",
+   "size": 1041
+  }
+ ]
+}
