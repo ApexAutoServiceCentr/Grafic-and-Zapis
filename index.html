@@ -26,6 +26,7 @@ iframe.off,.pg.off{visibility:hidden;pointer-events:none;z-index:-1}
 .wah .st i{width:9px;height:9px;border-radius:50%;background:#22c55e;flex:none}
 .wah button{font:inherit;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;height:38px;padding:0 14px;cursor:pointer;margin-left:auto}
 .wah button:hover{background:var(--bd)}
+.wah button:focus:not(:focus-visible){outline:none}
 #waHost{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:14px;text-align:center;padding:20px}
 @media (max-width:1499px){.wah .tswph{width:238px}}
 @media (max-width:999px){.wah{padding-left:12px;padding-right:12px}}
@@ -152,7 +153,10 @@ if(DK){
 }else document.getElementById('fw').remove();
 /* смена темы из меню пользователя любого раздела: применяем к общей странице и всем разделам сразу */
 window.themeAll=function(){var t='';try{t=localStorage.getItem('app-theme')||''}catch(e){}if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');
-  ['fg','fo','fz'].forEach(function(id){try{var w=document.getElementById(id).contentWindow;if(w.themeApply)w.themeApply()}catch(e){}})};
+  ['fg','fo','fz'].forEach(function(id){try{var w=document.getElementById(id).contentWindow;if(w.themeApply)w.themeApply()}catch(e){}});dkTheme()};
+/* программа для ПК красит под выбранную тему свою строку заголовка и WhatsApp */
+function dkTheme(){if(!DK||!DK.theme)return;var t='';try{t=localStorage.getItem('app-theme')||''}catch(e){}try{DK.theme(t)}catch(e){}}
+dkTheme();
 </script>
 </body>
 </html>
