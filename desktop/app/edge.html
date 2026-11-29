@@ -1,0 +1,31 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+:root{--bg:#1d2026;--bd:#2d323a;--tx:#c9ced6;--hv:#262a31;--ac:#25a35a}
+@media (prefers-color-scheme:light){:root{--bg:#f1f2f4;--bd:#dfe2e7;--tx:#454b55;--hv:#e6e8ec;--ac:#1f8f4e}}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font:13px system-ui,"Segoe UI",sans-serif;user-select:none}
+#tab{position:absolute;inset:0;background:var(--bg);border-left:1px solid var(--bd);color:var(--tx);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#tab:hover{background:var(--hv)}
+#tab span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.3px;font-weight:600;display:flex;align-items:center;gap:8px}
+#tab i{width:9px;height:9px;border-radius:50%;background:var(--ac);display:inline-block}
+#split{position:absolute;inset:0;background:var(--bd);cursor:col-resize;display:none}
+#split:hover{background:var(--ac)}
+#guide{position:absolute;top:0;bottom:0;width:4px;background:var(--ac);display:none;pointer-events:none}
+body.drag{cursor:col-resize}
+</style></head><body>
+<div id="tab" title="Открыть WhatsApp (Ctrl+Shift+W)"><span><i></i><b id="tl">WhatsApp</b></span></div>
+<div id="split" title="Потяните, чтобы изменить ширину панели"></div>
+<div id="guide"></div>
+<script>
+var mode='closed',tab=document.getElementById('tab'),split=document.getElementById('split'),guide=document.getElementById('guide');
+function show(){tab.style.display=mode==='panel'?'none':'flex';split.style.display=mode==='panel'?'block':'none';document.getElementById('tl').textContent=mode==='window'?'WhatsApp ↗':'WhatsApp';tab.title=mode==='window'?'WhatsApp открыт в отдельном окне — показать его':'Открыть WhatsApp (Ctrl+Shift+W)'}
+ui.on('mode',function(m){mode=m;show()});
+tab.onclick=function(){ui.send(mode==='window'?'focuswin':'open')};
+split.addEventListener('mousedown',function(e){e.preventDefault();ui.send('drag-start',e.screenX)});
+ui.on('dragging',function(on){document.body.classList.toggle('drag',on);split.style.display=on?'none':(mode==='panel'?'block':'none');guide.style.display=on?'block':'none';if(on)guide.style.left='-10px'});
+ui.on('guide',function(x){guide.style.left=(x+1)+'px'});
+addEventListener('mousemove',function(e){if(document.body.classList.contains('drag'))ui.send('drag-move',e.clientX)});
+addEventListener('mouseup',function(){if(document.body.classList.contains('drag'))ui.send('drag-end')});
+addEventListener('blur',function(){if(document.body.classList.contains('drag'))ui.send('drag-end')});
+show();
+</script></body></html>

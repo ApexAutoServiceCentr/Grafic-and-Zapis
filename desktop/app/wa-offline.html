@@ -1,0 +1,7 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>WhatsApp</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>html,body{height:100%;margin:0}body{background:#111b21;color:#e9edef;font:14px/1.5 system-ui,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;box-sizing:border-box}
+a{color:#53bdeb;cursor:pointer}small{display:block;color:#8696a0;margin-top:10px;font-size:12px}</style></head><body><div>
+<b>Нет связи с WhatsApp</b><br>Проверьте интернет — WhatsApp подключится сам.<br><a id="r">Повторить сейчас</a><small id="s"></small></div>
+<script>var e=new URLSearchParams(location.search).get('e')||'';document.getElementById('s').textContent=e;
+function go(){location.href='https://web.whatsapp.com/'}document.getElementById('r').onclick=go;addEventListener('online',go);setTimeout(go,20000);</script></body></html>

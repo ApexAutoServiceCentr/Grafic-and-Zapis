@@ -1,0 +1,48 @@
+{
+ "version": "1.2.0",
+ "notes": "Автообновление программы, WhatsApp в панели и в отдельном окне.",
+ "minElectron": "39.0.0",
+ "installer": "",
+ "files": [
+  {
+   "name": "edge.html",
+   "sha256": "f0a76e0c6eebc01eb55db7c11e895ac1c551e27b9fa6d346e5534266a2e24a45",
+   "size": 2772
+  },
+  {
+   "name": "icon.ico",
+   "sha256": "e1c9ede0991082b9e19ab7b75dd6c69a2dc324a82f8c54f1c30308cd45f7c3f9",
+   "size": 12513
+  },
+  {
+   "name": "main.js",
+   "sha256": "f61a3b139b4d795b409f013eaa01e439fbf79f0909cca74e16f631659600546a",
+   "size": 26399
+  },
+  {
+   "name": "offline.html",
+   "sha256": "19a2ec5b0ff3eea21d3ad6258396e998709a01ae205c5250dbd46ac3171dcabc",
+   "size": 1777
+  },
+  {
+   "name": "preload.js",
+   "sha256": "7343f31170eb5203401526ddc93571791ad095b7c7220aa298fe130272b59e71",
+   "size": 309
+  },
+  {
+   "name": "ui-preload.js",
+   "sha256": "837d674d3d4144c95e5903b416489c066a1a6af861b53c1c377b1f0479ce7874",
+   "size": 228
+  },
+  {
+   "name": "wa-bar.html",
+   "sha256": "cd37aafffea38a0a7e9815c0b0d18420641c4bb5b23d33ba602a0f5a9ac44e66",
+   "size": 1979
+  },
+  {
+   "name": "wa-offline.html",
+   "sha256": "45c7a2c33a5d7a6f88b084d2e7a4ec7a1fefa7b13bf9a4f4a7fc8e89437e4e7b",
+   "size": 1041
+  }
+ ]
+}

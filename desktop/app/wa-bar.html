@@ -1,0 +1,25 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+:root{--bg:#1d2026;--bd:#2d323a;--tx:#eceef1;--mu:#9aa1ab;--hv:#2a2f37;--ac:#25a35a}
+@media (prefers-color-scheme:light){:root{--bg:#f7f8fa;--bd:#dfe2e7;--tx:#1b1d21;--mu:#5d6470;--hv:#eceef1;--ac:#1f8f4e}}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font:13px system-ui,"Segoe UI",sans-serif;user-select:none}
+.b{height:100%;box-sizing:border-box;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:4px;padding:0 6px 0 12px;color:var(--tx)}
+.t{font-weight:600;display:flex;align-items:center;gap:7px;flex:1;min-width:0}.t i{width:8px;height:8px;border-radius:50%;background:var(--ac)}
+button{font:inherit;color:var(--mu);background:transparent;border:0;border-radius:7px;height:26px;padding:0 9px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--hv);color:var(--tx)}
+button.x{font-size:17px;padding:0 8px;line-height:1}
+</style></head><body><div class="b">
+<span class="t"><i></i>WhatsApp</span>
+<button id="rl" title="Обновить WhatsApp">⟳</button>
+<button id="dt"></button>
+<button id="cl" class="x" title="Скрыть панель (Ctrl+Shift+W)">×</button>
+</div><script>
+var where=new URLSearchParams(location.search).get('where');
+var dt=document.getElementById('dt'),cl=document.getElementById('cl');
+if(where==='window'){dt.textContent='⇤ Вернуть в панель';dt.title='Встроить WhatsApp обратно в главное окно, справа';cl.style.display='none'}
+else{dt.textContent='Открепить ↗';dt.title='Открыть WhatsApp в отдельном окне'}
+dt.onclick=function(){ui.send(where==='window'?'attach':'detach')};
+cl.onclick=function(){ui.send('close')};
+document.getElementById('rl').onclick=function(){ui.send('reload')};
+</script></body></html>
