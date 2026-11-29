@@ -266,8 +266,8 @@ try{flt=localStorage.getItem('obr-flt')||'all'}catch(e){}
 var TYK={},delArm=null,TOUCH=false;try{TOUCH=matchMedia('(pointer:coarse)').matches}catch(e){}
 
 function tag(o){if(o.st==='done')return '<span class="ot done">'+(RES[o.res]||'Закрыто')+'</span>';var nr=(o.tries||[]).filter(function(x){return x.k==='wip'||x.nr}).length;if(o.st==='later')return '<span class="ot later">'+(nr?'Недозвон ×'+nr+' · п':'П')+'ерезвонить '+hm(o.later)+'</span>';if(o.st==='wip')return '<span class="ot wip">Недозвон ×'+nr+'</span>';return '<span class="ot new">Новое</span>'}
-/* что видит сотрудник: владелец и «видеть все» — всё; кто отрабатывает — все открытые и закрытые с его участием; кто только создаёт — свои */
-/* «Все» и «Открытые» — все обращения; «Закрытые» — свои (кто принял, вёл или закрыл); владельцу и «видеть все» — все закрытые */
+/* что видит сотрудник: разработчик и «видеть все» — всё; кто отрабатывает — все открытые и закрытые с его участием; кто только создаёт — свои */
+/* «Все» и «Открытые» — все обращения; «Закрытые» — свои (кто принял, вёл или закрыл); разработчику и «видеть все» — все закрытые */
 function visible(o,f,me){return true}
 function myDone(o,f,me){return me.owner||f.view||o.resp===me.id||o.cb===me.id||o.byU===me.id}
 function mine(o,f,me){return f.work?(o.st!=='done'&&(o.resp===me.id||!o.resp)):o.byU===me.id}
