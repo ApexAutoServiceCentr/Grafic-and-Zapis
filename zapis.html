@@ -1360,7 +1360,10 @@ document.getElementById('fMsgC').onclick=async function(){var t=msgFor(msgCur())
    есть расширение «Apex — WhatsApp в одной вкладке» → чат открывается в уже открытой вкладке без перезагрузки;
    расширения нет → как раньше, через новую вкладку. */
 function waOpen(phone,text){var url='https://web.whatsapp.com/send?phone='+phone+'&text='+encodeURIComponent(text);
-  function old(){var w=window.open(url,'zapis-whatsapp');try{if(w)w.focus()}catch(e){}msgOk('Чат открыт во вкладке WhatsApp Web — после отправки отметьте «Клиент предупреждён»')}
+  /* в программе для ПК ссылку перехватывает сама программа и открывает чат в своей панели WhatsApp */
+  var dk=false;try{dk=!!(window.apexDesktop||parent.apexDesktop)}catch(e){}
+  function old(){var w=window.open(url,'zapis-whatsapp');try{if(w)w.focus()}catch(e){}msgOk((dk?'Чат открыт в панели WhatsApp':'Чат открыт во вкладке WhatsApp Web')+' — после отправки отметьте «Клиент предупреждён»')}
+  if(dk){old();return}
   if(document.documentElement.dataset.apexWa!=='1'){old();return}
   var id=Date.now()+''+Math.random(),done=false;
   function on(e){if(e.source!==window||!e.data||e.data.type!=='APEX_WA_RESULT'||e.data.id!==id)return;done=true;window.removeEventListener('message',on);
