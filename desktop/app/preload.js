@@ -1,4 +1,14 @@
 'use strict';
-/* сайт может узнать, что открыт в программе для ПК (пригодится для связи с 1С) */
-const { contextBridge } = require('electron');
-contextBridge.exposeInMainWorld('apexDesktop', { isDesktop: true, electron: process.versions.electron });
+/* сайт узнаёт, что открыт в программе для ПК, и управляет вкладкой WhatsApp */
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('apexDesktop', {
+  isDesktop: true,
+  electron: process.versions.electron,
+  wa: {
+    enable: () => ipcRenderer.send('wa', 'enable'),
+    show: (r) => ipcRenderer.send('wa', 'show', r && { x: +r.x || 0, y: +r.y || 0, width: +r.width || 0, height: +r.height || 0 }),
+    hide: () => ipcRenderer.send('wa', 'hide'),
+    reload: () => ipcRenderer.send('wa', 'reload')
+  },
+  onWa: (cb) => ipcRenderer.on('wa-msg', (e, m) => { try { cb(m); } catch (x) {} })
+});

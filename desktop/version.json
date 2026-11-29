@@ -1,14 +1,9 @@
 {
- "version": "1.2.0",
- "notes": "Автообновление программы, WhatsApp в панели и в отдельном окне.",
+ "version": "1.3.0",
+ "notes": "Новое название — Apex Auto Service. WhatsApp теперь отдельная вкладка после «Записи»; чат с клиентом открывается без перезагрузки WhatsApp.",
  "minElectron": "39.0.0",
  "installer": "",
  "files": [
-  {
-   "name": "edge.html",
-   "sha256": "f0a76e0c6eebc01eb55db7c11e895ac1c551e27b9fa6d346e5534266a2e24a45",
-   "size": 2772
-  },
   {
    "name": "icon.ico",
    "sha256": "e1c9ede0991082b9e19ab7b75dd6c69a2dc324a82f8c54f1c30308cd45f7c3f9",
@@ -16,8 +11,8 @@
   },
   {
    "name": "main.js",
-   "sha256": "f61a3b139b4d795b409f013eaa01e439fbf79f0909cca74e16f631659600546a",
-   "size": 26399
+   "sha256": "ba402e84010414a58868a9d45312f0aedaed2f1d547158cc7ea42dfc3c74365c",
+   "size": 22072
   },
   {
    "name": "offline.html",
@@ -26,18 +21,8 @@
   },
   {
    "name": "preload.js",
-   "sha256": "7343f31170eb5203401526ddc93571791ad095b7c7220aa298fe130272b59e71",
-   "size": 309
-  },
-  {
-   "name": "ui-preload.js",
-   "sha256": "837d674d3d4144c95e5903b416489c066a1a6af861b53c1c377b1f0479ce7874",
-   "size": 228
-  },
-  {
-   "name": "wa-bar.html",
-   "sha256": "cd37aafffea38a0a7e9815c0b0d18420641c4bb5b23d33ba602a0f5a9ac44e66",
-   "size": 1979
+   "sha256": "f2bf574e6049eb9e8bd47e2c87dcb97e0c7b55d7872b0f990c85661e3e7b6b5a",
+   "size": 697
   },
   {
    "name": "wa-offline.html",
