@@ -2,7 +2,7 @@
 /* Программа Apex Auto Service для ПК: окно с сайтом (график смен, обращения, запись на сервис) + вкладка WhatsApp.
    Интерфейс берётся с сайта на GitHub Pages и обновляется сам. Данные и синхронизация — те же, что на сайте.
    Вкладка WhatsApp: сайт сообщает, где на экране область для WhatsApp, программа кладёт туда WhatsApp Web. */
-const { app, BaseWindow, WebContentsView, Menu, shell, dialog, session, ipcMain, net } = require('electron');
+const { app, BaseWindow, WebContentsView, Menu, shell, dialog, session, ipcMain, net, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -15,6 +15,7 @@ const APP_PATH = new URL(SITE).pathname;
 const WA_HOME = 'https://web.whatsapp.com/';
 const WA_PART = 'persist:whatsapp';
 const ICON = path.join(__dirname, 'icon.ico');
+const TITLE_H = 36;   /* своя строка заголовка (шрифт как у логотипа); кнопки «свернуть/развернуть/закрыть» рисует Windows */
 
 /* настройки программы (вход, тема, размер окна, вход в WhatsApp) — в %APPDATA%\ApexService */
 app.setName(APP_NAME);
@@ -54,7 +55,9 @@ function waSendUrl(p) { return p.phone ? WA_HOME + 'send?phone=' + p.phone + (p.
 function openOutside(url) { if (/^(https?|mailto|tel):/i.test(url)) shell.openExternal(url); }
 
 /* ---------- окно ---------- */
-let win = null, appView = null, waView = null, waShown = false, waRect = null;
+let win = null, appView = null, titleView = null, waView = null, waShown = false, waRect = null, section = '';
+let dark = true;
+function toTitle(m) { try { if (titleView) titleView.webContents.send('title-msg', m); } catch (e) {} }
 function toApp(m) { try { if (appView) appView.webContents.send('wa-msg', m); } catch (e) {} }
 
 function ensureWa() {
@@ -78,14 +81,61 @@ function ensureWa() {
   });
   /* непрочитанные — из заголовка «(3) WhatsApp» */
   wc.on('page-title-updated', (e, t) => { const m = /^\((\d+)\)/.exec(t || ''); toApp({ unread: m ? +m[1] : 0 }); });
-  wc.on('did-finish-load', () => { if (/web\.whatsapp\.com/.test(wc.getURL())) { toApp({ status: 'WhatsApp' }); waStyle(); } });
+  wc.on('did-finish-load', () => { waCssKey = null; waCssText = ''; if (/web\.whatsapp\.com/.test(wc.getURL())) { toApp({ status: 'WhatsApp' }); waStyleLoop(); } });
   wc.loadURL(WA_HOME);
 }
-/* мелкая чистка WhatsApp: прячем рекламу «Установите WhatsApp для Windows» */
-function waStyle() {
-  if (!waView) return;
-  waView.webContents.insertCSS('[data-testid="intro-md-beta-logo-dark"],[data-testid="intro-md-beta-logo-light"]{display:none!important}').catch(() => {});
+/* ---------- оформление WhatsApp под программу ----------
+   WhatsApp задаёт цвета через CSS-переменные. Читаем их со страницы и перекрашиваем: зелёные — в наш синий,
+   зеленовато-серые фоны — в наши нейтральные серые. Имена переменных берём со страницы, поэтому после обновлений
+   WhatsApp перекраска в основном продолжает работать; если что-то не перекрасилось — останется как в WhatsApp.
+   Выключается в меню: WhatsApp → «Оформление как в программе». */
+let waCssKey = null, waCssText = '', waTimer = null;
+function waScan() {
+  /* выполняется внутри страницы WhatsApp, возвращает готовый CSS */
+  var cv = document.createElement('canvas').getContext('2d'), seen = {}, rules = {};
+  function norm(v) { try { cv.fillStyle = '#000'; cv.fillStyle = v; return cv.fillStyle; } catch (e) { return null; } }
+  function rgb(c) { var m; if (c[0] === '#') return [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16), 1]; m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return null; var p = m[1].split(',').map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+  function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = 0, s = 0, l = (mx + mn) / 2; if (mx !== mn) { var d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }
+  function out(h, s, l, a) { return 'hsla(' + Math.round(h) + ',' + Math.round(s * 100) + '%,' + Math.round(l * 100) + '%,' + (+a.toFixed(3)) + ')'; }
+  function map(v) {
+    var c = norm(v); if (!c) return null; var p = rgb(c); if (!p) return null; var q = hsl(p[0], p[1], p[2]), h = q[0], s = q[1], l = q[2];
+    if (s < 0.04) return null;                                   /* чистые серые/белые не трогаем */
+    if (h >= 85 && h <= 180 && s >= 0.3) {                       /* зелёные WhatsApp → синий программы */
+      if (l > 0.25 && l < 0.6) l = Math.max(l, 0.52);
+      return out(220, Math.min(s, 0.85), l, p[3]);
+    }
+    if (s < 0.45) return out(220, Math.min(s, 0.13), l, p[3]);   /* зеленовато-серые фоны → нейтральные */
+    return null;
+  }
+  /* стили WhatsApp лежат на другом сервере и напрямую не читаются, поэтому берём вычисленные значения переменных с верхних элементов */
+  var els = [['html', document.documentElement], ['body', document.body], ['#app', document.getElementById('app')], ['#app > div', document.querySelector('#app > div')]];
+  els.forEach(function (pair) {
+    var el = pair[1]; if (!el) return; var cs = getComputedStyle(el);
+    for (var j = 0; j < cs.length; j++) {
+      var n = cs[j]; if (n.indexOf('--') !== 0 || seen[pair[0] + n]) continue; seen[pair[0] + n] = 1;
+      var m = map(cs.getPropertyValue(n).trim()); if (!m) continue;
+      (rules[pair[0]] = rules[pair[0]] || []).push(n + ':' + m + ' !important');
+    }
+  });
+  var css = Object.keys(rules).map(function (sel) { return sel + '{' + rules[sel].join(';') + '}'; }).join('\n');
+  return css + '\n[data-testid="intro-md-beta-logo-dark"],[data-testid="intro-md-beta-logo-light"]{display:none!important}';
 }
+async function waTheme(fresh) {
+  if (!waView) return;
+  const wc = waView.webContents;
+  if (!/^https:\/\/web\.whatsapp\.com\//.test(wc.getURL())) return;
+  try {
+    /* при смене темы сначала снимаем свою перекраску, чтобы прочитать настоящие цвета новой темы */
+    if (fresh && waCssKey) { await wc.removeInsertedCSS(waCssKey).catch(() => {}); waCssKey = null; waCssText = ''; }
+    const css = ST.waStyle === false ? '' : await wc.executeJavaScript('(' + waScan.toString() + ')()', true);
+    if (css === waCssText) return;
+    if (waCssKey) { await wc.removeInsertedCSS(waCssKey).catch(() => {}); waCssKey = null; }
+    waCssText = css;
+    if (css) waCssKey = await wc.insertCSS(css, { cssOrigin: 'author' });
+  } catch (e) {}
+}
+/* WhatsApp догружает стили частями — первые минуты перепроверяем чаще */
+function waStyleLoop() { clearInterval(waTimer); let n = 0; waTimer = setInterval(() => { waTheme(n < 6); if (++n === 24) { clearInterval(waTimer); waTimer = setInterval(() => waTheme(false), 60000); } }, 5000); waTheme(true); }
 
 function placeWa() {
   if (!win || win.isDestroyed() || !waView) return;
@@ -139,24 +189,35 @@ function editMenu(p) {
 function layout() {
   if (!win || win.isDestroyed()) return;
   const b = win.getContentBounds();
-  appView.setBounds({ x: 0, y: 0, width: b.width, height: b.height });
+  const full = win.isFullScreen(), th = full ? 0 : TITLE_H;
+  titleView.setBounds({ x: 0, y: 0, width: b.width, height: th });
+  appView.setBounds({ x: 0, y: th, width: b.width, height: Math.max(0, b.height - th) });
   placeWa();
 }
 
 function createWindow() {
   loadState();
-  win = new BaseWindow({ width: 1366, height: 860, minWidth: 380, minHeight: 500, ...(ST.bounds || {}), show: false, autoHideMenuBar: true, backgroundColor: '#14161a', icon: ICON, title: APP_NAME });
+  win = new BaseWindow({ width: 1366, height: 860, minWidth: 380, minHeight: 500, ...(ST.bounds || {}), show: false, autoHideMenuBar: true, backgroundColor: '#14161a', icon: ICON, title: APP_NAME,
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#14161a', symbolColor: '#c9ced6', height: TITLE_H } });
   if (ST.max) win.maximize();
   appView = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
   appView.setBackgroundColor('#14161a');
   win.contentView.addChildView(appView);
+  titleView = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'title-preload.js'), contextIsolation: true, sandbox: true } });
+  titleView.setBackgroundColor('#14161a');
+  win.contentView.addChildView(titleView);
+  titleView.webContents.loadFile(path.join(__dirname, 'title.html'));
+  titleView.webContents.on('did-finish-load', () => toTitle({ dark, section, name: APP_NAME }));
+  win.on('enter-full-screen', layout); win.on('leave-full-screen', layout);
 
   const wc = appView.webContents;
   let shown = false; const show = () => { if (!shown) { shown = true; win.show(); wc.focus(); } };
   wc.once('did-finish-load', show); setTimeout(show, 4000);
   wc.once('did-finish-load', () => { bootOk(); setTimeout(() => checkUpdate(false), 15000); setInterval(() => checkUpdate(false), 3 * 3600 * 1000); });
   if (ST.zoom) wc.once('did-finish-load', () => wc.setZoomFactor(ST.zoom));
-  wc.on('page-title-updated', (e, t) => { e.preventDefault(); win.setTitle(t && t !== APP_NAME ? APP_NAME + ' — ' + t : APP_NAME); });
+  wc.on('page-title-updated', (e, t) => { e.preventDefault(); section = t && t !== APP_NAME ? t : ''; win.setTitle(section ? APP_NAME + ' — ' + section : APP_NAME); toTitle({ section }); });
+  /* горячие клавиши работают и без видимой строки меню */
+  wc.on('before-input-event', (e, i) => { if (i.type !== 'keyDown') return; const k = hotkey(i); if (k) { e.preventDefault(); k(); } });
   /* перезагрузили сайт — вкладка WhatsApp спрячется, пока страница снова не скажет, где её показать */
   wc.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument) { waShown = false; placeWa(); } });
 
@@ -196,6 +257,39 @@ ipcMain.on('wa', (e, cmd, arg) => {
   else if (cmd === 'reload') { ensureWa(); waView.webContents.loadURL(WA_HOME); }
 });
 
+/* тема программы (авто / светлая / тёмная) — от сайта; ей же следуют строка заголовка и WhatsApp */
+ipcMain.on('theme', (e, setting) => {
+  if (!appView || e.sender !== appView.webContents) return;
+  nativeTheme.themeSource = setting === 'dark' || setting === 'light' ? setting : 'system';
+  applyTheme();
+});
+function applyTheme() {
+  dark = nativeTheme.shouldUseDarkColors;
+  const bg = dark ? '#14161a' : '#f6f7f9', fg = dark ? '#c9ced6' : '#3b4250';
+  try { win.setTitleBarOverlay({ color: bg, symbolColor: fg, height: TITLE_H }); } catch (e) {}
+  try { win.setBackgroundColor(bg); titleView.setBackgroundColor(bg); appView.setBackgroundColor(bg); } catch (e) {}
+  toTitle({ dark });
+  setTimeout(() => waTheme(true), 600);
+}
+nativeTheme.on('updated', () => { if (win) applyTheme(); });
+ipcMain.on('title', (e, cmd) => {
+  if (!titleView || e.sender !== titleView.webContents) return;
+  if (cmd === 'menu') { const m = Menu.getApplicationMenu(); if (m) m.popup({ window: win, x: 8, y: TITLE_H }); }
+  else if (cmd === 'max') { if (win.isMaximized()) win.unmaximize(); else win.maximize(); }
+});
+function hotkey(i) {
+  const c = i.control || i.meta, k = (i.key || '').toLowerCase();
+  if (k === 'f5' || (c && !i.shift && k === 'r')) return () => appView.webContents.reload();
+  if (c && i.shift && k === 'r') return () => appView.webContents.reloadIgnoringCache();
+  if (c && (k === '=' || k === '+')) return () => zoomBy(0.1);
+  if (c && k === '-') return () => zoomBy(-0.1);
+  if (c && k === '0') return () => zoomBy(0);
+  if (k === 'f11') return () => win.setFullScreen(!win.isFullScreen());
+  if (c && i.shift && k === 'i') return () => appView.webContents.toggleDevTools();
+  return null;
+}
+function zoomBy(d) { const w = appView.webContents; w.setZoomFactor(d === 0 ? 1 : Math.max(0.5, Math.min(3, w.getZoomFactor() + d))); setTimeout(() => { placeWa(); saveState(); }, 50); }
+
 async function waLogout() {
   const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Выйти', 'Отмена'], defaultId: 1, cancelId: 1, title: 'WhatsApp', message: 'Выйти из WhatsApp на этом компьютере?', detail: 'Чтобы снова пользоваться WhatsApp здесь, нужно будет ещё раз отсканировать QR-код телефоном.' });
   if (r.response !== 0) return;
@@ -205,7 +299,7 @@ async function waLogout() {
 
 function buildMenu() {
   const reload = () => appView && appView.webContents.reload();
-  const zoom = (d) => { const w = appView.webContents; w.setZoomFactor(d === 0 ? 1 : Math.max(0.5, Math.min(3, w.getZoomFactor() + d))); setTimeout(() => { placeWa(); saveState(); }, 50); };
+  const zoom = zoomBy;
   const tpl = [
     { label: 'Вид', submenu: [
       { label: 'Обновить', accelerator: 'F5', click: reload },
@@ -224,6 +318,7 @@ function buildMenu() {
     ] },
     { label: 'WhatsApp', submenu: [
       { label: 'Обновить WhatsApp', click: () => { ensureWa(); waView.webContents.loadURL(WA_HOME); } },
+      { label: 'Оформление как в программе', type: 'checkbox', checked: ST.waStyle !== false, click: (it) => { ST.waStyle = it.checked; saveState(); waCssText = '__'; waTheme(); } },
       { label: 'Выйти из WhatsApp на этом компьютере…', click: waLogout }
     ] },
     { label: 'Справка', submenu: [
@@ -272,7 +367,7 @@ async function checkUpdate(manual) {
     if (!go) { updLater = m.version; return; }
     await installUpdate(m);
   } catch (e) {
-    dialog.showMessageBox(win, { type: 'error', title: 'Обновление', message: 'Не удалось обновить программу', detail: e.message + '\n\nПрограмма продолжит работать в текущей версии. Попробуйте позже: меню (Alt) → Справка → «Проверить обновления».' });
+    dialog.showMessageBox(win, { type: 'error', title: 'Обновление', message: 'Не удалось обновить программу', detail: e.message + '\n\nПрограмма продолжит работать в текущей версии. Попробуйте позже: меню ☰ → Справка → «Проверить обновления».' });
   } finally { updBusy = false; }
 }
 
@@ -302,6 +397,7 @@ async function installUpdate(m) {
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 
 app.whenReady().then(() => {
+  loadState();
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(['clipboard-read', 'clipboard-sanitized-write', 'fullscreen'].includes(perm)));
   buildMenu();
   createWindow();

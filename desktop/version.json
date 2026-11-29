@@ -1,6 +1,6 @@
 {
- "version": "1.3.0",
- "notes": "Новое название — Apex Auto Service. WhatsApp теперь отдельная вкладка после «Записи»; чат с клиентом открывается без перезагрузки WhatsApp.",
+ "version": "1.4.1",
+ "notes": "Шрифт строки заголовка — Nunito.",
  "minElectron": "39.0.0",
  "installer": "",
  "files": [
@@ -11,8 +11,8 @@
   },
   {
    "name": "main.js",
-   "sha256": "ba402e84010414a58868a9d45312f0aedaed2f1d547158cc7ea42dfc3c74365c",
-   "size": 22072
+   "sha256": "8fefd78dffc29c95d598e9963a03360232ba0cbc7521a620aba24d3d0a528b1b",
+   "size": 30054
   },
   {
    "name": "offline.html",
@@ -21,8 +21,18 @@
   },
   {
    "name": "preload.js",
-   "sha256": "f2bf574e6049eb9e8bd47e2c87dcb97e0c7b55d7872b0f990c85661e3e7b6b5a",
-   "size": 697
+   "sha256": "3349145e8bd4d4a5b539997bea2e8a5e0482d94ca9ff513481d79ee683def6af",
+   "size": 780
+  },
+  {
+   "name": "title-preload.js",
+   "sha256": "a6e3734e54f19e144fa3dfc10c7e3fb145956b1fab0641ecd4df5301255e2132",
+   "size": 252
+  },
+  {
+   "name": "title.html",
+   "sha256": "48597373031d8ec64011314018d66693dcc611ca686b44051652085f6acbb2a3",
+   "size": 2118
   },
   {
    "name": "wa-offline.html",

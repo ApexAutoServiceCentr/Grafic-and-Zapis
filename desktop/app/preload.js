@@ -10,5 +10,6 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     hide: () => ipcRenderer.send('wa', 'hide'),
     reload: () => ipcRenderer.send('wa', 'reload')
   },
+  theme: (t) => ipcRenderer.send('theme', t === 'dark' || t === 'light' ? t : ''),
   onWa: (cb) => ipcRenderer.on('wa-msg', (e, m) => { try { cb(m); } catch (x) {} })
 });
