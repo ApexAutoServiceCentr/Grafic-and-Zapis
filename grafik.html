@@ -746,7 +746,7 @@ function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
 function b64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))))}
 function ghUrl(p){return 'https://api.github.com/repos/'+encodeURIComponent(GH.owner)+'/'+encodeURIComponent(GH.repo)+p}
 function ghHead(extra){var h={Accept:'application/vnd.github+json'},k;if(token)h.Authorization='Bearer '+token;if(extra)for(k in extra)h[k]=extra[k];return h}
-/* Адрес репозитория по умолчанию берём из адреса страницы (владелец.github.io/репозиторий).
+/* Адрес репозитория по умолчанию берём из адреса страницы (разработчик.github.io/репозиторий).
    Без токена файлы читаем прямо с сайта GitHub Pages — у API без токена лимит 60 запросов в час на весь офис. */
 (function(){var h=location.hostname.toLowerCase();if(!/\.github\.io$/.test(h))return;var seg=location.pathname.split('/')[1]||'';
   GH.owner=h.replace(/\.github\.io$/,'');GH.repo=(seg&&!/\.html?$/i.test(seg))?seg:h;
@@ -875,7 +875,7 @@ menuB.onclick=function(){menuSet(menuP.hidden)};
 document.addEventListener('pointerdown',function(e){if(!menuP.hidden&&!menuP.contains(e.target)&&!menuB.contains(e.target))menuSet(false)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menuP.hidden){menuSet(false);menuB.focus()}});
 function exportData(){return{v:1,updated:new Date().toISOString(),cfg:JSON.parse(cfgStr()),ov:copy(state.ov)}}
-/* резервная копия графика: кнопки в окне «Синхронизация GitHub» раздела записи (только владелец) */
+/* резервная копия графика: кнопки в окне «Синхронизация GitHub» раздела записи (только разработчик) */
 window.gBackup={exp:function(){
   var blob=new Blob([JSON.stringify(exportData(),null,1)],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='grafik-smen.json';document.body.appendChild(a);a.click();
