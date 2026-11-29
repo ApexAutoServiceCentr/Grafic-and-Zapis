@@ -96,7 +96,7 @@ showTab(TABS[h]?h:(TABS[st]?st:'grafik'));
 var want=null;
 function authSt(){try{var w=document.getElementById('fz').contentWindow;return w&&w.authState?w.authState():''}catch(e){return ''}}
 function perm(){try{var w=document.getElementById('fz').contentWindow;return (w&&w.permFor&&w.permFor())||{}}catch(e){return {}}}
-/* какие вкладки открыты сотруднику — настраивает владелец в «Доступе к функциям» */
+/* какие вкладки открыты сотруднику — настраивает разработчик в «Доступе к функциям» */
 function okTab(k){var p=perm();return k==='grafik'?p.tg!==false:k==='obr'?!!p.ob:k==='wa'?!!(DK&&p.wa):p.tz!==false}
 function firstTab(){return ['grafik','obr','zapis'].filter(okTab)[0]||'zapis'}
 var _show=showTab;window.tabGo=function(k,d){showTab(k,d)};showTab=function(k,d){var a=authSt();if(k!=='zapis'&&a==='out'){want=k;k='zapis'}else if(a==='in'&&!okTab(k))k=firstTab();else if(k==='zapis'&&cur!=='zapis'&&want)want=null;_show(k,d)};
@@ -129,7 +129,9 @@ function swPlace(){if(ANI.some(function(a){return a.playState==='running'}))retu
   var f=document.getElementById(TABS[cur].f),ph=null,ok=false,r,own=f.tagName!=='IFRAME';try{ph=own?f.querySelector('.tswph'):(f.contentDocument&&f.contentDocument.querySelector('.tswph'))}catch(e){}
   if(ph&&authSt()==='in'){r=ph.getBoundingClientRect();if(r.width>0&&r.bottom>0&&r.top<innerHeight){var el=null;try{el=(own?document:f.contentDocument).elementFromPoint(r.left+r.width/2,r.top+r.height/2)}catch(e){}ok=el===ph||(own&&!!el&&SW.contains(el))}}
   SW.hidden=!ok;if(ok){SW.style.left=r.left+'px';SW.style.top=r.top+'px'}}
-setInterval(function(){var n='';try{if(authSt()==='in'&&perm().ob)n=String(document.getElementById('fz').contentWindow.zApi.ob.count()||'')}catch(e){}if(n!==obCnt){obCnt=n;var x=document.querySelector('#twin .tlb:last-child .obc');if(x&&cur==='obr')x.textContent=n}swUpd();swPlace();waSync()},250);
+setInterval(function(){var n='';try{if(authSt()==='in'&&perm().ob)n=String(document.getElementById('fz').contentWindow.zApi.ob.count()||'')}catch(e){}if(n!==obCnt){obCnt=n;var x=document.querySelector('#twin .tlb:last-child .obc');if(x&&cur==='obr')x.textContent=n}swUpd();swPlace();waSync();dkUser()},250);
+/* программе для ПК нужно знать роль (инструменты разработчика — только у разработчика) и есть ли вкладка WhatsApp */
+var dkU=null;function dkUser(){if(!DK||!DK.user)return;var on=authSt()==='in',p=on?perm():{},k=(p.role||'')+'|'+(on&&okTab('wa')?1:0);if(k===dkU)return;dkU=k;try{DK.user({role:p.role||'',wa:on&&okTab('wa')})}catch(e){}}
 ['fg','fo','fz'].forEach(function(id){var f=document.getElementById(id);f.addEventListener('load',function(){try{f.contentWindow.addEventListener('scroll',swPlace,true);f.contentWindow.addEventListener('resize',swPlace)}catch(e){}})});
 addEventListener('resize',function(){swUpd();swPlace()});
 swLabel(null,cur,0);
