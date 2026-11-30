@@ -401,18 +401,11 @@ body:not(.f-mday) .mdl{text-decoration:none;cursor:default;pointer-events:none}
 .tsw-one .tswph{width:196px}@media (max-width:1499px){.tsw-one .tswph{width:150px}}@media (max-width:600px){.tsw-one .tswph{width:126px}}
 
 /* карточка клиента */
-body:not(.f-card) #cardB,body:not(.f-card) #fCard{display:none!important}
-.ccs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.ccs input{flex:1;min-width:220px;max-width:520px}
-.ccl{display:flex;flex-direction:column;gap:6px;max-width:900px}
-.ccr{display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--bd);border-radius:12px;cursor:pointer;text-align:left;color:var(--tx);font:inherit;width:100%}
-.ccr:hover{border-color:var(--ac)}.ccr .m{color:var(--mu);font-size:13px}
-.ccard{max-width:960px;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
-.cch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--bd)}.cch b{font-size:18px}
-.ccrow{display:flex;gap:12px;padding:9px 16px;border-bottom:1px solid var(--bd);font-size:14px;align-items:baseline;flex-wrap:wrap}
-.ccrow .k{width:110px;flex:none;color:var(--mu);font-size:13px}.ccrow:last-child{border-bottom:0}
-.cce{cursor:pointer}.cce:hover{background:color-mix(in srgb,var(--ac) 7%,transparent)}
-.ccp{font-size:12px;padding:2px 8px;border-radius:7px;white-space:nowrap;font-weight:600}
-.ccp.zap{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}.ccp.done{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.ccp.nos{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}.ccp.ob{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+body:not(.f-card) #fCard{display:none!important}
+/* вопрос «Запись не сохранена» перед переходом в карточку клиента */
+.fask{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.fask[hidden]{display:none}.fab{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px 20px;max-width:360px;width:100%;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.fab b{font-size:16px}.fab .sub{margin:6px 0 14px}.fab .row{display:flex;gap:8px;justify-content:flex-end}.fab button{min-width:84px}
 /* кнопка «Карточка клиента» — справа в строке «Откуда клиент», в стиле её кнопок */
 .srcrow{display:flex;align-items:center;gap:8px}.srcrow .seg{flex:1;min-width:0}
 .cardi{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:42px;height:40px;padding:0;border-radius:10px;background:transparent;margin-left:auto}
@@ -441,7 +434,7 @@ body:not(.f-card) #cardB,body:not(.f-card) #fCard{display:none!important}
 <div id="roNote" class="sub" style="display:none;margin:4px 0 8px;color:var(--warn,#b45309)">На этом устройстве не введён токен GitHub, поэтому правки недоступны. Введите токен в разделе «Синхронизация GitHub».</div>
 <div class="mlbl">Общее</div><div class="tools"><button id="goStaff" class="pset">Сотрудники и посты ↗</button><button id="goMode" class="pset">Режим работы ↗</button><button id="uToggle" class="pu" aria-expanded="false">Пользователи ▸</button><button id="gToggle" aria-expanded="false" style="display:none">Синхронизация GitHub ▸</button></div>
 <div class="mlbl gol">График смен</div><div class="tools gor"><button type="button" data-mgo="grafik:b" data-need="graf">Режимы корректировки ↗</button><button type="button" data-mgo="grafik:exp" data-need="exp">Скачать график ↗</button></div><div class="mlbl gol">Обращения</div><div class="tools gor"><button type="button" data-mgo="obr:rep" data-need="rep">Отчёт по обращениям ↗</button></div>
-<div class="mlbl ldr">Запись на сервис</div><div class="tools ldr"><button id="msToggle" class="pset" aria-expanded="false">Шаблоны сообщений ▸</button><button id="ldToggle" class="ldr" aria-expanded="false">Отчёт загрузки цеха ▸</button><button id="zrToggle" type="button">Отчёт по записям</button><button id="cardB" type="button">Карточка клиента</button><span id="meInfo" hidden></span><button id="myPw" hidden></button><button id="outB" hidden></button></div>
+<div class="mlbl ldr">Запись на сервис</div><div class="tools ldr"><button id="msToggle" class="pset" aria-expanded="false">Шаблоны сообщений ▸</button><button id="ldToggle" class="ldr" aria-expanded="false">Отчёт загрузки цеха ▸</button><button id="zrToggle" type="button">Отчёт по записям</button><span id="meInfo" hidden></span><button id="myPw" hidden></button><button id="outB" hidden></button></div>
 <div id="uBox" class="pu" style="display:none;margin-bottom:12px"><div class="set" id="usr"></div></div>
 <div id="ghBox" style="display:none;margin-bottom:12px"></div>
 <div id="ldBox" style="display:none"></div>
@@ -478,7 +471,7 @@ body:not(.f-card) #cardB,body:not(.f-card) #fCard{display:none!important}
 <dialog id="pkDlg" class="mdd"><div class="dlg" id="pkBody"></div></dialog>
 <dialog id="mdDlg" class="mdd"><div class="dlg" id="mdBody"></div></dialog>
 <div id="printArea"></div>
-<dialog id="dlg"><form method="dialog" class="dlg" id="frm" autocomplete="off">
+<dialog id="dlg"><div id="fAsk" class="fask" hidden role="alertdialog" aria-labelledby="fAskT"><div class="fab"><b id="fAskT">Запись не сохранена</b><div class="sub">Сохранить её перед переходом в карточку клиента?</div><div class="row"><button type="button" id="fAskY" class="pri">Да</button><button type="button" id="fAskN">Нет</button></div></div></div><form method="dialog" class="dlg" id="frm" autocomplete="off">
 <div class="fh"><h3 id="fTitle">Новая запись</h3><button type="button" id="fX" class="fx" aria-label="Закрыть" title="Закрыть">✕</button></div>
 <div class="fg">
 <div class="f"><label for="fDate">Дата</label><input type="date" id="fDate" required></div>
@@ -519,10 +512,7 @@ body:not(.f-card) #cardB,body:not(.f-card) #fCard{display:none!important}
 <div class="zseg" id="zrBy" role="group" aria-label="Как считать"><button type="button" data-b="visit" class="on">по дате визита</button><button type="button" data-b="made">по дате создания</button></div>
 <span style="flex:1"></span><button type="button" id="zrX2">Скачать в Excel</button><button type="button" id="zrX" aria-label="Закрыть отчёт">✕</button></div>
 <div id="zrBody"></div></div>
-<div id="ccRep" class="lrep" role="dialog" aria-modal="true" aria-labelledby="ccTi" hidden>
-<div class="lrh"><h2 id="ccTi">Карточка клиента</h2><span style="flex:1"></span><button type="button" id="ccX" aria-label="Закрыть">✕</button></div>
-<div class="ccs"><input type="search" id="ccQ" placeholder="Телефон, имя или госномер" autocomplete="off" aria-label="Поиск клиента"><button type="button" id="ccBack" hidden>‹ К поиску</button></div>
-<div id="ccBody"></div></div>
+
 
 <script>
 var DN=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],DNF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
@@ -544,7 +534,9 @@ var UID=null;
 var FEAT={cnt:['owner'],wa:['owner'],tpl:['owner'],load:['owner'],mday:['owner'],print:['owner'],move:['owner'],obrAdd:['owner'],obrWork:['owner'],obrView:['owner'],obrRep:['owner'],zrep:['owner'],card:['owner'],rem:['owner'],ntf:['owner'],exp:ROLE_ORDER.slice(),tabG:ROLE_ORDER.filter(function(r){return r!=='atz'}),tabZ:ROLE_ORDER.filter(function(r){return r!=='atz'})};
 /* какие вкладки видит роль: «Обращения» по умолчанию — у тех, кому открыта хоть одна функция обращений */
 var TAB_L=[['tabG','График смен',''],['tabO','Обращения',''],['tabZ','Запись на сервис','']];
-var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['wa','WhatsApp в карточке','отправка сообщения клиенту','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; разработчик — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»',''],['card','Карточка клиента','вся история клиента по телефону, имени или госномеру',''],['rem','Напоминания','вкладка со списком клиентов на завтра, которых ещё не предупредили о записи','edit'],['ntf','Уведомления Windows','новые обращения и обращения без ответа 30 минут — только в программе для ПК','']];
+/* эти функции — тоже вкладки: в «Доступе к функциям» стоят в разделе «Вкладки», после «Записи на сервис» */
+var TAB_F=['wa','rem','card'];
+var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['wa','WhatsApp','вкладка WhatsApp в программе для ПК и отправка сообщений клиентам из записи','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; разработчик — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»',''],['card','Карточка клиента','вкладка: вся история клиента по телефону, имени или госномеру',''],['rem','Напоминания','вкладка со списком клиентов на завтра, которых ещё не предупредили о записи','edit'],['ntf','Уведомления Windows','новые обращения и обращения без ответа 30 минут — только в программе для ПК','']];
 function featRoles(k){var a=state.cfg.acc&&state.cfg.acc.feat&&state.cfg.acc.feat[k];if(a)return a;if(k==='obrEdit'){var e=[];['obrAdd','obrWork'].forEach(function(x){featRoles(x).forEach(function(y){if(e.indexOf(y)<0)e.push(y)})});return e}if(k==='tabO'){var r=[];['obrAdd','obrWork','obrView'].forEach(function(x){featRoles(x).forEach(function(y){if(r.indexOf(y)<0)r.push(y)})});return r}return FEAT[k]||[]}
 function featNeed(k,r){var n=(FEAT_L.filter(function(x){return x[0]===k})[0]||[])[3];if(!n)return true;if(n==='mday')return featRoles('mday').indexOf(r)>=0;return roleBase(r).indexOf(n)>=0}
 /* разработчик может сам выключить у себя функцию или вкладку (список acc.off); «Запись» у разработчика всегда открыта — там вход и настройки */
@@ -973,7 +965,7 @@ var cur=iso(new Date()),RS=null,RE=null,needScroll=true,nar=false,RH=36;
 /* высота строки подбирается так, чтобы день целиком помещался на экране (от 30 до 44 пикселей) */
 function calcRH(){var h=document.getElementById('hdr'),mn=document.getElementById('menu'),qr=document.getElementById('qRes'),hh=h?h.offsetHeight-mn.offsetHeight-qr.offsetHeight:120,g=document.querySelector('#days .gh'),gh=g?g.offsetHeight:72,d=document.querySelector('#days .dh'),dh=d?d.offsetHeight+16:44,n=slots().length||20;
   return Math.max(28,Math.min(44,Math.floor((innerHeight-hh-dh-gh-10)/n)))}
-function rerender(){render();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(ccIsOpen)ccRender();doSearch()}
+function rerender(){render();if(lrOpen)renderLoad();if(zrOpen)renderZr();doSearch()}
 function appVisible(){return document.getElementById('app').style.display!=='none'}
 function secOf(d){return document.querySelector('#days .day[data-d="'+d+'"]')}
 function headRng(){var dd=parseIso(cur);document.getElementById('rng').textContent=DN[dd.getDay()]+', '+dd.getDate()+' '+MN[dd.getMonth()].slice(0,3)+' '+dd.getFullYear()+(cur===iso(new Date())?' · сегодня':'');document.getElementById('dPick').value=cur}
@@ -1177,7 +1169,7 @@ function fillSelects(start,len){
 function setType(t){fType=t;[].forEach.call(document.querySelectorAll('#fType button'),function(b){b.classList.toggle('on',b.dataset.ty===t)});if(t!=='to'){tonClose()}tonLabel()}
 function fv(id){return document.getElementById(id).value}
 function sv(id,v){document.getElementById(id).value=v==null?'':v}
-function openForm(b,pre){
+function openForm(b,pre){document.getElementById('fAsk').hidden=true;
   var c=state.cfg,ro=!(canWrite&&KEY&&can('edit'));
   edId=b?b.id:null;delArm=false;
   var d=b||{date:pre.date||cur,post:pre.post||c.posts[0]&&c.posts[0].id,start:pre.start!=null?pre.start:firstFree(pre.date||cur),type:'',len:0,status:'zap'};
@@ -1673,13 +1665,15 @@ function accHtml(){var a=accGet(),hd='<tr><th class="f">'+'%s'+'</th>'+ACC_R.map
   function oc(k,lbl){return k==='tabZ'?'<td><input type="checkbox" checked disabled title="У разработчика всегда открыта: здесь вход и настройки" aria-label="Разработчик: '+esc(lbl)+'"></td>':'<td><input type="checkbox" data-ao="'+k+'"'+(a.off.indexOf(k)<0?' checked':'')+' aria-label="Разработчик: '+esc(lbl)+'"></td>'}
   h+='<h4>Вкладки</h4><div class="tw"><table>'+hdO.replace('%s','Вкладка');
   TAB_L.forEach(function(f){h+='<tr><td class="f">'+f[1]+'</td>'+oc(f[0],f[1])+ACC_R.map(function(r){return '<td><input type="checkbox" data-af="'+f[0]+'" data-r="'+r+'"'+(a.feat[f[0]].indexOf(r)>=0?' checked':'')+' aria-label="'+esc(ROLES[r].n+': вкладка '+f[1])+'"></td>'}).join('')+'</tr>'});
+  TAB_F.forEach(function(k){var f=FEAT_L.filter(function(x){return x[0]===k})[0];if(f)frow(f)});
   h+='</table></div><div class="sub" style="margin:4px 0 0">Что делать во вкладке «Обращения», задаётся ниже в «Новых функциях». Вход в программу всегда на экране записи, после входа сотрудник попадает в открытую ему вкладку.</div>';
   h+='<h4>Основные права</h4><div class="tw"><table>'+hdO.replace('%s','Право');
   BASE_P.forEach(function(p){h+='<tr><td class="f">'+p[1]+(p[2]?'<small>'+p[2]+'</small>':'')+'</td><td><input type="checkbox" checked disabled title="У разработчика основные права всегда открыты" aria-label="Разработчик: '+esc(p[1])+'"></td>'+ACC_R.map(function(r){return '<td><input type="checkbox" data-ab="'+p[0]+'" data-r="'+r+'"'+(a.base[r].indexOf(p[0])>=0?' checked':'')+' aria-label="'+esc(ROLES[r].n+': '+p[1])+'"></td>'}).join('')+'</tr>'});
   h+='</table></div><div class="sub" style="margin:4px 0 0">Осторожно: без права «Создавать и менять записи» роль не сможет записывать клиентов. Менять записи и график на устройстве можно только с введённым токеном GitHub.</div>';
   h+='<h4>Новые функции</h4><div class="tw"><table>'+hdO.replace('%s','Функция');
-  FEAT_L.forEach(function(f){h+='<tr><td class="f">'+f[1]+(f[2]?'<small>'+f[2]+'</small>':'')+'</td>'+oc(f[0],f[1])+ACC_R.map(function(r){var need=f[3],ok=!need||(need==='mday'?a.feat.mday.indexOf(r)>=0:a.base[r].indexOf(need)>=0);
-    return ok?'<td><input type="checkbox" data-af="'+f[0]+'" data-r="'+r+'"'+(a.feat[f[0]].indexOf(r)>=0?' checked':'')+' aria-label="'+esc(ROLES[r].n+': '+f[1])+'"></td>':'<td class="na" title="'+(need==='edit'?'Нужно право менять записи':need==='set'?'Нужно право на настройки':need==='graf'?'Нужно право менять график':'Сначала откройте «День мастера»')+'">—</td>'}).join('')+'</tr>'});
+  function frow(f){h+='<tr><td class="f">'+f[1]+(f[2]?'<small>'+f[2]+'</small>':'')+'</td>'+oc(f[0],f[1])+ACC_R.map(function(r){var need=f[3],ok=!need||(need==='mday'?a.feat.mday.indexOf(r)>=0:a.base[r].indexOf(need)>=0);
+    return ok?'<td><input type="checkbox" data-af="'+f[0]+'" data-r="'+r+'"'+(a.feat[f[0]].indexOf(r)>=0?' checked':'')+' aria-label="'+esc(ROLES[r].n+': '+f[1])+'"></td>':'<td class="na" title="'+(need==='edit'?'Нужно право менять записи':need==='set'?'Нужно право на настройки':need==='graf'?'Нужно право менять график':'Сначала откройте «День мастера»')+'">—</td>'}).join('')+'</tr>'}
+  FEAT_L.forEach(function(f){if(TAB_F.indexOf(f[0])<0)frow(f)});
   h+='</table></div><div class="row" style="margin-top:8px"><button type="button" id="accAll">Открыть все функции всем</button><button type="button" id="accNone">Закрыть все функции</button><button type="button" id="accDef">Вернуть как было</button></div></details>';
   return h}
 function accSave(a){state.cfg.acc=a;cfgTouch();applyPerm();setSt();rerender();renderUsers()}
@@ -1965,7 +1959,7 @@ setInterval(function(){if(sib('fg'))sibGraph()},3000);
 
 /* ================= карточка клиента =================
    клиент = номер телефона (последние 10 цифр); без телефона — по госномеру. Собираем записи и обращения. */
-var ccIsOpen=false,ccKey='',ccLast='';
+
 function ccAll(){var M={},k,b,o;
   function add(key,name,ph,rec){if(!key)return;var c=M[key]||(M[key]={key:key,names:{},phone:'',plates:{},cars:{},items:[],last:''});
     if(name)c.names[name]=(c.names[name]||0)+1;if(ph&&!c.phone)c.phone=ph;c.items.push(rec)}
@@ -1975,17 +1969,16 @@ function ccAll(){var M={},k,b,o;
     add(key2,(o.client||'').trim(),pk2,{k:'o',d:iso(dd),t:dd.getHours()*60+dd.getMinutes(),o:o});var c2=M[key2];var car=[o.brand,o.model,o.year].filter(Boolean).join(' ');if(car&&!Object.keys(c2.cars).some(function(x){return c2.cars[x].indexOf(car)===0}))c2.cars['o:'+car.toLowerCase()]=car;if(iso(dd)>c2.last)c2.last=iso(dd)}
   return M}
 function ccName(c){var n=Object.keys(c.names).sort(function(a,b){return c.names[b]-c.names[a]});return n[0]||'Без имени'}
-function ccOpen(q){if(!(feat('card')&&!noCli()))return;ccIsOpen=true;menuOpen=false;applyMenu();document.getElementById('ccRep').hidden=false;var i=document.getElementById('ccQ');
-  q=String(q||'');var pk=phoneKey(q);ccKey=pk?'t'+pk:'';i.value=ccKey?'':q;ccRender();if(!ccKey)i.focus()}
-function ccClose(){ccIsOpen=false;document.getElementById('ccRep').hidden=true}
-function ccRender(){var M=ccAll(),box=document.getElementById('ccBody'),back=document.getElementById('ccBack');
-  if(ccKey&&M[ccKey]){back.hidden=false;box.innerHTML=ccCard(M[ccKey]);return}
-  if(ccKey&&!M[ccKey]){back.hidden=false;box.innerHTML='<div class="sub">По этому номеру ещё нет ни записей, ни обращений.</div>';return}
-  back.hidden=true;var q=document.getElementById('ccQ').value.trim().toLowerCase(),qd=digits(q),qp=normPlate(q),L=[];
-  if(q.length<2){box.innerHTML='<div class="sub">Введите хотя бы 2 символа: часть телефона, имени или госномера.</div>';return}
+/* открыть вкладку «Карточка клиента» (cli.html); q — телефон или текст для поиска */
+function ccOpen(q){if(!(feat('card')&&!noCli()))return;try{parent.tabGo('cli');var w=parent.document.getElementById('fc').contentWindow;if(w.cliOpen)w.cliOpen(String(q||''))}catch(e){}}
+function ccHtml(ccKey,qRaw){var M=ccAll(),box={innerHTML:''},back={hidden:true};
+  if(ccKey&&M[ccKey]){back.hidden=false;box.innerHTML=ccCard(M[ccKey]);return{h:box.innerHTML,back:!back.hidden}}
+  if(ccKey&&!M[ccKey]){back.hidden=false;box.innerHTML='<div class="sub">По этому номеру ещё нет ни записей, ни обращений.</div>';return{h:box.innerHTML,back:!back.hidden}}
+  back.hidden=true;var q=String(qRaw||'').trim().toLowerCase(),qd=digits(q),qp=normPlate(q),L=[];
+  if(q.length<2){box.innerHTML='<div class="sub">Введите хотя бы 2 символа: часть телефона, имени или госномера.</div>';return{h:box.innerHTML,back:!back.hidden}}
   for(var k in M){var c=M[k],hit=(qd.length>=3&&c.phone.indexOf(qd)>=0)||Object.keys(c.names).some(function(n){return n.toLowerCase().indexOf(q)>=0})||(qp.length>=2&&Object.keys(c.plates).some(function(p){return p.indexOf(qp)>=0}));if(hit)L.push(c)}
   L.sort(function(a,b){return a.last<b.last?1:-1});
-  box.innerHTML=L.length?'<div class="ccl">'+L.slice(0,40).map(function(c){var cars=Object.keys(c.cars).map(function(x){return c.cars[x]});return '<button type="button" class="ccr" data-ck="'+esc(c.key)+'"><b>'+esc(ccName(c))+'</b><span class="m">'+(c.phone?'+7 '+esc(phFmt(c.phone)):'без телефона')+'</span><span class="m" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(cars.join(', '))+'</span><span class="m">'+c.items.length+' · был '+fshort(c.last)+'</span></button>'}).join('')+'</div>':'<div class="sub">Никого не нашли.</div>'}
+  box.innerHTML=L.length?'<div class="ccl">'+L.slice(0,40).map(function(c){var cars=Object.keys(c.cars).map(function(x){return c.cars[x]});return '<button type="button" class="ccr" data-ck="'+esc(c.key)+'"><b>'+esc(ccName(c))+'</b><span class="m">'+(c.phone?'+7 '+esc(phFmt(c.phone)):'без телефона')+'</span><span class="m" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(cars.join(', '))+'</span><span class="m">'+c.items.length+' · был '+fshort(c.last)+'</span></button>'}).join('')+'</div>':'<div class="sub">Никого не нашли.</div>';return{h:box.innerHTML,back:!back.hidden}}
 function ccCard(c){var cars=Object.keys(c.cars).map(function(x){return c.cars[x]}),nb=0,no=0,nd=0,nn=0,first='';
   c.items.forEach(function(it){if(it.k==='b'){nb++;var s=st(it.b);if(s==='done')nd++;if(s==='nos')nn++}else no++;if(!first||it.d<first)first=it.d});
   var its=c.items.slice().sort(function(a,b){return a.d===b.d?b.t-a.t:(a.d<b.d?1:-1)}),ph=c.phone;
@@ -1998,21 +1991,35 @@ function ccCard(c){var cars=Object.keys(c.cars).map(function(x){return c.cars[x]
     else{var o=it.o,res=o.st==='done'?({book:'записан',cons:'проконсультирован',other:'закрыто'}[o.res]||'закрыто'):'открыто';h+='<div class="ccrow cce" data-cco="'+o.id+'"><span class="k">'+ds+' '+fm(it.t)+'</span><span class="ccp ob">Обращение</span><span style="flex:1;min-width:200px">'+esc([o.way,o.why,o.desc].filter(Boolean).join(' · '))+' → '+res+'</span><span class="sub" style="margin:0">'+esc(o.by||'')+'</span></div>'}});
   return h+'</div>'}
 function plural(n,a,b,c){var m=n%10,h=n%100;return m===1&&h!==11?a:(m>=2&&m<=4&&(h<10||h>=20)?b:c)}
-document.getElementById('cardB').onclick=function(){ccOpen('')};
-document.getElementById('ccX').onclick=ccClose;
-document.getElementById('ccBack').onclick=function(){ccKey='';ccRender();document.getElementById('ccQ').focus()};
-document.getElementById('ccQ').addEventListener('input',function(){ccKey='';ccRender()});
-document.getElementById('ccRep').addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();ccClose()}});
-document.getElementById('ccBody').addEventListener('click',function(e){var t=e.target.closest('[data-ck],[data-ccb],[data-cco],[data-ccwa]');if(!t)return;
-  if(t.dataset.ck){ccKey=t.dataset.ck;ccRender();return}
-  if(t.dataset.ccwa){waOpen('7'+t.dataset.ccwa,'');return}
-  if(t.dataset.ccb){var b=state.b[t.dataset.ccb];if(b&&live(b)){ccClose();goto(b.date,true);openForm(b)}return}
-  if(t.dataset.cco){ccClose();try{parent.tabGo('obr');var w=parent.document.getElementById('fo').contentWindow;if(w.obOpenItem)w.obOpenItem(t.dataset.cco)}catch(x){}}});
+/* данные и действия для вкладки «Карточка клиента» (cli.html) */
+zApi.card={
+  ok:function(){return !!(KEY&&me())},
+  allowed:function(){return !!(KEY&&me())&&feat('card')&&!noCli()},
+  me:function(){var u=me();return u?{name:u.name,roleName:(ROLES[u.role]||{}).n||''}:null},
+  keyOf:function(q){var pk=phoneKey(q);return pk?'t'+pk:''},
+  html:function(key,q){return ccHtml(key,q)},
+  act:function(t,id){
+    if(t==='ck')return;
+    if(t==='wa'){waOpen('7'+id,'');return}
+    if(t==='b'){var b=state.b[id];if(b&&live(b)){try{parent.tabGo('zapis')}catch(x){}goto(b.date,true);openForm(b)}return}
+    if(t==='o'){try{parent.tabGo('obr');var w=parent.document.getElementById('fo').contentWindow;if(w.obOpenItem)w.obOpenItem(id)}catch(x){}}}
+};
 /* в форме записи — ссылка на карточку клиента */
 function fCardUpd(){var w=document.getElementById('fCard');if(!w)return;var pk=phoneKey(fv('fPhone'));if(!pk||!(feat('card')&&!noCli())){w.hidden=true;return}
   var M=ccAll(),c=M['t'+pk];w.hidden=false;document.getElementById('fCardN').textContent=c?String(c.items.length):'';
   w.title='Карточка клиента — '+(c?(c.items.length+' в истории · последний раз '+fshort(c.last)):'новый клиент');w.setAttribute('aria-label',w.title)}
-document.getElementById('fCard').onclick=function(){var pk=phoneKey(fv('fPhone'));if(pk)ccOpen(pk)};
+/* переход в карточку клиента из окна записи: если запись не сохранена — спрашиваем «сохранить?» */
+function fUnsaved(){if(!(canWrite&&KEY&&can('edit')))return false;var d=collect();
+  if(edId){var o=state.b[edId];return !!o&&Object.keys(hDiff(o,d)).length>0}
+  return !!(d.client||d.phone||d.brand||d.model||d.plate||d.desc||d.year||d.km)}
+function fGoCard(pk){document.getElementById('fAsk').hidden=true;if(dlg.open)dlg.close();ccOpen(pk)}
+document.getElementById('fCard').onclick=function(){var pk=phoneKey(fv('fPhone'));if(!pk)return;
+  if(!fUnsaved()){fGoCard(pk);return}
+  var a=document.getElementById('fAsk');a.hidden=false;document.getElementById('fAskY').focus();
+  document.getElementById('fAskY').onclick=function(){a.hidden=true;document.getElementById('fSave').onclick();if(!dlg.open)ccOpen(pk)};
+  document.getElementById('fAskN').onclick=function(){fGoCard(pk)}};
+document.getElementById('fAsk').addEventListener('click',function(e){if(e.target===this)this.hidden=true});
+document.getElementById('fAsk').addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.hidden=true}});
 document.getElementById('fPhone').addEventListener('input',fCardUpd);
 /* ================= напоминания (вкладка «Напоминания», rem.html) =================
    Здесь только данные и действия; список рисует rem.html */
