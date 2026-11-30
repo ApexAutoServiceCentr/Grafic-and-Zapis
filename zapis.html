@@ -747,6 +747,7 @@ function setSt(){document.body.classList.toggle('ro',!(canWrite&&KEY&&can('edit'
   d.className='dot '+c;d.title=t;d.setAttribute('aria-label',t);e.textContent=(c==='r'||(c==='w'&&conn!=='saving'&&conn!=='connecting')||!appVisible())?t:''}
 function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
 function b64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))))}
+var tokBad=false;
 function ghUrl(p){return 'https://api.github.com/repos/'+encodeURIComponent(GH.owner)+'/'+encodeURIComponent(GH.repo)+p}
 function ghHead(x){var h={Accept:'application/vnd.github+json'},k;if(token)h.Authorization='Bearer '+token;if(x)for(k in x)h[k]=x[k];return h}
 /* Адрес репозитория по умолчанию берём из адреса страницы (разработчик.github.io/репозиторий).
@@ -761,6 +762,11 @@ async function ghFile(name){
   if(!token&&pagesSame()){var q=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q.status===404)return{exists:false};if(!q.ok)throw{code:'http',status:q.status};var tx=await q.text();return{exists:true,sha:strSha(tx),data:JSON.parse(tx)}}
   var r=await fetch(ghUrl('/contents/'+name),{headers:ghHead(),cache:'no-cache'});
   if(r.status===404)return{exists:false};
+  /* GitHub не принял токен (опечатка, лишний символ, истёк) — данные всё равно читаем без токена, только смотреть;
+     раньше приложение в этом случае зависало на «Загрузка…» и не давало войти */
+  if(r.status===401&&token){tokBad=true;
+    if(pagesSame()){var q2=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q2.status===404)return{exists:false};if(!q2.ok)throw{code:'http',status:q2.status};var tx2=await q2.text();return{exists:true,sha:strSha(tx2),data:JSON.parse(tx2)}}
+    r=await fetch(ghUrl('/contents/'+name),{headers:{Accept:'application/vnd.github+json'},cache:'no-cache'});if(r.status===404)return{exists:false}}
   if(r.status===401)throw{code:'auth'};
   if(r.status===403||r.status===429)throw{code:'rate'};
   if(!r.ok)throw{code:'http',status:r.status};
@@ -869,8 +875,8 @@ async function pull(){
       openApp();rerender();
       if(dirty)schedSync();
     }
-    conn=canWrite?'ok':'ro';stMsg='';
-  }catch(e){handleErr(e);if(!KEY&&!remoteFile)showLock()}
+    if(tokBad){canWrite=false;conn='bad'}else conn=canWrite?'ok':'ro';stMsg='';
+  }catch(e){handleErr(e);if(!KEY&&!remoteFile){showLock();if(conn!=='bad'){clearTimeout(retryTimer);retryTimer=setTimeout(function(){pull().then(function(){if(!KEY)showLock()})},8000)}}}
   setSt();
 }
 function schedSync(){if(!canWrite||!KEY)return;clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncTimer=null;syncNow()},800)}
@@ -918,7 +924,8 @@ function showLock(msg){
   if(remoteFile&&remoteFile.u&&!remoteFile.plain){
     h='<h2 style="margin-top:0">Вход</h2>'+note+'<div class="sub">Введите ваш личный пароль. Его выдаёт тот, кто управляет пользователями. На этом устройстве пароль нужно ввести один раз, до выхода.</div><input type="password" id="pw1" placeholder="Личный пароль" autocomplete="current-password"><div class="err" id="pwErr"></div><button class="pri" id="pwGo">Войти</button>';
   }else if(!remoteReady){
-    h='<div class="sub" style="margin:0">Загрузка…</div>';
+    var why=conn==='bad'?'GitHub не принял токен на этом устройстве.':conn==='rate'?'GitHub временно ограничил запросы.':(conn==='slow'||conn==='err')?'Нет связи с GitHub.':'';
+    h=why?'<h2 style="margin-top:0">Не удалось загрузить данные</h2><div class="err" style="margin:0 0 8px">'+why+'</div><div class="sub">Проверьте интернет и нажмите «Повторить». Если токен вводили на этом устройстве, его можно ввести заново или удалить ниже.</div><button class="pri" id="lkRetry">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':'<div class="sub" style="margin:0">Загрузка…</div>';
   }else if(canWrite){
     h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете разработчиком — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль разработчика потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль разработчика, не короче 8 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
   }else{
@@ -934,7 +941,7 @@ function showLock(msg){
       if(!r){err.textContent='Неверный пароль';go.disabled=false;return}
       await storeKey(r.key,remoteFile.salt,r.id);state=emptyState();
       if(!(await absorb(remoteFile)))return;
-      dirty=false;openApp();rerender();conn=canWrite?'ok':'ro';setSt()}
+      dirty=false;openApp();rerender();if(tokBad){canWrite=false;conn='bad'}else conn=canWrite?'ok':'ro';setSt()}
     catch(e){err.textContent='Не получилось войти: '+(e&&e.message||'ошибка');go.disabled=false}
   };
   if(nw)nw.onclick=async function(){
@@ -954,6 +961,7 @@ function showLock(msg){
     catch(e){err.textContent='Не получилось: '+(e&&e.message||'ошибка');nw.disabled=false}
   };
   if(document.getElementById('ghLock'))renderGh(document.getElementById('ghLock'));
+  var lr=document.getElementById('lkRetry');if(lr)lr.onclick=function(){conn='connecting';setSt();showLock();pull().then(function(){if(!KEY)showLock()})};
 }
 function openApp(){var was=appVisible();applyPerm();setTimeout(setSt,0);document.getElementById('lockBox').style.display='none';document.getElementById('app').style.display='';document.getElementById('top').style.display='';document.getElementById('menuB').style.display='';applyMenu();if(!was)needScroll=true}
 
@@ -1718,12 +1726,13 @@ function renderGh(box){
   if(me()&&me().role==='owner'&&token){box.insertAdjacentHTML('beforeend','<div class="set" style="margin-top:8px" id="bkBox"></div>');var bb=document.getElementById('bkBox');bkRender(bb);bb.addEventListener('click',function(e){bkClick(e,bb)})}
   sv('ghOwner',GH.owner);sv('ghRepo',GH.repo);
   document.getElementById('ghSave').onclick=function(){
-    var o=fv('ghOwner').trim(),r=fv('ghRepo').trim(),t=fv('ghTok').trim();
+    var o=fv('ghOwner').trim(),r=fv('ghRepo').trim(),t=fv('ghTok').replace(/[\s\u200B-\u200D\u2060\uFEFF"'«»`]/g,'');
     if(o&&r){GH.owner=o;GH.repo=r;try{localStorage.setItem('shift-gh-repo',JSON.stringify({owner:o,repo:r}))}catch(e){}}
     if(t){token=t;try{localStorage.setItem('shift-gh-token',t)}catch(e){}}
-    canWrite=!!token;remoteSha=null;remoteReady=false;conn='connecting';stMsg='';setSt();renderGh(box);pull().then(function(){if(!KEY)showLock()});
+    tokBad=false;canWrite=!!token;remoteSha=null;remoteReady=false;conn='connecting';stMsg='';setSt();renderGh(box);
+    pull().then(function(){if(!KEY)showLock();if(tokBad&&box.isConnected)box.insertAdjacentHTML('afterbegin','<div class="err" style="margin:0 0 8px">GitHub не принял этот токен. Скопируйте его ещё раз целиком (начинается с github_pat_ или ghp_) — возможно, он истёк. Пока можно только смотреть.</div>')});
   };
-  document.getElementById('ghDel').onclick=function(){token='';canWrite=false;try{localStorage.removeItem('shift-gh-token')}catch(e){}conn='ro';setSt();renderGh(box)};
+  document.getElementById('ghDel').onclick=function(){token='';tokBad=false;canWrite=false;try{localStorage.removeItem('shift-gh-token')}catch(e){}conn='ro';setSt();renderGh(box)};
 }
 var ghOpen=false;
 document.getElementById('gToggle').onclick=function(){ghOpen=!ghOpen;var b=document.getElementById('ghBox');b.style.display=ghOpen?'':'none';this.textContent='Синхронизация GitHub '+(ghOpen?'▾':'▸');this.setAttribute('aria-expanded',ghOpen);if(ghOpen)renderGh(b)};

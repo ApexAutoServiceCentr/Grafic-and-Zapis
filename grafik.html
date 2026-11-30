@@ -744,6 +744,7 @@ function lockSet(){if(canWrite)return;[].forEach.call(document.querySelectorAll(
 function busy(){return syncTimer!==null||syncing}
 function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
 function b64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))))}
+var tokBad=false;
 function ghUrl(p){return 'https://api.github.com/repos/'+encodeURIComponent(GH.owner)+'/'+encodeURIComponent(GH.repo)+p}
 function ghHead(extra){var h={Accept:'application/vnd.github+json'},k;if(token)h.Authorization='Bearer '+token;if(extra)for(k in extra)h[k]=extra[k];return h}
 /* Адрес репозитория по умолчанию берём из адреса страницы (разработчик.github.io/репозиторий).
@@ -758,6 +759,11 @@ async function ghFile(name){
   if(!token&&pagesSame()){var q=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q.status===404)return{exists:false};if(!q.ok)throw{code:'http',status:q.status};var tx=await q.text();return{exists:true,sha:strSha(tx),data:JSON.parse(tx)}}
   var r=await fetch(ghUrl('/contents/'+name),{headers:ghHead(),cache:'no-cache'});
   if(r.status===404)return{exists:false};
+  /* GitHub не принял токен (опечатка, лишний символ, истёк) — данные всё равно читаем без токена, только смотреть;
+     раньше приложение в этом случае зависало на «Загрузка…» и не давало войти */
+  if(r.status===401&&token){tokBad=true;
+    if(pagesSame()){var q2=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q2.status===404)return{exists:false};if(!q2.ok)throw{code:'http',status:q2.status};var tx2=await q2.text();return{exists:true,sha:strSha(tx2),data:JSON.parse(tx2)}}
+    r=await fetch(ghUrl('/contents/'+name),{headers:{Accept:'application/vnd.github+json'},cache:'no-cache'});if(r.status===404)return{exists:false}}
   if(r.status===401)throw{code:'auth'};
   if(r.status===403||r.status===429)throw{code:'rate'};
   if(!r.ok)throw{code:'http',status:r.status};
@@ -806,7 +812,7 @@ async function pull(){
     }
     if(g.sha!==remoteSha||!remoteReady){remoteSha=g.sha;applyRemote(g.data)}
     remoteReady=true;
-    conn=canWrite?'ok':'ro';stMsg='';
+    if(tokBad){canWrite=false;conn='bad'}else conn=canWrite?'ok':'ro';stMsg='';
   }catch(e){handleErr(e)}
   setSt();
 }
