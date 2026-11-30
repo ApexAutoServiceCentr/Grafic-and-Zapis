@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('apexDesktop', {
     hide: () => ipcRenderer.send('wa', 'hide'),
     reload: () => ipcRenderer.send('wa', 'reload')
   },
+  notify: (title, body, id) => ipcRenderer.send('notify', { title: String(title || ''), body: String(body || ''), id: String(id || '') }),
   theme: (t) => ipcRenderer.send('theme', t === 'dark' || t === 'light' ? t : ''),
   user: (u) => ipcRenderer.send('user', { role: String(u && u.role || ''), wa: !!(u && u.wa) }),
   onWa: (cb) => ipcRenderer.on('wa-msg', (e, m) => { try { cb(m); } catch (x) {} })

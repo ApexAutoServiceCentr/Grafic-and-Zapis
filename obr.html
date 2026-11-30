@@ -151,6 +151,7 @@ tr.r.fl td{animation:fl 1.6s ease-out 1}
 .ot.wip,.ot.later{background:var(--tw-bg);color:var(--tw)}
 .ot.done{background:var(--td-bg);color:var(--td)}
 tr.dx>td{background:var(--bg);white-space:normal;padding:10px 14px 12px}
+.cv{margin:0 0 10px}.cvh{display:flex;align-items:baseline;gap:8px;font-size:13px;margin-bottom:4px}.cvh span:first-child{font-weight:600}.cvh b{margin-left:auto;font-size:14px}.cvb{height:8px;border-radius:4px;background:var(--bd);overflow:hidden}.cvb i{display:block;height:100%;background:var(--ok);border-radius:4px}
 .hist{font-size:13px;color:var(--mu);display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
 .hist .hc{display:inline-block;margin-left:6px}.hist .hc+.hc::before{content:'· '}.hist s{opacity:.7}
 .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -219,7 +220,7 @@ td a.tel{color:inherit;text-decoration:none}
 <button type="button" id="nB" aria-label="Новое обращение" title="Новое обращение" hidden>+<span class="t"><span class="t2"> Новое</span> обращение</span></button>
 <div class="uchip" id="uChip" hidden><button type="button" id="uB" aria-haspopup="true" aria-expanded="false"></button><div class="umenu" id="uMenu" hidden><div class="ur" id="uRole"></div><div class="uth" role="group" aria-label="Тема оформления"><span class="uthi" aria-hidden="true"></span><button type="button" data-th="">Авто</button><button type="button" data-th="light">Светлая</button><button type="button" data-th="dark">Тёмная</button></div><button type="button" id="uGh">Синхронизация GitHub</button><button type="button" id="uPw">Сменить мой пароль</button><button type="button" id="uOut">Выйти</button></div></div>
 </div>
-<div id="menu" class="menu" hidden><div class="mlbl gol">Общее</div><div class="tools gor"><button type="button" data-mgo="grafik:s" data-need="set">Сотрудники и посты ↗</button><button type="button" data-mgo="grafik:m" data-need="set">Режим работы ↗</button><button type="button" data-mgo="zapis:u" data-need="owner">Пользователи ↗</button></div><div class="mlbl gol">График смен</div><div class="tools gor"><button type="button" data-mgo="grafik:b" data-need="graf">Режимы корректировки ↗</button><button type="button" data-mgo="grafik:exp" data-need="exp">Скачать график ↗</button></div><div class="mlbl gol">Обращения</div><div class="tools gor"><button type="button" id="rB" hidden>Отчёт по обращениям</button></div><div class="mlbl gol">Запись на сервис</div><div class="tools gor"><button type="button" data-mgo="zapis:ms" data-need="tpl">Шаблоны сообщений ↗</button><button type="button" data-mgo="zapis:ld" data-need="load">Отчёт загрузки цеха ↗</button><button type="button" data-mgo="zapis:zr" data-need="zrep">Отчёт по записям ↗</button></div></div>
+<div id="menu" class="menu" hidden><div class="mlbl gol">Общее</div><div class="tools gor"><button type="button" data-mgo="grafik:s" data-need="set">Сотрудники и посты ↗</button><button type="button" data-mgo="grafik:m" data-need="set">Режим работы ↗</button><button type="button" data-mgo="zapis:u" data-need="owner">Пользователи ↗</button></div><div class="mlbl gol">График смен</div><div class="tools gor"><button type="button" data-mgo="grafik:b" data-need="graf">Режимы корректировки ↗</button><button type="button" data-mgo="grafik:exp" data-need="exp">Скачать график ↗</button></div><div class="mlbl gol">Обращения</div><div class="tools gor"><button type="button" id="rB" hidden>Отчёт по обращениям</button></div><div class="mlbl gol">Запись на сервис</div><div class="tools gor"><button type="button" data-mgo="zapis:ms" data-need="tpl">Шаблоны сообщений ↗</button><button type="button" data-mgo="zapis:ld" data-need="load">Отчёт загрузки цеха ↗</button><button type="button" data-mgo="zapis:zr" data-need="zrep">Отчёт по записям ↗</button><button type="button" data-mgo="zapis:card" data-need="card">Карточка клиента ↗</button><button type="button" data-mgo="zapis:rem" data-need="rem">Напомнить на завтра ↗</button></div></div>
 </div>
 <div id="msg">Загрузка…</div>
 <div class="tw" id="tw" hidden><div id="tb"></div><button type="button" class="more" id="more" hidden>Показать ещё</button></div>
@@ -366,12 +367,15 @@ function detail(o,f){var E=[{t:o.t,h:'Создал: '+esc(o.by||'—')+' · '+dt
     else h+='<div class="acts">'+(f.book?'<button type="button" class="pri" data-a="book">Записать</button>':'')+'<button type="button" data-a="cons">Проконсультирован</button><button type="button" data-a="later">Перезвонить</button><button type="button" data-a="other">Другое</button></div>'}
   else if(o.st!=='done'&&f.work)h+='<div class="mu" style="font-size:13px">Обращение ведёт '+esc(o.respName)+'.</div>';
   var me=Z()&&Z().me(),canDel=me&&me.owner&&f.write;
-  if(delArm!==o.id&&(o.canEdit||canDel))h+='<div class="acts" style="margin-top:8px">'+(o.canEdit?'<button type="button" data-edit>Изменить</button>':'')+(canDel?'<button type="button" class="del" data-del>Удалить обращение</button>':'')+'</div>';
+  var hasCard=f.card&&digits(o.phone).length>=10;
+  if(delArm!==o.id&&(o.canEdit||canDel||hasCard))h+='<div class="acts" style="margin-top:8px">'+(hasCard?'<button type="button" data-card>Карточка клиента ↗</button>':'')+(o.canEdit?'<button type="button" data-edit>Изменить</button>':'')+(canDel?'<button type="button" class="del" data-del>Удалить обращение</button>':'')+'</div>';
   else if(canDel)h+='<div class="acts" style="margin-top:8px;justify-content:flex-end"><span>Удалить обращение № '+(o.n||'')+'? Восстановить будет нельзя.</span><button type="button" class="del" style="margin-left:0" data-delok>Да, удалить</button><button type="button" data-delno>Отмена</button></div>';
   if(err)h+='<div class="err">'+esc(err)+'</div>';
   return h}
 
 function goto(d){day=d;goDay=d;exp=null;arm=null;render()}
+/* открыть обращение по номеру (из карточки клиента): показываем все, переходим к его дню и раскрываем */
+window.obOpenItem=function(id){var z=Z();if(!z)return;var o=z.list().filter(function(x){return x.id===id})[0];if(!o)return;flt='all';q='';var qi=$('q');if(qi)qi.value='';var d=new Date(o.t),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');goto(ds);exp=id;render();setTimeout(function(){var r=document.querySelector('#tb tr.r[data-id="'+id+'"]');if(r)r.scrollIntoView({block:'center'})},60)};
 $('dPrev').onclick=function(){goto(addD(day||isoOf(Date.now()),-1))};
 $('dNext').onclick=function(){var t=isoOf(Date.now());if(day<t)goto(addD(day,1))};
 $('dToday').onclick=function(){goto(isoOf(Date.now()))};
@@ -391,6 +395,7 @@ $('tb').addEventListener('click',function(e){var z=Z();if(!z)return;
   if(!b){if(e.target.closest('tr.dx'))return;var tr=e.target.closest('tr.r');if(tr)toggle(tr.dataset.id);return}
   var id=exp;if(!id)return;
   if(b.dataset.no!==undefined){arm=null;err='';render();return}
+  if(b.dataset.card!==undefined){var co=z.list().filter(function(x){return x.id===id})[0];if(co){try{parent.tabGo('zapis')}catch(x){}z.open?z.open('card',co.phone):(parent.document.getElementById('fz').contentWindow.zApi.open('card',co.phone))}return}
   if(b.dataset.edit!==undefined){var eo=z.list().filter(function(x){return x.id===id})[0];if(eo)editDlg(eo);return}
   if(b.dataset.del!==undefined){delArm=id;arm=null;render();return}
   if(b.dataset.delno!==undefined){delArm=null;render();return}
@@ -561,7 +566,11 @@ function renderRep(){var z=Z();if(!z||!z.ok())return;var all=z.list(),r=rRange()
   var bi={};bins.forEach(function(x){bi[x.k]=x});L.forEach(function(o){var k=isoOf(o.t);if(byM)k=k.slice(0,7);var x=bi[k];if(x){x.a++;if(o.res==='book')x.b++}});
   var mx=Math.max.apply(null,bins.map(function(x){return x.a}).concat([1])),showN=bins.length<=31;
   h+='<div class="rg"><div class="rc"><h3>'+(byM?'По месяцам':'По дням')+'</h3><div class="bars">'+bins.map(function(x){var hh=Math.round(x.a*100/mx);return '<div title="'+esc(x.l)+': '+x.a+' обращ., записано '+x.b+'">'+(showN&&x.a?'<span class="bn">'+x.a+'</span>':'')+'<div class="bc" style="height:'+hh+'%"><i style="flex:'+(x.a-x.b)+';background:var(--ac)"></i><i style="flex:'+x.b+';background:var(--ok)"></i></div><span class="bl">'+(bins.length>16&&!byM&&(bins.indexOf(x)%3)?'&nbsp;':esc(x.l))+'</span></div>'}).join('')+'</div><div class="lg"><span><b style="background:var(--ok)"></b>записаны</span><span><b style="background:var(--ac)"></b>остальные</span></div></div>';
-  h+='<div class="rc"><h3>Способ обращения</h3>'+hbars(group(L,function(o){return o.way},6),n)+'</div>';
+  /* способ обращения: сколько пришло и какая доля стала записью на сервис */
+  var WY={};L.forEach(function(o){var k=o.way||'—';var w=WY[k]=WY[k]||{k:k,n:0,b:0};w.n++;if(o.res==='book')w.b++});
+  var WL=Object.keys(WY).map(function(k){return WY[k]}).sort(function(a,b){return b.n-a.n});
+  h+='<div class="rc"><h3>Способ обращения <span class="mu" style="font-weight:400">· конверсия в запись</span></h3>'+(WL.length?WL.map(function(w){var p=w.n?Math.round(w.b*100/w.n):0;
+    return '<div class="cv"><div class="cvh"><span>'+esc(w.k)+'</span><span class="mu">'+w.n+' обращ. · записано '+w.b+'</span><b>'+p+'%</b></div><div class="cvb"><i style="width:'+p+'%"></i></div></div>'}).join(''):'<div class="mu">Нет обращений</div>')+'</div>';
   h+='<div class="rc"><h3>Причина</h3>'+hbars(group(L,function(o){return o.why},6),n)+'</div></div>';
   // по сотрудникам
   var E={};function e(nm){nm=nm||'—';return E[nm]=E[nm]||{n:nm,acc:0,done:0,book:0,nr:0,tt:0,tc:0}}

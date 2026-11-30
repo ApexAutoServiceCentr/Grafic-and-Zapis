@@ -210,7 +210,7 @@ body.ro .eo{display:none!important}
 .tswph{flex:none;height:38px;width:284px;opacity:0;pointer-events:auto}
 @media (max-width:1499px){.tswph{width:238px}}
 @media (max-width:600px){.tswph{width:206px}}
-body.no-edit .pe,body.no-del .pdl,body.no-stats .ps,body.no-set .pset,body.no-users .pu{display:none!important}
+body.no-edit .pe,body.no-del .pdl,body.no-set .pset,body.no-users .pu{display:none!important}
 .me{display:inline-flex;align-items:center;gap:6px;color:var(--mu);font-size:13px;margin-left:4px}
 .me b{color:var(--tx);font-weight:600}
 #fBy[readonly]{background:transparent;color:var(--tx)}
@@ -396,6 +396,26 @@ body:not(.f-mday) .mdl{text-decoration:none;cursor:default;pointer-events:none}
 .mbx{margin:4px 0 12px}
 .menu>.mrow[hidden],.menu>.tools[hidden],.menu>.mlbl[hidden]{display:none!important}#menuB.mnone{display:none!important}
 .tsw-one .tswph{width:196px}@media (max-width:1499px){.tsw-one .tswph{width:150px}}@media (max-width:600px){.tsw-one .tswph{width:126px}}
+
+/* карточка клиента и «Напомнить на завтра» */
+body:not(.f-card) #cardB,body:not(.f-rem) #remB,body:not(.f-card) #fCardW{display:none!important}
+.rmc{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--danger);color:#fff;font-size:12px;line-height:18px;text-align:center;font-weight:700}.rmc:empty{display:none}
+.ccs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.ccs input{flex:1;min-width:220px;max-width:520px}
+.ccl{display:flex;flex-direction:column;gap:6px;max-width:900px}
+.ccr{display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--bd);border-radius:12px;cursor:pointer;text-align:left;color:var(--tx);font:inherit;width:100%}
+.ccr:hover{border-color:var(--ac)}.ccr .m{color:var(--mu);font-size:13px}
+.ccard{max-width:960px;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.cch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--bd)}.cch b{font-size:18px}
+.ccrow{display:flex;gap:12px;padding:9px 16px;border-bottom:1px solid var(--bd);font-size:14px;align-items:baseline;flex-wrap:wrap}
+.ccrow .k{width:110px;flex:none;color:var(--mu);font-size:13px}.ccrow:last-child{border-bottom:0}
+.cce{cursor:pointer}.cce:hover{background:color-mix(in srgb,var(--ac) 7%,transparent)}
+.ccp{font-size:12px;padding:2px 8px;border-radius:7px;white-space:nowrap;font-weight:600}
+.ccp.zap{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}.ccp.done{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.ccp.nos{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}.ccp.ob{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.rml{max-width:900px;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.rmr{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd);flex-wrap:wrap}.rmr:last-child{border-bottom:0}
+.rmr .tm{font-weight:700;width:46px}.rmr .who{flex:1;min-width:200px}.rmr .who small{display:block;color:var(--mu)}
+.rmr.ok{color:var(--mu)}.rmr button.wa{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+#fCardW{display:flex;gap:8px;align-items:center}
 </style>
 </head>
 <body class="ro">
@@ -419,7 +439,7 @@ body:not(.f-mday) .mdl{text-decoration:none;cursor:default;pointer-events:none}
 <div id="roNote" class="sub" style="display:none;margin:4px 0 8px;color:var(--warn,#b45309)">На этом устройстве не введён токен GitHub, поэтому правки недоступны. Введите токен в разделе «Синхронизация GitHub».</div>
 <div class="mlbl">Общее</div><div class="tools"><button id="goStaff" class="pset">Сотрудники и посты ↗</button><button id="goMode" class="pset">Режим работы ↗</button><button id="uToggle" class="pu" aria-expanded="false">Пользователи ▸</button><button id="gToggle" aria-expanded="false" style="display:none">Синхронизация GitHub ▸</button></div>
 <div class="mlbl gol">График смен</div><div class="tools gor"><button type="button" data-mgo="grafik:b" data-need="graf">Режимы корректировки ↗</button><button type="button" data-mgo="grafik:exp" data-need="exp">Скачать график ↗</button></div><div class="mlbl gol">Обращения</div><div class="tools gor"><button type="button" data-mgo="obr:rep" data-need="rep">Отчёт по обращениям ↗</button></div>
-<div class="mlbl ldr">Запись на сервис</div><div class="tools ldr"><button id="msToggle" class="pset" aria-expanded="false">Шаблоны сообщений ▸</button><button id="ldToggle" class="ldr" aria-expanded="false">Отчёт загрузки цеха ▸</button><button id="zrToggle" type="button">Отчёт по записям</button><span id="meInfo" hidden></span><button id="myPw" hidden></button><button id="outB" hidden></button></div>
+<div class="mlbl ldr">Запись на сервис</div><div class="tools ldr"><button id="msToggle" class="pset" aria-expanded="false">Шаблоны сообщений ▸</button><button id="ldToggle" class="ldr" aria-expanded="false">Отчёт загрузки цеха ▸</button><button id="zrToggle" type="button">Отчёт по записям</button><button id="cardB" type="button">Карточка клиента</button><button id="remB" type="button">Напомнить на завтра<span class="rmc" id="remC"></span></button><span id="meInfo" hidden></span><button id="myPw" hidden></button><button id="outB" hidden></button></div>
 <div id="uBox" class="pu" style="display:none;margin-bottom:12px"><div class="set" id="usr"></div></div>
 <div id="ghBox" style="display:none;margin-bottom:12px"></div>
 <div id="ldBox" style="display:none"></div>
@@ -467,7 +487,7 @@ body:not(.f-mday) .mdl{text-decoration:none;cursor:default;pointer-events:none}
 <div class="f w2"><label>Откуда клиент<span class="req" aria-hidden="true">*</span></label><div class="seg src" id="fSrc" role="group" aria-label="Откуда клиент"><button type="button" data-src="call"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/></svg>Звонок</button><button type="button" data-src="visit"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4"/><path d="M5 21v-10.15"/><path d="M19 21v-10.15"/><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4"/></svg>Визит</button><button type="button" data-src="online"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg>Онлайн</button></div></div>
 <div class="f cli"><label for="fClient">Клиент<span class="req" aria-hidden="true">*</span></label><input type="text" id="fClient" maxlength="60" placeholder="Иван Петров"></div>
 <div class="f cli"><label for="fPhone">Телефон<span class="req" aria-hidden="true">*</span></label><div class="ph"><span class="pre">+7</span><input type="tel" id="fPhone" inputmode="numeric" maxlength="18" placeholder="701 123 45 67"></div></div>
-<div class="f w2" id="fHint" style="display:none"></div>
+<div class="f w2" id="fHint" style="display:none"></div><div class="f w2" id="fCardW" hidden><button type="button" id="fCard">Карточка клиента ↗</button><span class="sub" id="fCardI" style="margin:0"></span></div>
 <div class="f"><label for="fBrand">Марка<span class="req" aria-hidden="true">*</span></label><div class="cb"><input type="text" id="fBrand" maxlength="30" placeholder="Hyundai" autocomplete="off" role="combobox" aria-expanded="false"><button type="button" class="cbb" tabindex="-1" aria-label="Показать список марок">▾</button><div class="cbl" role="listbox" hidden></div></div></div>
 <div class="f"><label for="fModel">Модель<span class="req" aria-hidden="true">*</span></label><div class="cb"><input type="text" id="fModel" maxlength="40" placeholder="Tucson" autocomplete="off" role="combobox" aria-expanded="false"><button type="button" class="cbb" tabindex="-1" aria-label="Показать список моделей">▾</button><div class="cbl" role="listbox" hidden></div></div></div>
 <datalist id="brandList"></datalist><datalist id="modelList"></datalist>
@@ -497,6 +517,13 @@ body:not(.f-mday) .mdl{text-decoration:none;cursor:default;pointer-events:none}
 <div class="zseg" id="zrBy" role="group" aria-label="Как считать"><button type="button" data-b="visit" class="on">по дате визита</button><button type="button" data-b="made">по дате создания</button></div>
 <span style="flex:1"></span><button type="button" id="zrX2">Скачать в Excel</button><button type="button" id="zrX" aria-label="Закрыть отчёт">✕</button></div>
 <div id="zrBody"></div></div>
+<div id="ccRep" class="lrep" role="dialog" aria-modal="true" aria-labelledby="ccTi" hidden>
+<div class="lrh"><h2 id="ccTi">Карточка клиента</h2><span style="flex:1"></span><button type="button" id="ccX" aria-label="Закрыть">✕</button></div>
+<div class="ccs"><input type="search" id="ccQ" placeholder="Телефон, имя или госномер" autocomplete="off" aria-label="Поиск клиента"><button type="button" id="ccBack" hidden>‹ К поиску</button></div>
+<div id="ccBody"></div></div>
+<div id="rmRep" class="lrep" role="dialog" aria-modal="true" aria-labelledby="rmTi" hidden>
+<div class="lrh"><h2 id="rmTi">Напомнить клиентам</h2><div class="lrnav"><button type="button" id="rmP" aria-label="Предыдущий день">‹</button><span id="rmL"></span><button type="button" id="rmN" aria-label="Следующий день">›</button></div><button type="button" id="rmT" class="lrnow">Завтра</button><span style="flex:1"></span><button type="button" id="rmX" aria-label="Закрыть">✕</button></div>
+<div id="rmBody"></div></div>
 <script>
 var DN=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],DNF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
 var MN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -507,17 +534,17 @@ var TS={to:'ТО',rm:'Ремонт',dg:'Диагностика',gr:'Гарант
 var STS=[{k:'zap',n:'Записан'},{k:'done',n:'Готов'},{k:'nos',n:'Не приехал'}];
 var SN={};STS.forEach(function(s){SN[s.k]=s.n});
 /* ---------- роли и права ----------
-   edit — создавать и менять записи (и ставить статусы), del — удалять записи, stats — статистика,
+   edit — создавать и менять записи (и ставить статусы), del — удалять записи,
    set — настройки (посты, часы) и «Сотрудники и график» в графике, graf — менять график смен, users — пользователи и пароли */
-var ROLES={adm:{n:'Администратор сервиса',p:'edit del'},sc:{n:'Сервисный консультант',p:'edit del stats'},war:{n:'Гарантийный инженер',p:'edit stats'},mc:{n:'Мастер цеха',p:'edit del stats graf'},head:{n:'Руководитель сервиса',p:'edit del stats set graf'},dir:{n:'Директор',p:'edit del stats set graf'},mech:{n:'Механики',p:''},atz:{n:'Администратор торгового зала',p:''},ozch:{n:'Отдел запчастей',p:''},spk:{n:'СПК',p:''},owner:{n:'Разработчик (управляет пользователями)',p:'edit del stats set graf users'}};
+var ROLES={adm:{n:'Администратор сервиса',p:'edit del'},sc:{n:'Сервисный консультант',p:'edit del'},war:{n:'Гарантийный инженер',p:'edit'},mc:{n:'Мастер цеха',p:'edit del graf'},head:{n:'Руководитель сервиса',p:'edit del set graf'},dir:{n:'Директор',p:'edit del set graf'},mech:{n:'Механики',p:''},atz:{n:'Администратор торгового зала',p:''},ozch:{n:'Отдел запчастей',p:''},spk:{n:'СПК',p:''},owner:{n:'Разработчик (управляет пользователями)',p:'edit del stats set graf users'}};
 var ROLE_ORDER=['adm','sc','war','mc','head','dir','ozch','spk','atz','mech','owner'];
 var UID=null;
 /* Функции, открытые пока только части ролей. Чтобы открыть функцию другим, добавьте их роли в список:
    adm, sc, war, mc, head, dir, mech, owner */
-var FEAT={cnt:['owner'],wa:['owner'],tpl:['owner'],load:['owner'],stats:['owner'],mday:['owner'],print:['owner'],move:['owner'],obrAdd:['owner'],obrWork:['owner'],obrView:['owner'],obrRep:['owner'],zrep:['owner'],exp:ROLE_ORDER.slice(),tabG:ROLE_ORDER.filter(function(r){return r!=='atz'}),tabZ:ROLE_ORDER.filter(function(r){return r!=='atz'})};
+var FEAT={cnt:['owner'],wa:['owner'],tpl:['owner'],load:['owner'],mday:['owner'],print:['owner'],move:['owner'],obrAdd:['owner'],obrWork:['owner'],obrView:['owner'],obrRep:['owner'],zrep:['owner'],card:['owner'],rem:['owner'],ntf:['owner'],exp:ROLE_ORDER.slice(),tabG:ROLE_ORDER.filter(function(r){return r!=='atz'}),tabZ:ROLE_ORDER.filter(function(r){return r!=='atz'})};
 /* какие вкладки видит роль: «Обращения» по умолчанию — у тех, кому открыта хоть одна функция обращений */
 var TAB_L=[['tabG','График смен',''],['tabO','Обращения',''],['tabZ','Запись на сервис','']];
-var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['wa','WhatsApp в карточке','отправка сообщения клиенту','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; разработчик — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»','']];
+var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['wa','WhatsApp в карточке','отправка сообщения клиенту','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; разработчик — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»',''],['card','Карточка клиента','вся история клиента по телефону, имени или госномеру',''],['rem','Напомнить на завтра','список завтрашних клиентов, которых ещё не предупредили','edit'],['ntf','Уведомления Windows','новые обращения и обращения без ответа 30 минут — только в программе для ПК','']];
 function featRoles(k){var a=state.cfg.acc&&state.cfg.acc.feat&&state.cfg.acc.feat[k];if(a)return a;if(k==='obrEdit'){var e=[];['obrAdd','obrWork'].forEach(function(x){featRoles(x).forEach(function(y){if(e.indexOf(y)<0)e.push(y)})});return e}if(k==='tabO'){var r=[];['obrAdd','obrWork','obrView'].forEach(function(x){featRoles(x).forEach(function(y){if(r.indexOf(y)<0)r.push(y)})});return r}return FEAT[k]||[]}
 function featNeed(k,r){var n=(FEAT_L.filter(function(x){return x[0]===k})[0]||[])[3];if(!n)return true;if(n==='mday')return featRoles('mday').indexOf(r)>=0;return roleBase(r).indexOf(n)>=0}
 /* разработчик может сам выключить у себя функцию или вкладку (список acc.off); «Запись» у разработчика всегда открыта — там вход и настройки */
@@ -527,7 +554,7 @@ function me(){var u=UID&&state.users&&state.users[UID];return u&&!u.del?u:null}
 /* основные права роли: из «Доступа к функциям» (настраивает разработчик), иначе — как задано в ROLES */
 var BASE_P=[['edit','Создавать и менять записи','и ставить статусы'],['del','Удалять записи',''],['graf','Менять график смен','режимы корректировки'],['set','Сотрудники, посты, режим работы','и шаблоны сообщений']];
 function roleBase(r){var a=state.cfg.acc&&state.cfg.acc.base&&state.cfg.acc.base[r];if(a)return a;return ((ROLES[r]||{}).p||'').split(' ').filter(function(x){return x&&x!=='stats'})}
-function can(p){var u=me();if(!u||!ROLES[u.role])return false;if(u.role==='owner')return p==='stats'?feat('stats'):true;if(p==='users')return false;if(p==='stats')return feat('stats');return roleBase(u.role).indexOf(p)>=0}
+function can(p){var u=me();if(!u||!ROLES[u.role])return false;if(u.role==='owner')return true;if(p==='users')return false;return roleBase(u.role).indexOf(p)>=0}
 /* для вкладки «График смен»: кто вошёл и что ему можно */
 window.authState=function(){if(KEY&&me())return 'in';var lb=document.getElementById('lockBox');if(lb&&lb.style.display!=='none'&&lb.querySelector('#pw1,#pwNew,#ghLock'))return 'out';return 'wait'};
 window.zApi={
@@ -542,7 +569,7 @@ window.zApi={
   add:function(k){if(!this.can('set'))return 'Нет прав';var c=state.cfg;c.posts.push({id:'p'+uid(),name:'Пост '+(c.posts.length+1),kind:KINDS[k]?k:'me',emp:[]});cfgTouch();return ''},
   up:function(i){if(!this.can('set'))return 'Нет прав';var c=state.cfg;if(i<1||i>=c.posts.length)return '';var x=c.posts[i];c.posts[i]=c.posts[i-1];c.posts[i-1]=x;cfgTouch();return ''},
   del:function(i){if(!this.can('set'))return 'Нет прав';var c=state.cfg,p=c.posts[i];if(!p)return '';if(futureOn(p.id))return 'На «'+p.name+'» есть записи на сегодня или позже. Сначала перенесите их на другие посты.';if(c.posts.length<=1)return 'Должен остаться хотя бы один пост';c.posts.splice(i,1);cfgTouch();return ''},
-  open:function(k){menuOpen=true;applyMenu();collapseMenuSections();var b=document.getElementById({u:'uToggle',g:'gToggle',ms:'msToggle',ld:'ldToggle',zr:'zrToggle'}[k]||'gToggle');if(b&&(k==='g'||getComputedStyle(b).display!=='none'))b.click()},
+  open:function(k,a){if(k==='card'){ccOpen(a||'');return}if(k==='rem'){rmOpen();return}menuOpen=true;applyMenu();collapseMenuSections();var b=document.getElementById({u:'uToggle',g:'gToggle',ms:'msToggle',ld:'ldToggle',zr:'zrToggle'}[k]||'gToggle');if(b&&(k==='g'||getComputedStyle(b).display!=='none'))b.click()},
   masterDay:function(id,d){openMD(id,d)},
   logout:function(){doLogout()},
   myPw:function(){openMyPw()},
@@ -550,7 +577,7 @@ window.zApi={
     ok:function(){return !!(KEY&&me())},
     sig:function(){return KEY&&me()?obSig():''},
     me:function(){var u=me();return u?{id:u.id,name:u.name,role:u.role,roleName:(ROLES[u.role]||{}).n||'',owner:u.role==='owner'}:null},
-    f:function(){return {rep:feat('obrRep'),tab:feat('tabO'),add:feat('obrAdd')&&canWrite,work:feat('obrWork'),view:feat('obrView'),write:canWrite,book:can('edit')&&canWrite,nocli:obNoCli(),noph:obNoCli()}},
+    f:function(){return {card:feat('card')&&!noCli(),rep:feat('obrRep'),tab:feat('tabO'),add:feat('obrAdd')&&canWrite,work:feat('obrWork'),view:feat('obrView'),write:canWrite,book:can('edit')&&canWrite,nocli:obNoCli(),noph:obNoCli()}},
     count:function(){return obCount()},
     list:function(){var nc=obNoCli(),np=nc;return obAll().map(function(o){var x=JSON.parse(JSON.stringify(o));if(nc)x.client='';if(np)x.phone='';x.respName=o.resp?uName(o.resp)||'—':'';x.cbName=uName(o.cb)||o.cbn||'';x.canAct=obCanAct(o);x.canEdit=obCanEdit(o);x.bkLive=!!(o.bk&&state.b[o.bk]&&live(state.b[o.bk]));return x})},
     workers:function(){return obWorkers().map(function(u){return {id:u.id,name:u.name}})},
@@ -568,7 +595,7 @@ window.zApi={
     myPw:function(){openMyPw()}
   }
 };
-window.permFor=function(){var u=me();if(!u||!KEY)return {};return{name:u.name,role:u.role,roleName:(ROLES[u.role]||{}).n||'',graf:can('graf'),set:can('set'),mday:feat('mday'),ob:feat('tabO'),tg:feat('tabG'),tz:feat('tabZ'),tpl:feat('tpl'),load:feat('load'),stats:can('stats'),rep:feat('obrRep'),zrep:feat('zrep'),exp:feat('exp'),wa:feat('wa')}};
+window.permFor=function(){var u=me();if(!u||!KEY)return {};return{name:u.name,role:u.role,roleName:(ROLES[u.role]||{}).n||'',graf:can('graf'),set:can('set'),mday:feat('mday'),ob:feat('tabO'),tg:feat('tabG'),tz:feat('tabZ'),tpl:feat('tpl'),load:feat('load'),rep:feat('obrRep'),zrep:feat('zrep'),exp:feat('exp'),wa:feat('wa'),card:feat('card')&&!noCli(),rem:feat('rem'),ntf:feat('ntf')}};
 function st(b){var s=b.status;return s==='out'?'done':(SN[s]?s:(s==='can'?'nos':'zap'))}
 var KINDS={me:'механик',el:'электрик'};
 function pad(n){return n<10?'0'+n:''+n}
@@ -876,9 +903,9 @@ async function syncNow(){
 }
 function commit(){dirty=true;cacheLocal();schedSync();rerender()}
 function applyPerm(){var B=document.body.classList,w=canWrite&&KEY;
-  ['wa','tpl','load','stats','mday','move','zrep'].forEach(function(k){B.toggle('f-'+k,feat(k))});if(typeof renderCnt==='function'&&appVisible())renderCnt();B.toggle('f-row',feat('load')||feat('stats')||feat('zrep')||(feat('tpl')&&w&&can('set')));
-  B.toggle('no-load',!(can('edit')||can('stats')));if(typeof ldOpen!=='undefined'&&ldOpen&&!(can('edit')||can('stats'))){ldOpen=false;applyLdBox()}
-  B.toggle('no-edit',!(w&&can('edit')));B.toggle('no-del',!(w&&can('del')));B.toggle('no-stats',!can('stats'));B.toggle('no-set',!(w&&can('set')));B.toggle('no-users',!(w&&can('users')));
+  ['wa','tpl','load','mday','move','zrep','card','rem'].forEach(function(k){B.toggle('f-'+k,feat(k))});B.toggle('f-card',feat('card')&&!noCli());if(typeof renderCnt==='function'&&appVisible())renderCnt();B.toggle('f-row',feat('load')||feat('zrep')||(feat('card')&&!noCli())||feat('rem')||(feat('tpl')&&w&&can('set')));
+  B.toggle('no-load',!can('edit'));if(typeof ldOpen!=='undefined'&&ldOpen&&!can('edit')){ldOpen=false;applyLdBox()}
+  B.toggle('no-edit',!(w&&can('edit')));B.toggle('no-del',!(w&&can('del')));B.toggle('no-set',!(w&&can('set')));B.toggle('no-users',!(w&&can('users')));
   var rn=document.getElementById('roNote');if(rn)rn.style.display=KEY&&!canWrite&&(can('edit')||can('set')||can('users'))?'':'none';
   document.body.classList.toggle('nocli',noCli());
   var u=me(),mi=document.getElementById('meInfo'),uc=document.getElementById('uChip');if(uc){uc.hidden=!u;if(u){document.getElementById('uB').innerHTML='👤<span class="un"> '+esc(u.name)+'</span> ▾';document.getElementById('uB').title=u.name;document.getElementById('uRole').textContent=u.name+' · '+((ROLES[u.role]||{}).n||'')}}if(mi)mi.innerHTML=u?'👤 <b>'+esc(u.name)+'</b> · '+esc((ROLES[u.role]||{}).n||''):'';
@@ -938,7 +965,7 @@ var cur=iso(new Date()),RS=null,RE=null,needScroll=true,nar=false,RH=36;
 /* высота строки подбирается так, чтобы день целиком помещался на экране (от 30 до 44 пикселей) */
 function calcRH(){var h=document.getElementById('hdr'),mn=document.getElementById('menu'),qr=document.getElementById('qRes'),hh=h?h.offsetHeight-mn.offsetHeight-qr.offsetHeight:120,g=document.querySelector('#days .gh'),gh=g?g.offsetHeight:72,d=document.querySelector('#days .dh'),dh=d?d.offsetHeight+16:44,n=slots().length||20;
   return Math.max(28,Math.min(44,Math.floor((innerHeight-hh-dh-gh-10)/n)))}
-function rerender(){render();if(lrOpen)renderLoad();if(zrOpen)renderZr();doSearch()}
+function rerender(){render();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(ccIsOpen)ccRender();if(rmIsOpen)rmRender();remCount();doSearch()}
 function appVisible(){return document.getElementById('app').style.display!=='none'}
 function secOf(d){return document.querySelector('#days .day[data-d="'+d+'"]')}
 function headRng(){var dd=parseIso(cur);document.getElementById('rng').textContent=DN[dd.getDay()]+', '+dd.getDate()+' '+MN[dd.getMonth()].slice(0,3)+' '+dd.getFullYear()+(cur===iso(new Date())?' · сегодня':'');document.getElementById('dPick').value=cur}
@@ -1160,7 +1187,7 @@ function openForm(b,pre){
   renderHist(b);
   [].forEach.call(document.querySelectorAll('#frm input,#frm select,#frm textarea,#fType button,#fSrc button,#frm .cbb'),function(x){x.disabled=ro});document.getElementById('fBy').disabled=false;
   syncSelects();tonClose();clearMiss();
-  dlg.showModal();
+  dlg.showModal();fCardUpd();
   if(!ro&&!b)setTimeout(function(){document.getElementById('fClient').focus()},50);
 }
 function firstFree(date){var S=slots(),i;for(i=0;i<S.length;i++)if(!isBrk(S[i])&&recvCount(date,S[i])<CF().cap)return S[i];return S[0]}
@@ -1691,6 +1718,7 @@ function renderGh(box){
     document.getElementById('gbExp').onclick=function(){gw.gBackup.exp()};
     document.getElementById('gbImp').onclick=function(){document.getElementById('gbFile').click()};
     document.getElementById('gbFile').onchange=function(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;gw.gBackup.imp(f,function(e){var er=document.getElementById('gbErr');if(er){er.style.color=e?'':'var(--ok)';er.textContent=e||'Копия графика загружена'}});ev.target.value=''}}
+  if(me()&&me().role==='owner'&&token){box.insertAdjacentHTML('beforeend','<div class="set" style="margin-top:8px" id="bkBox"></div>');var bb=document.getElementById('bkBox');bkRender(bb);bb.addEventListener('click',function(e){bkClick(e,bb)})}
   sv('ghOwner',GH.owner);sv('ghRepo',GH.repo);
   document.getElementById('ghSave').onclick=function(){
     var o=fv('ghOwner').trim(),r=fv('ghRepo').trim(),t=fv('ghTok').trim();
@@ -1924,6 +1952,116 @@ setInterval(function(){if(sib('fg'))sibGraph()},3000);
   mark()})();
 /* окна пунктов меню открываются сразу под строкой с нажатой кнопкой, а не внизу под всеми кнопками */
 (function(P){P.forEach(function(p){var t=document.getElementById(p[0]),b=document.getElementById(p[1]);if(!t||!b)return;var r=t.closest('.mrow,.tools');if(!r)return;var a=r._lastBox||r;a.parentNode.insertBefore(b,a.nextSibling);r._lastBox=b;b.classList.add('mbx')})})([['uToggle','uBox'],['gToggle','ghBox'],['msToggle','msBox']]);
+
+
+/* ================= карточка клиента =================
+   клиент = номер телефона (последние 10 цифр); без телефона — по госномеру. Собираем записи и обращения. */
+var ccIsOpen=false,ccKey='',ccLast='';
+function ccAll(){var M={},k,b,o;
+  function add(key,name,ph,rec){if(!key)return;var c=M[key]||(M[key]={key:key,names:{},phone:'',plates:{},cars:{},items:[],last:''});
+    if(name)c.names[name]=(c.names[name]||0)+1;if(ph&&!c.phone)c.phone=ph;c.items.push(rec)}
+  for(k in state.b){b=state.b[k];if(!live(b))continue;var pk=phoneKey(b.phone),pl=normPlate(b.plate),key=pk?'t'+pk:(pl?'p'+pl:'');if(!key)continue;
+    add(key,(b.client||'').trim(),pk,{k:'b',d:b.date,t:b.start,b:b});var c=M[key];if(pl)c.plates[pl]=1;var bm=splitCar(b),ck=carKey(b);c.cars[ck]=[bm.brand,bm.model,b.year].filter(Boolean).join(' ')+(b.plate?' · '+b.plate:'');if(b.date>c.last)c.last=b.date}
+  var ob=state.o||{};for(k in ob){o=ob[k];if(!o||o.del)continue;var pk2=phoneKey(o.phone);if(!pk2)continue;var key2='t'+pk2;var dd=new Date(o.t);
+    add(key2,(o.client||'').trim(),pk2,{k:'o',d:iso(dd),t:dd.getHours()*60+dd.getMinutes(),o:o});var c2=M[key2];var car=[o.brand,o.model,o.year].filter(Boolean).join(' ');if(car&&!Object.keys(c2.cars).some(function(x){return c2.cars[x].indexOf(car)===0}))c2.cars['o:'+car.toLowerCase()]=car;if(iso(dd)>c2.last)c2.last=iso(dd)}
+  return M}
+function ccName(c){var n=Object.keys(c.names).sort(function(a,b){return c.names[b]-c.names[a]});return n[0]||'Без имени'}
+function ccOpen(q){if(!(feat('card')&&!noCli()))return;ccIsOpen=true;menuOpen=false;applyMenu();document.getElementById('ccRep').hidden=false;var i=document.getElementById('ccQ');
+  q=String(q||'');var pk=phoneKey(q);ccKey=pk?'t'+pk:'';i.value=ccKey?'':q;ccRender();if(!ccKey)i.focus()}
+function ccClose(){ccIsOpen=false;document.getElementById('ccRep').hidden=true}
+function ccRender(){var M=ccAll(),box=document.getElementById('ccBody'),back=document.getElementById('ccBack');
+  if(ccKey&&M[ccKey]){back.hidden=false;box.innerHTML=ccCard(M[ccKey]);return}
+  if(ccKey&&!M[ccKey]){back.hidden=false;box.innerHTML='<div class="sub">По этому номеру ещё нет ни записей, ни обращений.</div>';return}
+  back.hidden=true;var q=document.getElementById('ccQ').value.trim().toLowerCase(),qd=digits(q),qp=normPlate(q),L=[];
+  if(q.length<2){box.innerHTML='<div class="sub">Введите хотя бы 2 символа: часть телефона, имени или госномера.</div>';return}
+  for(var k in M){var c=M[k],hit=(qd.length>=3&&c.phone.indexOf(qd)>=0)||Object.keys(c.names).some(function(n){return n.toLowerCase().indexOf(q)>=0})||(qp.length>=2&&Object.keys(c.plates).some(function(p){return p.indexOf(qp)>=0}));if(hit)L.push(c)}
+  L.sort(function(a,b){return a.last<b.last?1:-1});
+  box.innerHTML=L.length?'<div class="ccl">'+L.slice(0,40).map(function(c){var cars=Object.keys(c.cars).map(function(x){return c.cars[x]});return '<button type="button" class="ccr" data-ck="'+esc(c.key)+'"><b>'+esc(ccName(c))+'</b><span class="m">'+(c.phone?'+7 '+esc(phFmt(c.phone)):'без телефона')+'</span><span class="m" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(cars.join(', '))+'</span><span class="m">'+c.items.length+' · был '+fshort(c.last)+'</span></button>'}).join('')+'</div>':'<div class="sub">Никого не нашли.</div>'}
+function ccCard(c){var cars=Object.keys(c.cars).map(function(x){return c.cars[x]}),nb=0,no=0,nd=0,nn=0,first='';
+  c.items.forEach(function(it){if(it.k==='b'){nb++;var s=st(it.b);if(s==='done')nd++;if(s==='nos')nn++}else no++;if(!first||it.d<first)first=it.d});
+  var its=c.items.slice().sort(function(a,b){return a.d===b.d?b.t-a.t:(a.d<b.d?1:-1)}),ph=c.phone;
+  var h='<div class="ccard"><div class="cch"><b>'+esc(ccName(c))+'</b>'+(ph?'<span class="sub" style="margin:0">+7 '+esc(phFmt(ph))+'</span>':'')+'<span style="flex:1"></span>'+(first?'<span class="sub" style="margin:0">с нами с '+fshort(first)+' '+first.slice(0,4)+'</span>':'')+(ph&&feat('wa')?'<button type="button" class="pri" data-ccwa="'+ph+'">WhatsApp</button>':'')+'</div>';
+  if(Object.keys(c.names).length>1)h+='<div class="ccrow"><span class="k">Имена</span><span>'+esc(Object.keys(c.names).join(', '))+'</span></div>';
+  h+='<div class="ccrow"><span class="k">Машины</span><span>'+(cars.length?esc(cars.join('  ·  ')):'—')+'</span></div>';
+  h+='<div class="ccrow"><span class="k">Итого</span><span>'+nb+' '+plural(nb,'запись','записи','записей')+(nd?' · приехал '+nd:'')+(nn?' · не приехал '+nn:'')+(no?' · '+no+' '+plural(no,'обращение','обращения','обращений'):'')+'</span></div>';
+  its.forEach(function(it){var dd=parseIso(it.d),ds=pad(dd.getDate())+'.'+pad(dd.getMonth()+1)+'.'+dd.getFullYear();
+    if(it.k==='b'){var b=it.b,s=st(b),bm=splitCar(b);h+='<div class="ccrow cce" data-ccb="'+b.id+'"><span class="k">'+ds+' '+fm(b.start)+'</span><span class="ccp '+s+'">'+esc(SN[s]||s)+'</span><span style="flex:1;min-width:200px">'+esc([tName(b),[bm.brand,bm.model].filter(Boolean).join(' '),b.desc].filter(Boolean).join(' · '))+'</span><span class="sub" style="margin:0">'+esc(postName(b.post))+'</span></div>'}
+    else{var o=it.o,res=o.st==='done'?({book:'записан',cons:'проконсультирован',other:'закрыто'}[o.res]||'закрыто'):'открыто';h+='<div class="ccrow cce" data-cco="'+o.id+'"><span class="k">'+ds+' '+fm(it.t)+'</span><span class="ccp ob">Обращение</span><span style="flex:1;min-width:200px">'+esc([o.way,o.why,o.desc].filter(Boolean).join(' · '))+' → '+res+'</span><span class="sub" style="margin:0">'+esc(o.by||'')+'</span></div>'}});
+  return h+'</div>'}
+function plural(n,a,b,c){var m=n%10,h=n%100;return m===1&&h!==11?a:(m>=2&&m<=4&&(h<10||h>=20)?b:c)}
+document.getElementById('cardB').onclick=function(){ccOpen('')};
+document.getElementById('ccX').onclick=ccClose;
+document.getElementById('ccBack').onclick=function(){ccKey='';ccRender();document.getElementById('ccQ').focus()};
+document.getElementById('ccQ').addEventListener('input',function(){ccKey='';ccRender()});
+document.getElementById('ccRep').addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();ccClose()}});
+document.getElementById('ccBody').addEventListener('click',function(e){var t=e.target.closest('[data-ck],[data-ccb],[data-cco],[data-ccwa]');if(!t)return;
+  if(t.dataset.ck){ccKey=t.dataset.ck;ccRender();return}
+  if(t.dataset.ccwa){waOpen('7'+t.dataset.ccwa,'');return}
+  if(t.dataset.ccb){var b=state.b[t.dataset.ccb];if(b&&live(b)){ccClose();goto(b.date,true);openForm(b)}return}
+  if(t.dataset.cco){ccClose();try{parent.tabGo('obr');var w=parent.document.getElementById('fo').contentWindow;if(w.obOpenItem)w.obOpenItem(t.dataset.cco)}catch(x){}}});
+/* в форме записи — ссылка на карточку клиента */
+function fCardUpd(){var w=document.getElementById('fCardW');if(!w)return;var pk=phoneKey(fv('fPhone'));if(!pk||!(feat('card')&&!noCli())){w.hidden=true;return}
+  var M=ccAll(),c=M['t'+pk];w.hidden=false;document.getElementById('fCardI').textContent=c?(c.items.length+' в истории · последний раз '+fshort(c.last)):'новый клиент'}
+document.getElementById('fCard').onclick=function(){var pk=phoneKey(fv('fPhone'));if(pk)ccOpen(pk)};
+document.getElementById('fPhone').addEventListener('input',fCardUpd);
+/* ================= напомнить клиентам ================= */
+var rmIsOpen=false,rmDay='',rmUndo={};
+function rmList(d){var r=[],k,b;for(k in state.b){b=state.b[k];if(live(b)&&b.date===d&&st(b)==='zap')r.push(b)}r.sort(function(a,c){return a.start-c.start||postIdx(a.post)-postIdx(c.post)});return r}
+function remCount(){var e=document.getElementById('remC');if(!e)return;var n=feat('rem')?rmList(addDays(iso(new Date()),1)).filter(function(b){return !b.wn}).length:0;e.textContent=n?String(n):''}
+function rmOpen(){if(!feat('rem'))return;rmIsOpen=true;rmDay=addDays(iso(new Date()),1);rmUndo={};menuOpen=false;applyMenu();document.getElementById('rmRep').hidden=false;rmRender();document.getElementById('rmX').focus()}
+function rmClose(){rmIsOpen=false;document.getElementById('rmRep').hidden=true}
+function rmMark(b,on){if(!(canWrite&&KEY&&can('edit')))return;var u=me(),d=Object.assign({},b);if(on){d.wn=now();d.wnb=u.name}else{delete d.wn;delete d.wnb}
+  var ch=hDiff(b,d);d.u=now();d.ub=u.name;d.ui=UID;d.h=(b.h||[]).concat([{t:d.u,u:UID,n:u.name,a:'e',ch:ch}]).slice(-60);state.b[b.id]=d;commit()}
+function rmRender(){var L=rmList(rmDay),dd=parseIso(rmDay),td=iso(new Date()),w=canWrite&&KEY&&can('edit');
+  document.getElementById('rmL').textContent=(rmDay===addDays(td,1)?'Завтра, ':rmDay===td?'Сегодня, ':'')+DNF[dd.getDay()].toLowerCase()+', '+dd.getDate()+' '+MN[dd.getMonth()];
+  var todo=L.filter(function(b){return !b.wn||rmUndo[b.id]}),done=L.filter(function(b){return b.wn&&!rmUndo[b.id]});
+  var h='<div class="sub" style="margin:0 0 10px">'+(L.length?(todo.length?'Осталось предупредить: '+todo.filter(function(b){return !b.wn}).length+' из '+L.length:'Все '+L.length+' клиентов предупреждены'):'На этот день записей нет')+(w?'':' · отмечать можно только с правом менять записи и токеном')+'</div>';
+  if(todo.length||done.length){h+='<div class="rml">';
+    todo.forEach(function(b){var bm=splitCar(b),ph=digits(b.phone||''),ok=!!b.wn;
+      h+='<div class="rmr'+(ok?' ok':'')+'"><span class="tm">'+fm(b.start)+'</span><span class="who">'+esc(b.client||'Без имени')+(b.phone?' · '+esc(b.phone):'')+'<small>'+esc([[bm.brand,bm.model].filter(Boolean).join(' '),tName(b),postName(b.post)].filter(Boolean).join(' · '))+'</small></span>'+
+      (ok?'<span class="sub" style="margin:0">✓ отметил(а) '+esc(b.wnb||'')+'</span><button type="button" data-rmu="'+b.id+'">Отменить</button>':
+      (feat('wa')&&ph.length>=10?'<button type="button" class="wa" data-rmw="'+b.id+'">WhatsApp</button>':'')+(w?'<button type="button" data-rmc="'+b.id+'">Позвонил</button>':''))+'</div>'});
+    if(done.length)h+='<div class="rmr ok"><span>✓ Уже предупреждены: '+done.map(function(b){return esc(b.client||fm(b.start))}).join(', ')+'</span></div>';
+    h+='</div>'}
+  document.getElementById('rmBody').innerHTML=h}
+document.getElementById('remB').onclick=rmOpen;document.getElementById('rmX').onclick=rmClose;
+document.getElementById('rmP').onclick=function(){rmDay=addDays(rmDay,-1);rmUndo={};rmRender()};document.getElementById('rmN').onclick=function(){rmDay=addDays(rmDay,1);rmUndo={};rmRender()};
+document.getElementById('rmT').onclick=function(){rmDay=addDays(iso(new Date()),1);rmUndo={};rmRender()};
+document.getElementById('rmRep').addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();rmClose()}});
+document.getElementById('rmBody').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+  var id=t.dataset.rmw||t.dataset.rmc||t.dataset.rmu,b=id&&state.b[id];if(!b)return;
+  if(t.dataset.rmw){waOpen('7'+digits(b.phone).slice(-10),msgFor(b,'r'));if(!b.wn&&canWrite&&KEY&&can('edit')){rmUndo[b.id]=1;rmMark(b,true)}}
+  else if(t.dataset.rmc){if(!b.wn){rmUndo[b.id]=1;rmMark(b,true)}}
+  else if(t.dataset.rmu){delete rmUndo[b.id];rmMark(b,false)}
+  rmRender()});
+/* ================= резервные копии =================
+   Раз в день первый, у кого есть токен, кладёт копию data.json и zapis.json в папку backups/ГГГГ-ММ-ДД в том же репозитории.
+   Хранятся 30 дней. Вернуть данные на нужный день может разработчик: «Синхронизация GitHub» → «Резервные копии». */
+var BK_DAYS=30,bkTried='';
+async function ghRaw(path){var r=await fetch(ghUrl('/contents/'+path),{headers:ghHead(),cache:'no-cache'});if(r.status===404)return null;if(!r.ok)throw{code:'http',status:r.status};var j=await r.json();
+  if(Array.isArray(j))return j;var c=j.content;if(!c||j.encoding==='none'){var r2=await fetch(ghUrl('/git/blobs/'+j.sha),{headers:ghHead(),cache:'no-cache'});if(!r2.ok)throw{code:'http'};c=(await r2.json()).content}return{sha:j.sha,content:String(c).replace(/\s/g,'')}}
+async function ghPutRaw(path,b64,msg,sha){var body={message:msg,content:b64};if(sha)body.sha=sha;var r=await fetch(ghUrl('/contents/'+path),{method:'PUT',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify(body)});if(!r.ok)throw{code:'http',status:r.status};return r.json()}
+async function ghDel(path,sha,msg){var r=await fetch(ghUrl('/contents/'+path),{method:'DELETE',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify({message:msg,sha:sha})});return r.ok}
+async function bkDaily(){var td=iso(new Date());if(!(token&&canWrite&&KEY)||bkTried===td)return;bkTried=td;
+  try{var last='';try{last=localStorage.getItem('apex-bk-day')||''}catch(e){}if(last===td)return;
+    var dir=await ghRaw('backups');var days=Array.isArray(dir)?dir.filter(function(x){return x.type==='dir'&&/^\d{4}-\d{2}-\d{2}$/.test(x.name)}).map(function(x){return x.name}):[];
+    if(days.indexOf(td)<0){for(var f of ['zapis.json','data.json']){var s=await ghRaw(f);if(s&&s.content){try{await ghPutRaw('backups/'+td+'/'+f,s.content,'Резервная копия '+td)}catch(e){if(!(e&&e.status===422))throw e}}}days.push(td)}
+    var cut=addDays(td,-BK_DAYS);for(var d of days.filter(function(x){return x<cut})){var fl=await ghRaw('backups/'+d);if(Array.isArray(fl))for(var x of fl)await ghDel(x.path,x.sha,'Удаление старой резервной копии '+d)}
+    try{localStorage.setItem('apex-bk-day',td)}catch(e){}}catch(e){bkTried=''}}
+setTimeout(bkDaily,20000);setInterval(bkDaily,30*60000);
+var bkArm=null,bkMsg='';
+async function bkList(){var dir=await ghRaw('backups');return Array.isArray(dir)?dir.filter(function(x){return x.type==='dir'&&/^\d{4}-\d{2}-\d{2}$/.test(x.name)}).map(function(x){return x.name}).sort().reverse():[]}
+async function bkRender(box){if(!box)return;if(!(me()&&me().role==='owner'&&token)){box.innerHTML='';return}box.innerHTML='<div class="sub">Загружаю список резервных копий…</div>';
+  try{var L=await bkList();box.innerHTML='<div class="row"><b>Резервные копии</b><span class="sub" style="margin:0">· раз в день, хранятся '+BK_DAYS+' дней</span></div>'+(bkMsg?'<div class="sub" style="color:var(--ok)">'+esc(bkMsg)+'</div>':'')+
+    (L.length?L.map(function(d){var x=parseIso(d);return '<div class="row" style="gap:8px;flex-wrap:wrap"><span style="min-width:150px">'+fshort(d)+' '+d.slice(0,4)+'</span><button type="button" data-bkd="'+d+'">Скачать</button>'+(bkArm===d?'<span class="sub" style="margin:0;color:var(--danger)">Заменить все текущие данные копией за '+x.getDate()+' '+MN[x.getMonth()]+'?</span><button type="button" class="dang" data-bkok="'+d+'">Да, вернуть</button><button type="button" data-bkno>Отмена</button>':'<button type="button" data-bkr="'+d+'">Вернуть…</button>')+'</div>'}).join(''):'<div class="sub">Копий пока нет — первая появится в течение дня.</div>')}
+  catch(e){box.innerHTML='<div class="sub">Не удалось загрузить список копий.</div>'}}
+async function bkClick(e,box){var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.bkr){bkArm=t.dataset.bkr;bkRender(box);return}if(t.dataset.bkno!==undefined){bkArm=null;bkRender(box);return}
+  if(t.dataset.bkd){var d=t.dataset.bkd;for(var f of ['zapis.json','data.json']){var s=await ghRaw('backups/'+d+'/'+f);if(!s)continue;var a=document.createElement('a');a.href='data:application/json;base64,'+s.content;a.download=d+'-'+f;document.body.appendChild(a);a.click();a.remove()}return}
+  if(t.dataset.bkok){var d2=t.dataset.bkok;t.disabled=true;t.textContent='Возвращаю…';
+    try{for(var f2 of ['zapis.json','data.json']){var src=await ghRaw('backups/'+d2+'/'+f2);if(!src)continue;var curF=await ghRaw(f2);await ghPutRaw(f2,src.content,'Возврат данных из резервной копии '+d2,curF&&curF.sha)}
+      bkMsg='Данные возвращены на '+d2+'. Перезагружаю…';bkArm=null;bkRender(box);try{localStorage.removeItem('zap-cache')}catch(x){}setTimeout(function(){try{parent.location.reload()}catch(x){location.reload()}},1500)}
+    catch(x){bkArm=null;bkMsg='';box.innerHTML='<div class="sub" style="color:var(--danger)">Не удалось вернуть копию. Попробуйте ещё раз.</div>'}}}
 
 /* меню: строки без доступных кнопок прячутся вместе с подписью; если доступных пунктов нет совсем — прячется и кнопка «Меню» */
 (function(M,B,close){function vis(e){if(e.hidden)return false;var d=getComputedStyle(e).display;if(d==='none')return false;if(d==='contents')return [].some.call(e.children,vis);return true}

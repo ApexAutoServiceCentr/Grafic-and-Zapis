@@ -2,7 +2,7 @@
 /* Программа Apex Auto Service для ПК: окно с сайтом (график смен, обращения, запись на сервис) + вкладка WhatsApp.
    Интерфейс берётся с сайта на GitHub Pages и обновляется сам. Данные и синхронизация — те же, что на сайте.
    Вкладка WhatsApp: сайт сообщает, где на экране область для WhatsApp, программа кладёт туда WhatsApp Web. */
-const { app, BaseWindow, WebContentsView, Menu, shell, dialog, session, ipcMain, net, nativeTheme } = require('electron');
+const { app, BaseWindow, WebContentsView, Menu, shell, dialog, session, ipcMain, net, nativeTheme, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -224,6 +224,25 @@ function applyTheme() {
   toTitle({ dark });
 }
 nativeTheme.on('updated', () => { if (win) applyTheme(); });
+/* уведомления Windows (о новых обращениях и обращениях без ответа) — сайт решает, что показать; щелчок открывает обращение */
+ipcMain.on('notify', (e, m) => {
+  if (!appView || e.sender !== appView.webContents || !m) return;
+  try {
+    if (!Notification.isSupported()) return;
+    const n = new Notification({ title: String(m.title || APP_NAME).slice(0, 120), body: String(m.body || '').slice(0, 240), icon: ICON });
+    n.on('click', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } if (m.id) toApp({ openOb: String(m.id) }); });
+    n.show();
+  } catch (x) {}
+});
+/* Windows показывает уведомления, только если у ярлыка в «Пуске» тот же код приложения — обновляем ярлык при каждом запуске */
+function fixStartShortcut() {
+  if (process.platform !== 'win32') return;
+  try {
+    const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', APP_NAME + '.lnk');
+    const opts = { target: process.execPath, cwd: path.dirname(process.execPath), icon: process.execPath, iconIndex: 0, appUserModelId: 'kz.apex.service', description: 'График смен, обращения, запись на сервис и WhatsApp' };
+    shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', opts);
+  } catch (e) {}
+}
 ipcMain.on('user', (e, u) => { if (!appView || e.sender !== appView.webContents) return; USER = { role: String(u && u.role || ''), wa: !!(u && u.wa) }; });
 ipcMain.on('title', (e, cmd) => {
   if (!titleView || e.sender !== titleView.webContents) return;
@@ -371,6 +390,7 @@ app.whenReady().then(() => {
   loadState();
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(['clipboard-read', 'clipboard-sanitized-write', 'fullscreen'].includes(perm)));
   Menu.setApplicationMenu(null);
+  fixStartShortcut();
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());

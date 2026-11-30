@@ -7,7 +7,12 @@
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
 try{var _t=localStorage.getItem('app-theme');if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
 <link rel="icon" id="ico" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTIiIGZpbGw9IiMyMTJhMzkiLz48ZyBmaWxsPSIjMmIzNDQ2Ij48cmVjdCB4PSI4IiB5PSI5IiB3aWR0aD0iMTAiIGhlaWdodD0iNDQiIHJ4PSIzIi8+PHJlY3QgeD0iMjEiIHk9IjkiIHdpZHRoPSIxMCIgaGVpZ2h0PSI0NCIgcng9IjMiLz48cmVjdCB4PSIzNCIgeT0iOSIgd2lkdGg9IjEwIiBoZWlnaHQ9IjQ0IiByeD0iMyIvPjxyZWN0IHg9IjQ3IiB5PSI5IiB3aWR0aD0iMTAiIGhlaWdodD0iNDQiIHJ4PSIzIi8+PC9nPjxyZWN0IHg9IjgiIHk9IjExIiB3aWR0aD0iMTAiIGhlaWdodD0iMTYiIHJ4PSIzIiBmaWxsPSIjNjBhNWZhIi8+PHJlY3QgeD0iMjEiIHk9IjIxIiB3aWR0aD0iMTAiIGhlaWdodD0iMjIiIHJ4PSIzIiBmaWxsPSIjZmI5MjNjIi8+PHJlY3QgeD0iMzQiIHk9IjExIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiIHJ4PSIzIiBmaWxsPSIjMzRkMzk5Ii8+PHJlY3QgeD0iMzQiIHk9IjI5IiB3aWR0aD0iMTAiIGhlaWdodD0iMTgiIHJ4PSIzIiBmaWxsPSIjNjBhNWZhIi8+PHJlY3QgeD0iNDciIHk9IjE3IiB3aWR0aD0iMTAiIGhlaWdodD0iMTQiIHJ4PSIzIiBmaWxsPSIjZmJiZjI0Ii8+PC9zdmc+">
-<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTIiIGZpbGw9IiMyMTJhMzkiLz48ZyBmaWxsPSIjMmIzNDQ2Ij48cmVjdCB4PSI4IiB5PSI5IiB3aWR0aD0iMTAiIGhlaWdodD0iNDQiIHJ4PSIzIi8+PHJlY3QgeD0iMjEiIHk9IjkiIHdpZHRoPSIxMCIgaGVpZ2h0PSI0NCIgcng9IjMiLz48cmVjdCB4PSIzNCIgeT0iOSIgd2lkdGg9IjEwIiBoZWlnaHQ9IjQ0IiByeD0iMyIvPjxyZWN0IHg9IjQ3IiB5PSI5IiB3aWR0aD0iMTAiIGhlaWdodD0iNDQiIHJ4PSIzIi8+PC9nPjxyZWN0IHg9IjgiIHk9IjExIiB3aWR0aD0iMTAiIGhlaWdodD0iMTYiIHJ4PSIzIiBmaWxsPSIjNjBhNWZhIi8+PHJlY3QgeD0iMjEiIHk9IjIxIiB3aWR0aD0iMTAiIGhlaWdodD0iMjIiIHJ4PSIzIiBmaWxsPSIjZmI5MjNjIi8+PHJlY3QgeD0iMzQiIHk9IjExIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiIHJ4PSIzIiBmaWxsPSIjMzRkMzk5Ii8+PHJlY3QgeD0iMzQiIHk9IjI5IiB3aWR0aD0iMTAiIGhlaWdodD0iMTgiIHJ4PSIzIiBmaWxsPSIjNjBhNWZhIi8+PHJlY3QgeD0iNDciIHk9IjE3IiB3aWR0aD0iMTAiIGhlaWdodD0iMTQiIHJ4PSIzIiBmaWxsPSIjZmJiZjI0Ii8+PC9zdmc+">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Apex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1f2937">
 <style>
 :root{color-scheme:light dark}:root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
@@ -151,8 +156,22 @@ if(DK){
   DK.onWa(function(m){if(!m)return;
     if(m.unread!==undefined){var n=m.unread?String(m.unread):'';if(n!==waCnt){waCnt=n;var x=document.querySelector('#twin .tlb:last-child .obc');if(x&&cur==='wa')x.textContent=n;swUpd()}}
     if(m.status!==undefined)document.getElementById('waSt').textContent=m.status||'WhatsApp';
-    if(m.go&&okTab('wa'))showTab('wa')});
+    if(m.go&&okTab('wa'))showTab('wa');
+    /* нажали на уведомление Windows — открываем это обращение */
+    if(m.openOb&&okTab('obr')){showTab('obr');setTimeout(function(){try{var w=cw('fo');if(w.obOpenItem)w.obOpenItem(m.openOb)}catch(e){}},400)}});
+  /* уведомления Windows об обращениях: новые (созданные другими) и без ответа 30 минут. Включает разработчик: «Уведомления Windows» */
+  var NT=null;
+  function ntfTick(){if(!DK.notify||authSt()!=='in')return;var p=perm();if(!p.ntf||!p.ob)return;var z;try{z=cw('fz').zApi.ob}catch(e){return}if(!z||!z.ok||!z.ok())return;
+    var mine=z.me()||{},L=z.list(),now=Date.now(),sv=false;
+    if(!NT){try{NT=JSON.parse(localStorage.getItem('apex-ntf')||'null')}catch(e){}if(!NT||NT.u!==mine.id){NT={u:mine.id,seen:{},late:{}};L.forEach(function(o){NT.seen[o.id]=1;if(now-o.t>1800000)NT.late[o.id]=1});sv=true}}
+    L.forEach(function(o){var car=[o.brand,o.model].filter(Boolean).join(' '),txt=[o.way,car,o.why||o.desc].filter(Boolean).join(' · ');
+      if(!NT.seen[o.id]){NT.seen[o.id]=1;sv=true;if(o.byU!==mine.id&&o.st!=='done')DK.notify('Новое обращение № '+(o.n||''),txt+(o.by?' — принял(а) '+o.by:''),o.id)}
+      if(o.st!=='done'&&!o.resp&&now-o.t>1800000&&!NT.late[o.id]){NT.late[o.id]=1;sv=true;DK.notify('Обращение № '+(o.n||'')+' без ответа 30 мин',txt+' · никто не взял в работу',o.id)}});
+    if(sv)try{localStorage.setItem('apex-ntf',JSON.stringify(NT))}catch(e){}}
+  setInterval(ntfTick,15000);
 }else document.getElementById('fw').remove();
+/* установка на телефон как приложение (иконка на рабочем столе, без адресной строки) */
+if('serviceWorker' in navigator&&!DK&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 /* смена темы из меню пользователя любого раздела: применяем к общей странице и всем разделам сразу */
 window.themeAll=function(){var t='';try{t=localStorage.getItem('app-theme')||''}catch(e){}if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');
   ['fg','fo','fz'].forEach(function(id){try{var w=document.getElementById(id).contentWindow;if(w.themeApply)w.themeApply()}catch(e){}});dkTheme()};
