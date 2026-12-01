@@ -161,14 +161,25 @@ if(DK){
     if(m.go&&okTab('wa'))showTab('wa');
     /* нажали на уведомление Windows — открываем это обращение */
     if(m.openOb&&okTab('obr')){showTab('obr');setTimeout(function(){try{var w=cw('fo');if(w.obOpenItem)w.obOpenItem(m.openOb)}catch(e){}},400)}});
-  /* уведомления Windows об обращениях: новые (созданные другими) и без ответа 30 минут. Включает разработчик: «Уведомления Windows» */
-  var NT=null;
+  /* уведомления Windows об обращениях. Включает разработчик: «Уведомления Windows».
+     Новое обращение (созданное другими) — сразу. Без ответа (ни звонка, ни закрытия) — напоминание через 30 мин и через 1 ч,
+     через 1,5 ч обращение становится просроченным — об этом тоже уведомление. */
+  var NT=null,NTT={1:'без ответа 30 мин',2:'без ответа 1 ч'};
+  function ntLv(o,now){if(o.st!=='new')return 0;var m=(now-o.t)/60000;return m>=90?3:m>=60?2:m>=30?1:0}
   function ntfTick(){if(!DK.notify||authSt()!=='in')return;var p=perm();if(!p.ntf||!p.ob)return;var z;try{z=cw('fz').zApi.ob}catch(e){return}if(!z||!z.ok||!z.ok())return;
     var mine=z.me()||{},L=z.list(),now=Date.now(),sv=false;
-    if(!NT){try{NT=JSON.parse(localStorage.getItem('apex-ntf')||'null')}catch(e){}if(!NT||NT.u!==mine.id){NT={u:mine.id,seen:{},late:{}};L.forEach(function(o){NT.seen[o.id]=1;if(now-o.t>1800000)NT.late[o.id]=1});sv=true}}
-    L.forEach(function(o){var car=[o.brand,o.model].filter(Boolean).join(' '),txt=[o.way,car,o.why||o.desc].filter(Boolean).join(' · ');
+    if(!NT){try{NT=JSON.parse(localStorage.getItem('apex-ntf')||'null')}catch(e){}
+      if(!NT||NT.u!==mine.id){NT={u:mine.id,seen:{},lv:{}};L.forEach(function(o){NT.seen[o.id]=1;var l=ntLv(o,now);if(l)NT.lv[o.id]=l});sv=true}
+      else if(!NT.lv){NT.lv={};L.forEach(function(o){var l=ntLv(o,now);if(l&&(NT.late||{})[o.id])NT.lv[o.id]=l});delete NT.late;sv=true}}
+    var ids={};
+    L.forEach(function(o){ids[o.id]=1;var car=[o.brand,o.model].filter(Boolean).join(' '),txt=[o.way,car,o.why||o.desc].filter(Boolean).join(' · ');
       if(!NT.seen[o.id]){NT.seen[o.id]=1;sv=true;if(o.byU!==mine.id&&o.st!=='done')DK.notify('Новое обращение № '+(o.n||''),txt+(o.by?' — принял(а) '+o.by:''),o.id)}
-      if(o.st!=='done'&&!o.resp&&now-o.t>1800000&&!NT.late[o.id]){NT.late[o.id]=1;sv=true;DK.notify('Обращение № '+(o.n||'')+' без ответа 30 мин',txt+' · никто не взял в работу',o.id)}});
+      var l=ntLv(o,now);
+      if(l>(NT.lv[o.id]||0)){NT.lv[o.id]=l;sv=true;var who=o.resp?' · ведёт '+(o.respName||''):' · никто не взял в работу';
+        if(l===3)DK.notify('Обращение № '+(o.n||'')+' просрочено','Нет ответа 1,5 ч · '+txt+who,o.id);
+        else DK.notify('Обращение № '+(o.n||'')+' '+NTT[l],txt+who,o.id)}});
+    /* старые номера (удалённые или ушедшие в архив) из памяти уведомлений убираем */
+    if(L.length){Object.keys(NT.seen).forEach(function(k){if(!ids[k]){delete NT.seen[k];delete NT.lv[k];sv=true}})}
     if(sv)try{localStorage.setItem('apex-ntf',JSON.stringify(NT))}catch(e){}}
   setInterval(ntfTick,15000);
 }else document.getElementById('fw').remove();

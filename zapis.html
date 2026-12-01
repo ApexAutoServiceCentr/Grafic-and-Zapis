@@ -536,7 +536,7 @@ var FEAT={cnt:['owner'],wa:['owner'],tpl:['owner'],load:['owner'],mday:['owner']
 var TAB_L=[['tabG','График смен',''],['tabO','Обращения',''],['tabZ','Запись на сервис','']];
 /* эти функции — тоже вкладки: в «Доступе к функциям» стоят в разделе «Вкладки», после «Записи на сервис» */
 var TAB_F=['wa','rem','card'];
-var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['wa','WhatsApp','вкладка WhatsApp в программе для ПК и отправка сообщений клиентам из записи','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; разработчик — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»',''],['card','Карточка клиента','вкладка: вся история клиента по телефону, имени или госномеру',''],['rem','Напоминания','вкладка со списком клиентов на завтра, которых ещё не предупредили о записи','edit'],['ntf','Уведомления Windows','новые обращения и обращения без ответа 30 минут — только в программе для ПК','']];
+var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['wa','WhatsApp','вкладка WhatsApp в программе для ПК и отправка сообщений клиентам из записи','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; разработчик — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»',''],['card','Карточка клиента','вкладка: вся история клиента по телефону, имени или госномеру',''],['rem','Напоминания','вкладка со списком клиентов на завтра, которых ещё не предупредили о записи','edit'],['ntf','Уведомления Windows','новые обращения; без ответа — напоминания через 30 мин и 1 ч, через 1,5 ч — «просрочено». Только в программе для ПК','']];
 function featRoles(k){var a=state.cfg.acc&&state.cfg.acc.feat&&state.cfg.acc.feat[k];if(a)return a;if(k==='obrEdit'){var e=[];['obrAdd','obrWork'].forEach(function(x){featRoles(x).forEach(function(y){if(e.indexOf(y)<0)e.push(y)})});return e}if(k==='tabO'){var r=[];['obrAdd','obrWork','obrView'].forEach(function(x){featRoles(x).forEach(function(y){if(r.indexOf(y)<0)r.push(y)})});return r}return FEAT[k]||[]}
 function featNeed(k,r){var n=(FEAT_L.filter(function(x){return x[0]===k})[0]||[])[3];if(!n)return true;if(n==='mday')return featRoles('mday').indexOf(r)>=0;return roleBase(r).indexOf(n)>=0}
 /* разработчик может сам выключить у себя функцию или вкладку (список acc.off); «Запись» у разработчика всегда открыта — там вход и настройки */
@@ -567,14 +567,16 @@ window.zApi={
   myPw:function(){openMyPw()},
   ob:{
     ok:function(){return !!(KEY&&me())},
-    sig:function(){return KEY&&me()?obSig():''},
+    sig:function(){return KEY&&me()?obSig()+'|a'+arcSig():''},
+    /* подгрузить архив (отчёт или прокрутка к дням, которые уже в архиве) и дата, раньше которой всё в архиве */
+    arcWant:function(){arcWant()},arcTo:function(){return (state.arc&&state.arc.to)||''},
     me:function(){var u=me();return u?{id:u.id,name:u.name,role:u.role,roleName:(ROLES[u.role]||{}).n||'',owner:u.role==='owner'}:null},
     f:function(){return {card:feat('card')&&!noCli(),rep:feat('obrRep'),tab:feat('tabO'),add:feat('obrAdd')&&canWrite,work:feat('obrWork'),view:feat('obrView'),write:canWrite,book:can('edit')&&canWrite,nocli:obNoCli(),noph:obNoCli()}},
     count:function(){return obCount()},
-    list:function(){var nc=obNoCli(),np=nc;return obAll().map(function(o){var x=JSON.parse(JSON.stringify(o));if(nc)x.client='';if(np)x.phone='';x.respName=o.resp?uName(o.resp)||'—':'';x.cbName=uName(o.cb)||o.cbn||'';x.canAct=obCanAct(o);x.canEdit=obCanEdit(o);x.bkLive=!!(o.bk&&state.b[o.bk]&&live(state.b[o.bk]));return x})},
+    list:function(){var nc=obNoCli(),np=nc,A=[],k,y,oo;for(y in ARC.d){oo=ARC.d[y].o;for(k in oo)if(!(state.o&&state.o[k])&&!oo[k].del)A.push(oo[k])}return obAll().concat(A).map(function(o){var x=JSON.parse(JSON.stringify(o));if(nc)x.client='';if(np)x.phone='';x.respName=o.resp?uName(o.resp)||'—':'';x.cbName=uName(o.cb)||o.cbn||'';x.canAct=obCanAct(o);x.canEdit=!o.arc&&obCanEdit(o);x.bkLive=!!(o.bk&&state.b[o.bk]&&live(state.b[o.bk]));return x})},
     workers:function(){return obWorkers().map(function(u){return {id:u.id,name:u.name}})},
     /* статистика записей по источнику (раньше — пункт «Статистика» в меню записи), теперь — блок в отчёте по обращениям */
-    bookSrc:function(a,b){var c={call:0,visit:0,online:0,none:0},t=0,k,x;for(k in state.b){x=state.b[k];if(!live(x)||x.date<a||x.date>b)continue;t++;c[SRC[x.src]?x.src:'none']++}c.tot=t;return c},
+    bookSrc:function(a,b){var c={call:0,visit:0,online:0,none:0},t=0,k,x,B=histB();for(k in B){x=B[k];if(!live(x)||x.date<a||x.date>b)continue;t++;c[SRC[x.src]?x.src:'none']++}c.tot=t;return c},
     srcMeta:function(){return {name:{call:'Звонок',visit:'Визит',online:'Онлайн',none:'Не указан'},color:SRCC,icon:SRCI}},
     lists:function(){return {way:OB_WAY,why:OB_WHY,res:OB_RES,brands:BRANDS,types:TYPES,obTypes:OB_TY}},
     del:function(id){return obDel(id)},
@@ -680,10 +682,54 @@ function merge(a,b){
   var ua=a.users||{},ub=b.users||{};
   for(k in ua)r.users[k]=ua[k];
   for(k in ub)if(!r.users[k]||(ub[k].u||0)>(r.users[k].u||0))r.users[k]=ub[k];
+  r.arc=arcMax(a.arc,b.arc);if(r.arc)arcDrop(r,r.arc.to);
   r.cfg=normCfg(r.cfg);return r;
 }
-function canon(s){var ks=Object.keys(s.b).sort(),o={},i,us=s.users||{},uk=Object.keys(us).sort(),uo={};for(i=0;i<ks.length;i++)o[ks[i]]=s.b[ks[i]];for(i=0;i<uk.length;i++)uo[uk[i]]=us[uk[i]];var os=s.o||{},ok=Object.keys(os).sort(),oo={};for(i=0;i<ok.length;i++)oo[ok[i]]=os[ok[i]];return JSON.stringify({cfg:s.cfg,b:o,users:uo,o:oo})}
+function canon(s){var ks=Object.keys(s.b).sort(),o={},i,us=s.users||{},uk=Object.keys(us).sort(),uo={};for(i=0;i<ks.length;i++)o[ks[i]]=s.b[ks[i]];for(i=0;i<uk.length;i++)uo[uk[i]]=us[uk[i]];var os=s.o||{},ok=Object.keys(os).sort(),oo={};for(i=0;i<ok.length;i++)oo[ok[i]]=os[ok[i]];return JSON.stringify({cfg:s.cfg,b:o,users:uo,o:oo,arc:s.arc||null})}
 function purge(s){var lim=now()-90*864e5,k;for(k in s.b)if(s.b[k].del&&(s.b[k].u||0)<lim)delete s.b[k];for(k in (s.o||{}))if(s.o[k].del&&(s.o[k].u||0)<lim)delete s.o[k]}
+/* ================= архив =================
+   Записи (по дате визита) и закрытые обращения старше года раз в день переносятся из zapis.json в archive/zapis-ГГГГ.json
+   (зашифрованы тем же ключом). Так основной файл не растёт и приложение не тормозит на телефонах.
+   Архив только для просмотра: его подгружают карточка клиента, поиск и отчёты, когда он нужен.
+   state.arc = {to:'ГГГГ-ММ-ДД' — всё раньше этой даты уже в архиве, y:[годы, у которых есть файл]} */
+var ARC={d:{},ld:{},busy:false,day:''};
+function arcPath(y){return 'archive/zapis-'+y+'.json'}
+function arcCut(){var d=new Date();return iso(new Date(d.getFullYear()-1,d.getMonth(),1))}
+function arcMax(a,b){if(!a&&!b)return undefined;a=a||{};b=b||{};var y={};(a.y||[]).concat(b.y||[]).forEach(function(x){y[x]=1});
+  return{to:(a.to||'')>(b.to||'')?a.to||'':b.to||'',y:Object.keys(y).sort()}}
+function arcOldB(b,to){return !!(to&&b&&b.date&&b.date<to)}
+function arcOldO(o,to){return !!(to&&o&&!o.del&&o.st==='done'&&o.t&&iso(new Date(o.t))<to)}
+function arcDrop(st,to){if(!to)return;var k;for(k in st.b)if(arcOldB(st.b[k],to))delete st.b[k];for(k in (st.o||{}))if(arcOldO(st.o[k],to))delete st.o[k]}
+/* граница, известная этому устройству (на случай, если старая версия приложения на другом ПК вернёт уже перенесённые записи) */
+function arcKnown(){var a=(state.arc&&state.arc.to)||'',l='';try{l=localStorage.getItem('zap-arc')||''}catch(e){}return a>l?a:l}
+function arcFix(){var t=arcKnown();if(!t)return;if(!state.arc||(state.arc.to||'')<t){state.arc=arcMax(state.arc,{to:t,y:[]});dirty=true}arcDrop(state,t);try{localStorage.setItem('zap-arc',t)}catch(e){}}
+/* подгрузка архива для просмотра; когда пришёл — перерисовываем */
+function arcWant(){var ys=(state.arc&&state.arc.y)||[];if(!KEY||!ys.length)return;var miss=ys.filter(function(y){return !ARC.d[y]&&!(ARC.ld[y]&&Date.now()-ARC.ld[y]<60000)});if(!miss.length)return;
+  miss.forEach(function(y){ARC.ld[y]=Date.now();ghFile(arcPath(y)).then(function(f){return f.exists?decryptObj(f.data,KEY):{b:{},o:{}}}).then(function(d){d.b=d.b||{};d.o=d.o||{};var k;for(k in d.b)d.b[k].arc=1;for(k in d.o)d.o[k].arc=1;ARC.d[y]=d;ARC.ld[y]=0;try{rerender()}catch(e){}}).catch(function(){})})}
+/* все записи для просмотра: текущие + подгруженный архив */
+function histB(){arcWant();var r={},k,y,bb;for(y in ARC.d){bb=ARC.d[y].b;for(k in bb)if(live(bb[k]))r[k]=bb[k]}for(k in state.b)r[k]=state.b[k];return r}
+function histO(){var r={},k,y,oo;for(y in ARC.d){oo=ARC.d[y].o;for(k in oo)r[k]=oo[k]}for(k in (state.o||{}))r[k]=state.o[k];return r}
+function arcSig(){var n=0,y;for(y in ARC.d)n+=Object.keys(ARC.d[y].o).length+Object.keys(ARC.d[y].b).length;return n}
+async function arcRun(){
+  var td=iso(new Date());if(ARC.busy||ARC.day===td||!(token&&canWrite&&KEY&&me()&&can('edit'))||!remoteReady||syncing||dirty||PLAIN)return;
+  ARC.day=td;var cut=arcCut();if(arcKnown()>=cut)return;
+  var by={},k,y,n=0;function put(y,t,id,x){(by[y]=by[y]||{b:{},o:{}})[t][id]=x;n++}
+  for(k in state.b){var b=state.b[k];if(live(b)&&arcOldB(b,cut))put(b.date.slice(0,4),'b',k,b)}
+  for(k in (state.o||{})){var o=state.o[k];if(arcOldO(o,cut))put(iso(new Date(o.t)).slice(0,4),'o',k,o)}
+  if(!n)return;
+  ARC.busy=true;
+  try{
+    for(y in by){var f=await ghFile(arcPath(y)),cur=f.exists?await decryptObj(f.data,KEY):{v:1,b:{},o:{}};cur.b=cur.b||{};cur.o=cur.o||{};
+      ['b','o'].forEach(function(t){for(var id in by[y][t]){var x=JSON.parse(JSON.stringify(by[y][t][id]));delete x.arc;if(!cur[t][id]||(x.u||0)>=(cur[t][id].u||0))cur[t][id]=x}});
+      var enc=await encryptObj({v:1,b:cur.b,o:cur.o},KEY,SALT);
+      await ghPutRaw(arcPath(y),b64e(JSON.stringify(enc)),'Архив записей '+y,f.exists?f.sha:null);
+      var d={b:{},o:{}};for(k in cur.b){d.b[k]=Object.assign({},cur.b[k],{arc:1})}for(k in cur.o){d.o[k]=Object.assign({},cur.o[k],{arc:1})}ARC.d[y]=d}
+    /* всё легло в архив — только теперь убираем из основного файла */
+    state.arc=arcMax(state.arc,{to:cut,y:Object.keys(by)});arcDrop(state,cut);try{localStorage.setItem('zap-arc',cut)}catch(e){}
+    dirty=true;cacheLocal();schedSync();rerender();
+  }catch(e){ARC.day=''}
+  ARC.busy=false}
+setTimeout(arcRun,40000);setInterval(arcRun,60*60000);
 
 /* ---------- шифрование: PBKDF2 + AES-GCM, сжатие gzip ---------- */
 var enc=new TextEncoder(),dec=new TextDecoder();
@@ -728,7 +774,7 @@ function wrapList(){var r=[],k,us=state.users||{};for(k in us)if(!us[k].del&&us[
 /* пароль свободен? (у двух людей не может быть одинакового пароля — иначе не понять, кто вошёл) */
 async function pwTaken(K,skip){return !!(await unwrapWith(K,wrapList(),skip))}
 async function cacheLocal(){if(!KEY)return;try{localStorage.setItem('zap-cache',JSON.stringify(await encryptObj(state,KEY,SALT)))}catch(e){}}
-async function loadCache(){if(!KEY)return false;try{var f=JSON.parse(localStorage.getItem('zap-cache')||'null');if(f&&!f.plain&&f.v===2&&f.salt===SALT&&UID){var s=await decryptObj(f,KEY);if(s&&s.b){s.cfg=normCfg(s.cfg);s.users=s.users||{};if(!s.users[UID]||s.users[UID].del)return false;state=s;return true}}}catch(e){}return false}
+async function loadCache(){if(!KEY)return false;try{var f=JSON.parse(localStorage.getItem('zap-cache')||'null');if(f&&!f.plain&&f.v===2&&f.salt===SALT&&UID){var s=await decryptObj(f,KEY);if(s&&s.b){s.cfg=normCfg(s.cfg);s.users=s.users||{};if(!s.users[UID]||s.users[UID].del)return false;state=s;arcDrop(state,arcKnown());return true}}}catch(e){}return false}
 
 /* ---------- GitHub ---------- */
 var GH={owner:'Avomik',repo:'Grafic-smen',path:'zapis.json'};
@@ -851,7 +897,7 @@ async function absorb(f){
   rs.cfg=normCfg(rs.cfg);rs.users=rs.users||{};
   var m=merge(state,rs);
   dirty=canon(m)!==canon(rs);
-  state=m;
+  state=m;arcFix();
   if(!me()){var gone=state.users[UID];dropKey();state=emptyState();showLock(gone?'Ваш пользователь удалён. Обратитесь к разработчику.':'');return false}
   cacheLocal();applyPerm();
   return true;
@@ -1093,7 +1139,7 @@ gridEl.addEventListener('mousemove',function(e){if(tip.style.display==='block')t
 gridEl.addEventListener('mouseleave',function(){tip.style.display='none'});
 gridEl.addEventListener('click',function(){tip.style.display='none'});
 function itemHtml(b){var nc=noCli(),who=nc?'':[b.client,b.phone].filter(Boolean).join(' · '),car=[carY(b),b.plate].filter(Boolean).join(' · ');if(nc){who=car||'—';car=''}
-  return '<div class="it" data-id="'+b.id+'"><span class="wh">'+fshort(b.date)+', '+fm(b.start)+' · '+esc(postName(b.post))+' · '+SN[st(b)]+'</span><b>'+esc(who||'Без имени')+'</b>'+(car?'<span>'+esc(car)+'</span>':'')+'<span>'+esc(tName(b))+'</span>'+(b.desc?'<span style="font-style:italic;color:var(--mu)">'+esc(b.desc)+'</span>':'')+'</div>'}
+  return '<div class="it" data-id="'+b.id+'"><span class="wh">'+fshort(b.date)+', '+fm(b.start)+' · '+esc(postName(b.post))+' · '+SN[st(b)]+(b.arc?' · архив':'')+'</span><b>'+esc(who||'Без имени')+'</b>'+(car?'<span>'+esc(car)+'</span>':'')+'<span>'+esc(tName(b))+'</span>'+(b.desc?'<span style="font-style:italic;color:var(--mu)">'+esc(b.desc)+'</span>':'')+'</div>'}
 document.getElementById('days').addEventListener('click',function(e){
   var ml=e.target.closest('.mdl');if(ml){if(feat('mday'))openMD(+ml.dataset.emp,ml.dataset.d);return}
   var it=e.target.closest('.it');if(it){listClick(e);return}
@@ -1107,7 +1153,10 @@ document.getElementById('days').addEventListener('dblclick',function(e){
   var t=e.target.closest('button.sl');if(!t||t.classList.contains('off')||t.classList.contains('brk'))return;
   if(canWrite&&KEY&&can('edit')){var sel=window.getSelection&&getSelection();if(sel&&sel.removeAllRanges)sel.removeAllRanges();openForm(null,{post:t.dataset.p,start:+t.dataset.t,date:t.closest('.day').dataset.d})}
 });
-function listClick(e){var t=e.target.closest('.it');if(t&&state.b[t.dataset.id]){var b=state.b[t.dataset.id];if(!secOf(b.date)||b.date!==cur)goto(b.date,false);openForm(b)}}
+function listClick(e){var t=e.target.closest('.it');
+  /* запись из архива не открывается для правки — показываем карточку клиента со всей историей */
+  if(t&&!state.b[t.dataset.id]){var ab=histB()[t.dataset.id];if(ab&&phoneKey(ab.phone))ccOpen(phoneKey(ab.phone));return}
+  if(t&&state.b[t.dataset.id]){var b=state.b[t.dataset.id];if(!secOf(b.date)||b.date!==cur)goto(b.date,false);openForm(b)}}
 document.getElementById('qRes').addEventListener('click',listClick);
 document.getElementById('prev').onclick=function(){goto(addDays(cur,-1),true)};
 document.getElementById('next').onclick=function(){goto(addDays(cur,1),true)};
@@ -1133,8 +1182,8 @@ function match(b,q){var nc=noCli(),hay=[nc?'':b.client,b.plate,b.car,b.desc,nc?'
 function doSearch(){
   var q=query(),box=document.getElementById('qRes');
   if(!q){box.innerHTML='';return}
-  var r=[],k,b;
-  for(k in state.b){b=state.b[k];if(live(b)&&match(b,q))r.push(b)}
+  var r=[],k,b,B=histB();
+  for(k in B){b=B[k];if(live(b)&&match(b,q))r.push(b)}
   r.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:a.start-b.start});
   box.innerHTML='<div class="list" style="margin-bottom:12px">'+(r.length?r.slice(0,30).map(itemHtml).join('')+(r.length>30?'<div class="sub" style="padding:8px 0;margin:0">Показаны 30 из '+r.length+', уточните запрос</div>':''):'<div class="sub" style="padding:8px 0;margin:0">Ничего не найдено</div>')+'</div>';
 }
@@ -1751,7 +1800,7 @@ function zrLbl(r){var a=parseIso(r[0]),b=parseIso(r[1]);if(zr.per==='day')return
   return a.getDate()+(a.getMonth()!==b.getMonth()?' '+MN[a.getMonth()]:'')+(a.getFullYear()!==b.getFullYear()?' '+a.getFullYear():'')+' – '+b.getDate()+' '+MN[b.getMonth()]+' '+b.getFullYear()}
 function zrDay(b){return zr.by==='made'?(b.c?iso(new Date(b.c)):null):b.date}
 function zrPct(n,t){return t?Math.round(n*100/t)+'%':'—'}
-function zrList(r){var L=[],k,b,d;for(k in state.b){b=state.b[k];if(!live(b))continue;d=zrDay(b);if(d&&d>=r[0]&&d<=r[1])L.push(b)}return L}
+function zrList(r){var L=[],k,b,d,B=histB();for(k in B){b=B[k];if(!live(b))continue;d=zrDay(b);if(d&&d>=r[0]&&d<=r[1])L.push(b)}return L}
 function zrDays(a,b){return Math.round((parseIso(b)-parseIso(a))/864e5)}
 function renderZr(){var r=zrRange(),L=zrList(r),n=L.length,t=iso(new Date());
   document.getElementById('zrL').textContent=zrLbl(r);document.getElementById('zrCust').hidden=zr.per!=='cust';document.getElementById('zrNav').hidden=zr.per==='cust';
@@ -1761,8 +1810,8 @@ function renderZr(){var r=zrRange(),L=zrList(r),n=L.length,t=iso(new Date());
   // сравнение с прошлым периодом той же длины (идущий период — с тем же числом дней)
   var len=zrDays(r[0],r[1])+1,el=zr.by==='made'&&r[1]>t?Math.max(1,zrDays(r[0],t)+1):len,ps=zr.per==='month'?(function(){var m=parseIso(r[0]);return iso(new Date(m.getFullYear(),m.getMonth()-1,1))})():addDays(r[0],-len),pn=zrList([ps,addDays(ps,el-1)]).length,df=n-pn;
   var done=0,nos=0,wait=0,wn=0,lead=[],sameDay=0,rep=0,first={},k,b;
-  for(k in state.b){b=state.b[k];if(!live(b))continue;var ph=String(b.phone||'').replace(/\D/g,'').slice(-10);if(ph.length===10&&(!first[ph]||b.date<first[ph]))first[ph]=b.date}
-  var obk={};for(k in (state.o||{})){if(state.o[k].bk)obk[state.o[k].bk]=1}
+  var HB=histB();for(k in HB){b=HB[k];if(!live(b))continue;var ph=String(b.phone||'').replace(/\D/g,'').slice(-10);if(ph.length===10&&(!first[ph]||b.date<first[ph]))first[ph]=b.date}
+  var obk={},HO=histO();for(k in HO){if(HO[k].bk)obk[HO[k].bk]=1}
   var TY={},BR={},E={},HM={},LB=[0,0,0,0,0],LBn=[0,0,0,0,0];
   L.forEach(function(b){var s=st(b),ph=String(b.phone||'').replace(/\D/g,'').slice(-10);if(s==='done')done++;else if(s==='nos')nos++;else if(b.date>=t)wait++;if(b.wn)wn++;
     if(ph.length===10&&first[ph]<b.date)rep++;
@@ -1930,9 +1979,9 @@ setInterval(function(){if(sib('fg'))sibGraph()},3000);
 function ccAll(){var M={},k,b,o;
   function add(key,name,ph,rec){if(!key)return;var c=M[key]||(M[key]={key:key,names:{},phone:'',plates:{},cars:{},items:[],last:''});
     if(name)c.names[name]=(c.names[name]||0)+1;if(ph&&!c.phone)c.phone=ph;c.items.push(rec)}
-  for(k in state.b){b=state.b[k];if(!live(b))continue;var pk=phoneKey(b.phone),pl=normPlate(b.plate),key=pk?'t'+pk:(pl?'p'+pl:'');if(!key)continue;
+  var HB=histB();for(k in HB){b=HB[k];if(!live(b))continue;var pk=phoneKey(b.phone),pl=normPlate(b.plate),key=pk?'t'+pk:(pl?'p'+pl:'');if(!key)continue;
     add(key,(b.client||'').trim(),pk,{k:'b',d:b.date,t:b.start,b:b});var c=M[key];if(pl)c.plates[pl]=1;var bm=splitCar(b),ck=carKey(b);c.cars[ck]=[bm.brand,bm.model,b.year].filter(Boolean).join(' ')+(b.plate?' · '+b.plate:'');if(b.date>c.last)c.last=b.date}
-  var ob=state.o||{};for(k in ob){o=ob[k];if(!o||o.del)continue;var pk2=phoneKey(o.phone);if(!pk2)continue;var key2='t'+pk2;var dd=new Date(o.t);
+  var ob=histO();for(k in ob){o=ob[k];if(!o||o.del)continue;var pk2=phoneKey(o.phone);if(!pk2)continue;var key2='t'+pk2;var dd=new Date(o.t);
     add(key2,(o.client||'').trim(),pk2,{k:'o',d:iso(dd),t:dd.getHours()*60+dd.getMinutes(),o:o});var c2=M[key2];var car=[o.brand,o.model,o.year].filter(Boolean).join(' ');if(car&&!Object.keys(c2.cars).some(function(x){return c2.cars[x].indexOf(car)===0}))c2.cars['o:'+car.toLowerCase()]=car;if(iso(dd)>c2.last)c2.last=iso(dd)}
   return M}
 function ccName(c){var n=Object.keys(c.names).sort(function(a,b){return c.names[b]-c.names[a]});return n[0]||'Без имени'}
@@ -1954,7 +2003,7 @@ function ccCard(c){var cars=Object.keys(c.cars).map(function(x){return c.cars[x]
   h+='<div class="ccrow"><span class="k">Машины</span><span>'+(cars.length?esc(cars.join('  ·  ')):'—')+'</span></div>';
   h+='<div class="ccrow"><span class="k">Итого</span><span>'+nb+' '+plural(nb,'запись','записи','записей')+(nd?' · приехал '+nd:'')+(nn?' · не приехал '+nn:'')+(no?' · '+no+' '+plural(no,'обращение','обращения','обращений'):'')+'</span></div>';
   its.forEach(function(it){var dd=parseIso(it.d),ds=pad(dd.getDate())+'.'+pad(dd.getMonth()+1)+'.'+dd.getFullYear();
-    if(it.k==='b'){var b=it.b,s=st(b),bm=splitCar(b);h+='<div class="ccrow cce" data-ccb="'+b.id+'"><span class="k">'+ds+' '+fm(b.start)+'</span><span class="ccp '+s+'">'+esc(SN[s]||s)+'</span><span style="flex:1;min-width:200px">'+esc([tName(b),[bm.brand,bm.model].filter(Boolean).join(' '),b.desc].filter(Boolean).join(' · '))+'</span><span class="sub" style="margin:0">'+esc(postName(b.post))+'</span></div>'}
+    if(it.k==='b'){var b=it.b,s=st(b),bm=splitCar(b);h+='<div class="ccrow cce" data-ccb="'+b.id+'"><span class="k">'+ds+' '+fm(b.start)+'</span><span class="ccp '+s+'">'+esc(SN[s]||s)+'</span>'+(b.arc?'<span class="sub" style="margin:0">архив</span>':'')+'<span style="flex:1;min-width:200px">'+esc([tName(b),[bm.brand,bm.model].filter(Boolean).join(' '),b.desc].filter(Boolean).join(' · '))+'</span><span class="sub" style="margin:0">'+esc(postName(b.post))+'</span></div>'}
     else{var o=it.o,res=o.st==='done'?({book:'записан',cons:'проконсультирован',other:'закрыто'}[o.res]||'закрыто'):'открыто';h+='<div class="ccrow cce" data-cco="'+o.id+'"><span class="k">'+ds+' '+fm(it.t)+'</span><span class="ccp ob">Обращение</span><span style="flex:1;min-width:200px">'+esc([o.way,o.why,o.desc].filter(Boolean).join(' · '))+' → '+res+'</span><span class="sub" style="margin:0">'+esc(o.by||'')+'</span></div>'}});
   return h+'</div>'}
 function plural(n,a,b,c){var m=n%10,h=n%100;return m===1&&h!==11?a:(m>=2&&m<=4&&(h<10||h>=20)?b:c)}

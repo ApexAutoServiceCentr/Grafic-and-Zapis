@@ -150,6 +150,7 @@ tr.r.fl td{animation:fl 1.6s ease-out 1}
 .ot.new{background:var(--tn-bg);color:var(--tn)}
 .ot.wip,.ot.later{background:var(--tw-bg);color:var(--tw)}
 .ot.done{background:var(--td-bg);color:var(--td)}
+.ot.late{background:var(--danger);color:#fff;margin-top:3px}.hist .hl{color:var(--danger);font-weight:600}
 tr.dx>td{background:var(--bg);white-space:normal;padding:10px 14px 12px}
 .cv{margin:0 0 10px}.cvh{display:flex;align-items:baseline;gap:8px;font-size:13px;margin-bottom:4px}.cvh span:first-child{font-weight:600}.cvh b{margin-left:auto;font-size:14px}.cvb{height:8px;border-radius:4px;background:var(--bd);overflow:hidden}.cvb i{display:block;height:100%;background:var(--ok);border-radius:4px}
 .hist{font-size:13px;color:var(--mu);display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
@@ -266,6 +267,11 @@ var day=null,span=14,oldest=null,goDay=null,spyOff=0,flt='all',q='',exp=null,arm
 try{flt=localStorage.getItem('obr-flt')||'all'}catch(e){}
 var TYK={},delArm=null,TOUCH=false;try{TOUCH=matchMedia('(pointer:coarse)').matches}catch(e){}
 
+/* просрочено: на обращение не ответили (ни звонка, ни закрытия) за 1,5 часа; отметка остаётся и после отработки */
+var LATE=90*60000;
+function resAt(o){return (o.tries&&o.tries[0]&&o.tries[0].t)||(o.st==='done'?o.ct:0)}
+function isLate(o){var t=resAt(o);return (t||Date.now())-o.t>LATE}
+function lateTag(o){return isLate(o)?'<br><span class="ot late">Просрочено</span>':''}
 function tag(o){if(o.st==='done')return '<span class="ot done">'+(RES[o.res]||'Закрыто')+'</span>';var nr=(o.tries||[]).filter(function(x){return x.k==='wip'||x.nr}).length;if(o.st==='later')return '<span class="ot later">'+(nr?'Недозвон ×'+nr+' · п':'П')+'ерезвонить '+hm(o.later)+'</span>';if(o.st==='wip')return '<span class="ot wip">Недозвон ×'+nr+'</span>';return '<span class="ot new">Новое</span>'}
 /* что видит сотрудник: разработчик и «видеть все» — всё; кто отрабатывает — все открытые и закрытые с его участием; кто только создаёт — свои */
 /* «Все» и «Открытые» — все обращения; «Закрытые» — свои (кто принял, вёл или закрыл); разработчику и «видеть все» — все закрытые */
@@ -324,13 +330,14 @@ function render(){var z=Z();
   col('Комментарий','cm',function(o){return '<div class="c" data-full="'+esc(o.desc)+'">'+esc(o.desc)+'</div>'});
   function tm(o){return o.st!=='done'?dur(o.t,now):dur(o.t,o.ct)}
   function resp(){col('Ответ&shy;ственный','w',function(o){return o.resp?esc(o.respName):'<span class="mu">—</span>'},[130,110,100][lv])}
-  if(lv<2){col('Статус','',tag,lv?132:150);col('Время','mu',tm,lv?84:96);resp()}else{col('Статус','',function(o){return tag(o)+'<div class="mu" style="font-size:12px;margin-top:3px">'+tm(o)+'</div>'},124);resp()}
+  if(lv<2){col('Статус','',function(o){return tag(o)+lateTag(o)},lv?132:150);col('Время','mu',tm,lv?84:96);resp()}else{col('Статус','',function(o){return tag(o)+lateTag(o)+'<div class="mu" style="font-size:12px;margin-top:3px">'+tm(o)+'</div>'},124);resp()}
   var colg='<colgroup>'+C.map(function(){return '<col>'}).join('')+'</colgroup>',thd='<thead><tr>'+C.map(function(c){return '<th scope="col"'+(c.c==='cm'?' class="cmh"':'')+'>'+c.h+'</th>'}).join('')+'</tr></thead>';
   /* по дням, как в записи: сверху сегодня, ниже прошлые дни; выбранный день показывается всегда, даже если он пустой */
   /* дни идут подряд, как в записи: от сегодня назад, пустые дни тоже видны; при прокрутке вниз подгружаются более ранние */
   var by={},td=isoOf(now),days=[];list.forEach(function(o){var k=isoOf(o.t);(by[k]=by[k]||[]).push(o)});
   if(srch)days=Object.keys(by).sort().reverse();
   else{if(day>td)day=td;var lo=addD(td,-span);if(day<lo){span=Math.round((dObj(td)-dObj(day))/864e5)+3;lo=addD(td,-span)}
+    if(z.arcTo&&z.arcTo()&&lo<z.arcTo())z.arcWant();
     oldest=list.reduce(function(m,o){var k=isoOf(o.t);return k<m?k:m},td);for(var k=td;k>=lo;k=addD(k,-1)){days.push(k);by[k]=by[k]||[]}}
   var all={};L.forEach(function(o){var k=isoOf(o.t);all[k]=all[k]||[0,0];all[k][0]++;if(o.st!=='done')all[k][1]++});
   var h='';days.forEach(function(k){var d=dObj(k),rows=by[k],a=all[k]||[0,0];
@@ -354,6 +361,7 @@ var OH={way:'Способ',client:'Клиент',phone:'Телефон',brand:'�
 function hv(k,v,f){if(v===''||v==null)return '—';if((k==='client'&&f.nocli)||(k==='phone'&&f.noph))return '•••';v=String(v);return v.length>60?v.slice(0,60)+'…':v}
 /* история: создание, «взял в работу», недозвоны, правки и закрытие — по времени */
 function detail(o,f){var E=[{t:o.t,h:'Создал: '+esc(o.by||'—')+' · '+dt(o.t)}];
+  if(isLate(o))E.push({t:o.t+LATE,h:'<span class="hl">Просрочено</span> · '+hm(o.t+LATE)+' · не было ответа 1,5 ч'});
   (o.tries||[]).forEach(function(x){E.push({t:x.t,h:(x.k==='later'?(x.nr?'Не дозвонились, перезвонить ':'Перезвонить ')+hm(x.at):'Недозвон')+' · '+hm(x.t)+' · '+esc(x.n||'')+(x.c?' — '+esc(x.c):'')})});
   (o.h||[]).forEach(function(x){if(x.a==='take'){E.push({t:x.t,h:'Взял в работу · '+hm(x.t)+' · '+esc(x.n||'')});return}if(x.a!=='e')return;
     var ch=x.ch||{},parts=Object.keys(ch).map(function(k){return '<span class="hc">'+esc(OH[k]||k)+': <s>'+esc(hv(k,ch[k][0],f))+'</s> → '+esc(hv(k,ch[k][1],f))+'</span>'});
@@ -366,7 +374,7 @@ function detail(o,f){var E=[{t:o.t,h:'Создал: '+esc(o.by||'—')+' · '+dt
       +'<input type="text" data-c maxlength="200" aria-label="Комментарий" placeholder="'+(k==='other'?'Что сделали (обязательно)':'Комментарий')+'"><button type="button" class="pri" data-ok="'+o.id+'">'+(k==='later'?'Сохранить':'Закрыть обращение')+'</button><button type="button" data-no>Отмена</button></div>'}
     else h+='<div class="acts">'+(f.book?'<button type="button" class="pri" data-a="book">Записать</button>':'')+'<button type="button" data-a="cons">Проконсультирован</button><button type="button" data-a="later">Перезвонить</button><button type="button" data-a="other">Другое</button></div>'}
   else if(o.st!=='done'&&f.work)h+='<div class="mu" style="font-size:13px">Обращение ведёт '+esc(o.respName)+'.</div>';
-  var me=Z()&&Z().me(),canDel=me&&me.owner&&f.write;
+  var me=Z()&&Z().me(),canDel=me&&me.owner&&f.write&&!o.arc;
   var hasCard=f.card&&digits(o.phone).length>=10;
   if(delArm!==o.id&&(o.canEdit||canDel||hasCard))h+='<div class="acts" style="margin-top:8px">'+(hasCard?'<button type="button" data-card>Карточка клиента ↗</button>':'')+(o.canEdit?'<button type="button" data-edit>Изменить</button>':'')+(canDel?'<button type="button" class="del" data-del>Удалить обращение</button>':'')+'</div>';
   else if(canDel)h+='<div class="acts" style="margin-top:8px;justify-content:flex-end"><span>Удалить обращение № '+(o.n||'')+'? Восстановить будет нельзя.</span><button type="button" class="del" style="margin-left:0" data-delok>Да, удалить</button><button type="button" data-delno>Отмена</button></div>';
@@ -517,7 +525,8 @@ document.addEventListener('pointerdown',function(e){if(!e.target.closest('.uchip
 
 /* обновляем таблицу, когда данные поменялись (здесь, на другом устройстве или в записи), и раз в минуту — время */
 function busy(){var a=document.activeElement;return a&&a.closest&&a.closest('#tb')&&/INPUT|SELECT/.test(a.tagName)}
-setInterval(function(){var z=Z(),s=z?(z.ok()?z.sig():'out'):'';if(s!==lastSig&&!busy()){lastSig=s;render()}},500);
+/* раз в минуту обновляем и без новых данных: идёт время «без ответа», появляется отметка «Просрочено» */
+setInterval(function(){var z=Z(),s=z?(z.ok()?z.sig()+'|'+Math.floor(Date.now()/60000):'out'):'';if(s!==lastSig&&!busy()){lastSig=s;render()}},500);
 setInterval(function(){if(!busy())render()},60000);
 var rsT;addEventListener('resize',function(){clearTimeout(rsT);rsT=setTimeout(function(){if(!busy())render()},150)});
 /* ===== Отчёт по обращениям ===== */
@@ -536,7 +545,7 @@ function hbars(rows,tot,cnt){if(!rows.length)return '<div class="none">Нет д
 function group(L,fn,top){var m={};L.forEach(function(o){var k=fn(o)||'Не указано';m[k]=(m[k]||0)+1});var r=Object.keys(m).map(function(k){return [k,m[k]]}).sort(function(a,b){return b[1]-a[1]});
   if(top&&r.length>top){var rest=r.slice(top-1).reduce(function(s,x){return s+x[1]},0);r=r.slice(0,top-1).concat([['Остальные',rest]])}return r}
 function firstRes(o){var t=(o.tries&&o.tries[0]&&o.tries[0].t)||(o.st==='done'?o.ct:0);return t?t-o.t:null}
-function renderRep(){var z=Z();if(!z||!z.ok())return;var all=z.list(),r=rRange(),L=all.filter(function(o){return inR(o,r)}),n=L.length,now=Date.now();
+function renderRep(){var z=Z();if(!z||!z.ok())return;if(z.arcWant)z.arcWant();var all=z.list(),r=rRange(),L=all.filter(function(o){return inR(o,r)}),n=L.length,now=Date.now();
   $('rL').textContent=rLbl(r);$('rCust').hidden=rp.per!=='cust';$('rNav').hidden=rp.per==='cust';
   [].forEach.call(document.querySelectorAll('#rPer button'),function(b){b.classList.toggle('on',b.dataset.p===rp.per)});
   if(rp.per==='cust'){$('rFrom').value=r[0];$('rTo').value=r[1]}
@@ -547,13 +556,13 @@ function renderRep(){var z=Z();if(!z||!z.ok())return;var all=z.list(),r=rRange()
     pr=[ps,addD(ps,el-1)],pn=all.filter(function(o){return inR(o,pr)}).length,df=n-pn;
   var bk=L.filter(function(o){return o.res==='book'}).length,cs=L.filter(function(o){return o.res==='cons'}).length,ot=L.filter(function(o){return o.res==='other'}).length;
   var op=all.filter(function(o){return o.st!=='done'}),od=op.filter(function(o){return o.st==='later'&&o.later<=now}).length;
-  var fr=L.map(firstRes).filter(function(x){return x!=null}),av=fr.length?fr.reduce(function(a,b){return a+b},0)/fr.length:null;
+  var lt=L.filter(isLate).length,fr=L.map(firstRes).filter(function(x){return x!=null}),av=fr.length?fr.reduce(function(a,b){return a+b},0)/fr.length:null;
   var h='<div class="kp"><div><small>Всего обращений</small><b>'+n+'</b><i>'+(pn||n?(df>0?'+'+df:df<0?'−'+(-df):'столько же')+' к прошлому периоду':'')+'</i></div>'
    +'<div><small>Записано на сервис</small><b style="color:var(--ok)">'+bk+'</b><i>конверсия '+pct(bk,n)+'</i></div>'
    +'<div><small>Проконсультировано</small><b>'+cs+'</b><i>'+pct(cs,n)+'</i></div>'
    +'<div><small>Другое</small><b>'+ot+'</b><i>'+pct(ot,n)+'</i></div>'
    +'<div><small>Открыто сейчас</small><b style="color:var(--warn)">'+op.length+'</b><i>'+(od?'просрочен перезвон: '+od:'просроченных нет')+'</i></div>'
-   +'<div><small>Среднее время отработки</small><b>'+(av==null?'—':dur(0,av))+'</b><i>до первого результата</i></div></div>';
+   +'<div><small>Среднее время отработки</small><b>'+(av==null?'—':dur(0,av))+'</b><i>до первого результата'+(lt?' · <span style="color:var(--danger)">просрочено: '+lt+' ('+pct(lt,n)+')</span>':'')+'</i></div></div>';
   // записи на сервис по источнику (бывшая «Статистика»): по дате визита в выбранном периоде
   var bs=z.bookSrc(r[0],r[1]),sm=z.srcMeta(),sk=['call','visit','online'].concat(bs.none?['none']:[]);
   h+='<div class="rc" style="margin-bottom:12px"><h3>Записи на сервис по источнику <span class="mu" style="font-weight:400">· всего '+bs.tot+' · по дате визита</span></h3><div class="sg" style="grid-template-columns:repeat('+sk.length+',minmax(0,1fr))">'
