@@ -230,7 +230,7 @@ td a.tel{color:inherit;text-decoration:none}
 <div class="seg" id="rPer" role="group" aria-label="Период"><button type="button" data-p="day">Сегодня</button><button type="button" data-p="week" class="on">Неделя</button><button type="button" data-p="month">Месяц</button><button type="button" data-p="cust">Свой период</button></div>
 <div class="rnav" id="rNav"><button type="button" id="rPrev" aria-label="Предыдущий период">‹</button><span id="rL"></span><button type="button" id="rNext" aria-label="Следующий период">›</button></div>
 <div class="rnav" id="rCust" hidden><label class="vh" for="rFrom">С</label><input type="date" id="rFrom"><span class="mu">—</span><label class="vh" for="rTo">По</label><input type="date" id="rTo"></div>
-<span class="rsp"></span><button type="button" id="rCsv">Скачать в Excel</button><button type="button" id="rX" aria-label="Закрыть отчёт">✕</button></div>
+<span class="rsp"></span><button type="button" id="rX" aria-label="Закрыть отчёт">✕</button></div>
 <div id="rBody"></div>
 </div>
 
@@ -594,13 +594,6 @@ $('rPer').addEventListener('click',function(e){var b=e.target.closest('button[da
 function rShift(d){var r=rRange();if(rp.per==='day')rp.a=addD(rp.a,d);else if(rp.per==='week')rp.a=addD(r[0],7*d);else if(rp.per==='month'){var m=dObj(r[0]);rp.a=isoOf(new Date(m.getFullYear(),m.getMonth()+d,1).getTime())}renderRep()}
 $('rPrev').onclick=function(){rShift(-1)};$('rNext').onclick=function(){rShift(1)};
 $('rFrom').onchange=function(){if(this.value){rp.a=this.value;renderRep()}};$('rTo').onchange=function(){if(this.value){rp.b=this.value;renderRep()}};
-/* выгрузка в Excel (.xlsx): файл собирает общий сборщик во вкладке записи (одна копия кода на всю программу) */
-function xlsx(sheet,hd,rows,w){return parent.document.getElementById('fz').contentWindow.xlsx(sheet,hd,rows,w)}
-$('rCsv').onclick=function(){var z=Z();if(!z)return;var r=rRange(),L=z.list().filter(function(o){return inR(o,r)}).sort(function(a,b){return a.n-b.n});
-  var hd=['№','Дата','Время','Способ','Принял','Ответственный','Марка','Модель','Год','Клиент','Телефон','Причина','Комментарий','Статус','Итог','Закрыл','Время отработки, мин','Недозвонов'];
-  var rows=L.map(function(o){var d=new Date(o.t),st=o.st==='done'?'Закрыто':o.st==='later'?'Перезвонить':o.st==='wip'?'Недозвон':'Новое';
-    return [o.n||'',pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear(),pad(d.getHours())+':'+pad(d.getMinutes()),o.way||'',o.by||'',o.respName||'',o.brand||'',o.model||'',o.year?+o.year:'',o.client||'',o.phone||'',o.why||'',o.desc||'',st,o.st==='done'?(RES[o.res]||''):'',o.cbName||'',o.st==='done'?Math.round((o.ct-o.t)/60000):'',(o.tries||[]).filter(function(x){return x.k==='wip'||x.nr}).length]});
-  var blob=xlsx('Обращения',hd,rows,[6,11,7,12,16,16,12,14,6,18,17,18,40,12,17,16,10,10]),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Обращения_'+r[0]+(r[1]!==r[0]?'_'+r[1]:'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)};
 window.tabShown=function(){lastSig='';render()};
 render();
 /* единое меню: в каждом разделе видны пункты всех разделов; чужие (со стрелкой ↗) переключают раздел и открывают нужный пункт там */
