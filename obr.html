@@ -251,6 +251,7 @@ td a.tel{color:inherit;text-decoration:none}
 <div class="foot"><span class="mu" id="nWho"></span><button type="button" class="pri" id="nSend">Сохранить</button></div>
 </div></dialog>
 
+<script src="common.js?v=1"></script>
 <script>
 /* Вкладка «Обращения»: вся таблица обращений клиентов. Данные хранятся вместе с записью (zapis.json),
    поэтому всё чтение и изменение идёт через вкладку записи (zApi.ob). */
@@ -422,53 +423,9 @@ function opts(a,v){return a.map(function(x){return '<option'+(x===v?' selected':
 var BR={},nTy='';
 function setTy(k){nTy=k;[].forEach.call(document.querySelectorAll('#nTy button'),function(b){b.classList.toggle('on',b.dataset.ty===k)})}
 /* выпадающие списки — как в окне записи */
-var SELS={};
-function enhanceSelect(id){
-  var sel=$(id),wrap=document.createElement('div');wrap.className='cb cbs';sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);sel.hidden=true;sel.tabIndex=-1;
-  var inp=document.createElement('input');inp.type='text';inp.readOnly=true;inp.id=id+'V';inp.setAttribute('role','combobox');inp.setAttribute('aria-expanded','false');inp.autocomplete='off';wrap.insertBefore(inp,sel);
-  var lb=document.querySelector('label[for="'+id+'"]');if(lb)lb.htmlFor=inp.id;
-  var btn=document.createElement('button');btn.type='button';btn.className='cbb';btn.tabIndex=-1;btn.textContent='▾';btn.setAttribute('aria-label','Открыть список');wrap.appendChild(btn);
-  var list=document.createElement('div');list.className='cbl';list.setAttribute('role','listbox');list.hidden=true;wrap.appendChild(list);
-  var act=-1;
-  function sync(){var o=sel.options[sel.selectedIndex];if(!o||o.value===''){inp.value='';inp.placeholder=o?o.text:''}else inp.value=o.text}
-  function items(){return [].filter.call(sel.options,function(o){return o.value!==''})}
-  function open(){var it=items();list.innerHTML=it.map(function(o,i){return '<div role="option" data-i="'+i+'" class="'+(o.value===sel.value?'cur':'')+'">'+esc(o.text)+'</div>'}).join('');list.hidden=false;inp.setAttribute('aria-expanded','true');act=-1}
-  function close(){list.hidden=true;inp.setAttribute('aria-expanded','false')}
-  function pick(i){var o=items()[i];if(!o)return;sel.value=o.value;sync();close();sel.dispatchEvent(new Event('change',{bubbles:true}))}
-  inp.addEventListener('mousedown',function(e){e.preventDefault();inp.focus();if(list.hidden)open();else close()});
-  btn.addEventListener('mousedown',function(e){e.preventDefault();inp.focus();if(list.hidden)open();else close()});
-  inp.addEventListener('blur',function(){setTimeout(close,150)});
-  list.addEventListener('mousedown',function(e){var d=e.target.closest('div[data-i]');if(d){e.preventDefault();pick(+d.dataset.i)}});
-  inp.addEventListener('keydown',function(e){
-    if(list.hidden){if(e.key==='ArrowDown'||e.key===' '){e.preventDefault();open()}return}
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var n=list.children.length;act=(act+(e.key==='ArrowDown'?1:-1)+n)%n;[].forEach.call(list.children,function(c,i){c.classList.toggle('act',i===act)});list.children[act].scrollIntoView({block:'nearest'})}
-    else if(e.key==='Enter'){e.preventDefault();if(act>=0)pick(act);else close()}
-    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
-  });
-  SELS[id]={sync:sync};sync();
-}
-function combo(id,opts,onPick){
-  var inp=$(id),wrap=inp.parentNode,btn=wrap.querySelector('.cbb'),list=wrap.querySelector('.cbl'),act=-1,shown=[];
-  function open(filter){var all=opts(),q=filter?inp.value.trim().toLowerCase():'';shown=q?all.filter(function(o){return o.toLowerCase().indexOf(q)>=0}):all;
-    if(!shown.length){close();return}
-    list.innerHTML=shown.map(function(o,i){return '<div role="option" data-i="'+i+'" class="'+(o.toLowerCase()===inp.value.trim().toLowerCase()?'cur':'')+'">'+esc(o)+'</div>'}).join('');
-    list.hidden=false;inp.setAttribute('aria-expanded','true');act=-1;var c=list.querySelector('.cur');if(c)c.scrollIntoView({block:'nearest'})}
-  function close(){list.hidden=true;inp.setAttribute('aria-expanded','false')}
-  function pick(i){inp.value=shown[i];close();if(onPick)onPick();inp.dispatchEvent(new Event('change'))}
-  btn.addEventListener('mousedown',function(e){e.preventDefault();if(list.hidden){inp.focus();open(false)}else close()});
-  inp.addEventListener('click',function(){if(list.hidden)open(false)});
-  inp.addEventListener('input',function(){open(true)});
-  inp.addEventListener('blur',function(){setTimeout(close,150)});
-  list.addEventListener('mousedown',function(e){var d=e.target.closest('div[data-i]');if(d){e.preventDefault();pick(+d.dataset.i)}});
-  inp.addEventListener('keydown',function(e){
-    if(e.key==='ArrowDown'&&list.hidden){e.preventDefault();open(false);return}
-    if(list.hidden)return;
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+shown.length)%shown.length;[].forEach.call(list.children,function(c,i){c.classList.toggle('act',i===act)});list.children[act].scrollIntoView({block:'nearest'})}
-    else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}
-    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
-  });
-  return{close:close};
-}
+
+
+
 function brandKey(v){v=String(v||'').trim().toLowerCase();var r='';Object.keys(BR).forEach(function(k){if(k.toLowerCase()===v)r=k});return r}
 function allModels(){var k=brandKey($('nBrand').value);return k?BR[k]:[].concat.apply([],Object.keys(BR).map(function(x){return BR[x]}))}
 enhanceSelect('nWay');
@@ -515,18 +472,15 @@ $('nSend').onclick=function(){var z=Z();if(!z)return;var L=z.lists(),why=((L.obT
 $('nd').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.defaultPrevented&&e.target.tagName==='INPUT'&&!e.isComposing){e.preventDefault();$('nSend').click()}});
 
 /* меню пользователя и вкладки */
-function uMenuSet(o){$('uMenu').hidden=!o;$('uB').setAttribute('aria-expanded',o?'true':'false')}
-$('uB').onclick=function(e){e.stopPropagation();uMenuSet($('uMenu').hidden)};
-$('uPw').onclick=function(){uMenuSet(false);try{parent.showTab('zapis');parent.document.getElementById('fz').contentWindow.zApi.myPw()}catch(e){}};
-$('uOut').onclick=function(){uMenuSet(false);try{parent.document.getElementById('fz').contentWindow.zApi.logout();parent.showTab('zapis')}catch(e){}};
-document.addEventListener('pointerdown',function(e){if(!e.target.closest('.uchip'))uMenuSet(false)},true);
+childChrome();
 /* переключатель разделов рисует общая страница (index.html) поверх этого места: он не двигается при смене раздела */
 
 
 /* обновляем таблицу, когда данные поменялись (здесь, на другом устройстве или в записи), и раз в минуту — время */
-function busy(){var a=document.activeElement;return a&&a.closest&&a.closest('#tb')&&/INPUT|SELECT/.test(a.tagName)}
-/* раз в минуту обновляем и без новых данных: идёт время «без ответа», появляется отметка «Просрочено» */
-setInterval(function(){var z=Z(),s=z?(z.ok()?z.sig()+'|'+Math.floor(Date.now()/60000):'out'):'';if(s!==lastSig&&!busy()){lastSig=s;render()}},500);
+/* не перерисовываем, пока человек что-то вводит или у него открыта форма действия («Перезвонить», «Другое»…) — иначе набранный комментарий пропадёт */
+function busy(){var a=document.activeElement;return !!arm||!!(a&&a.closest&&a.closest('#tb')&&/INPUT|SELECT/.test(a.tagName))}
+setInterval(function(){var z=Z(),s=z?(z.ok()?z.sig():'out'):'';if(s!==lastSig&&!busy()){lastSig=s;render()}},500);
+/* раз в минуту — и без новых данных: идёт время «без ответа», появляется отметка «Просрочено» */
 setInterval(function(){if(!busy())render()},60000);
 var rsT;addEventListener('resize',function(){clearTimeout(rsT);rsT=setTimeout(function(){if(!busy())render()},150)});
 /* ===== Отчёт по обращениям ===== */
@@ -594,7 +548,7 @@ var menuOpen=false;
 function setMenu(o){menuOpen=o;$('menu').hidden=!o;$('menuB').setAttribute('aria-expanded',o?'true':'false');$('menuB').textContent=o?'☰ Меню ▾':'☰ Меню ▸'}
 $('menuB').onclick=function(){setMenu(!menuOpen)};
 document.addEventListener('mousedown',function(e){if(menuOpen&&!e.target.closest('#menu,#menuB,#rep'))setMenu(false)});
-setInterval(function(){try{var zd=parent.document.getElementById('fz').contentDocument.getElementById('syncDot'),d=$('syncDot');if(zd&&(d.className!==zd.className||d.title!==zd.title)){d.className=zd.className;d.title=zd.title;d.setAttribute('aria-label',zd.getAttribute('aria-label')||zd.title)}$('syncDot').hidden=!(Z()&&Z().ok());$('menuB').hidden=!(Z()&&Z().ok())}catch(e){}},500);
+setInterval(function(){try{$('menuB').hidden=!(Z()&&Z().ok())}catch(e){}},500);
 function openRep(){setMenu(false);var z=Z();if(!z||!z.f().rep)return;rOpen=true;$('rep').hidden=false;renderRep();$('rX').focus()}
 function closeRep(){rOpen=false;$('rep').hidden=true;$('menuB').focus()}
 $('rB').onclick=openRep;$('rX').onclick=closeRep;
@@ -605,39 +559,11 @@ $('rPrev').onclick=function(){rShift(-1)};$('rNext').onclick=function(){rShift(1
 $('rFrom').onchange=function(){if(this.value){rp.a=this.value;renderRep()}};$('rTo').onchange=function(){if(this.value){rp.b=this.value;renderRep()}};
 window.tabShown=function(){lastSig='';render()};
 render();
-/* единое меню: в каждом разделе видны пункты всех разделов; чужие (со стрелкой ↗) переключают раздел и открывают нужный пункт там */
-(function(){function zw(){try{return parent.document.getElementById('fz').contentWindow}catch(e){return null}}
-  function fw(k){try{return parent.document.getElementById({grafik:'fg',obr:'fo',zapis:'fz'}[k]).contentWindow}catch(e){return null}}
-  document.addEventListener('click',function(e){var b=e.target.closest('[data-mgo]');if(!b)return;var q=b.dataset.mgo.split(':'),t=q[0],a=q[1],w=fw(t);if(!w)return;
-    try{if(typeof setMenu==='function')setMenu(false);else if(typeof menuSet==='function')menuSet(false)}catch(x){}
-    try{parent.showTab(t)}catch(x){}
-    setTimeout(function(){try{if(t==='grafik'){if(a==='exp'){w.document.getElementById('expB').click()}else w.openSec(a)}else if(t==='zapis')w.zApi.open(a);else if(t==='obr')w.openRep()}catch(x){}},60)});
-  function upd(){var z=zw(),p={};try{p=(z&&z.permFor&&z.permFor())||{}}catch(e){}
-    [].forEach.call(document.querySelectorAll('[data-mgo]'),function(b){var n=b.dataset.need,t=b.dataset.mgo.split(':')[0],okT=t==='obr'?!!p.ob:t==='grafik'?p.tg!==false:p.tz!==false;
-      b.hidden=!p.role||!okT||!(n==='any'||(n==='owner'?p.role==='owner':!!p[n]))});
-  }
-  setInterval(upd,1000);upd()})();
-/* браузер не должен подсказывать ранее введённые значения (имена, телефоны и т. п.) — отключаем автозаполнение у всех полей, кроме входа */
-(function(){var SEL='input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file])';
-  function fix(r){[].forEach.call((r.querySelectorAll?r:document).querySelectorAll(SEL),function(i){if(i.id==='pwName'||i.autocomplete==='current-password'||i.dataset.acOk)return;if(i.getAttribute('autocomplete')!=='off')i.setAttribute('autocomplete','off')})}
-  fix(document);new MutationObserver(function(m){m.forEach(function(x){[].forEach.call(x.addedNodes,function(n){if(n.nodeType===1){if(n.matches&&n.matches(SEL))fix(n.parentNode||document);else fix(n)}})})}).observe(document.body,{childList:true,subtree:true})})();
-/* меню пользователя: тема и синхронизация GitHub */
-(function(){function cur(){try{return localStorage.getItem('app-theme')||''}catch(e){return ''}}
-  function mark(anim){var t=cur();[].forEach.call(document.querySelectorAll('.uth'),function(g){var on=null;[].forEach.call(g.querySelectorAll('button'),function(b){var a=b.dataset.th===t;b.classList.toggle('on',a);b.setAttribute('aria-pressed',a?'true':'false');if(a)on=b});
-    var i=g.querySelector('.uthi');if(!i||!on||!on.offsetWidth)return;if(!anim){g.classList.add('noanim')}i.style.width=on.offsetWidth+'px';i.style.transform='translateX('+on.offsetLeft+'px)';if(!anim){void i.offsetWidth;g.classList.remove('noanim')}})}
-  window.themeApply=function(){var t=cur();if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');mark(true)};
-  document.addEventListener('click',function(e){if(e.target.closest('#uB'))setTimeout(function(){mark(false)},0)},true);
-  document.addEventListener('click',function(e){var b=e.target.closest('.uth button');if(b){try{localStorage.setItem('app-theme',b.dataset.th)}catch(x){}try{if(window.parent!==window&&parent.themeAll){parent.themeAll();return}}catch(x){}window.themeApply();return}
-    if(e.target.closest('#uGh')){try{var m=document.getElementById('uMenu');if(m)m.hidden=true;var ub=document.getElementById('uB');if(ub)ub.setAttribute('aria-expanded','false')}catch(x){}
-      try{var z=parent.document.getElementById('fz').contentWindow;if(z!==window)parent.showTab('zapis');z.zApi.open('g')}catch(x){try{zApi.open('g')}catch(y){}}}});
-  mark()})();
 
-/* меню: строки без доступных кнопок прячутся вместе с подписью; если доступных пунктов нет совсем — прячется и кнопка «Меню» */
-(function(M,B,close){function vis(e){if(e.hidden)return false;var d=getComputedStyle(e).display;if(d==='none')return false;if(d==='contents')return [].some.call(e.children,vis);return true}
-  function tidy(){var m=document.getElementById(M),b=document.getElementById(B);if(!m||!b)return;var any=false;
-    [].forEach.call(m.children,function(r){if(!r.matches('.mrow,.tools'))return;r.hidden=false;var v=vis(r)&&[].some.call(r.children,vis);r.hidden=!v;var lb=r.previousElementSibling;if(lb&&lb.classList.contains('mlbl'))lb.hidden=!v;if(v)any=true});
-    var was=b.classList.contains('mnone');b.classList.toggle('mnone',!any);if(!any&&!was){try{close()}catch(e){}}}
-  window.menuTidy=tidy;setInterval(tidy,400);tidy()})('menu','menuB',function(){setMenu(false)});
+
+
+
+menuTidyInit('menu','menuB',function(){setMenu(false)});
 </script>
 </body>
 </html>

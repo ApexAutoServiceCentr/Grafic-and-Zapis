@@ -1,0 +1,113 @@
+/* Общий код вкладок приложения (подключается в grafik, zapis, obr, rem, cli). Правится здесь — меняется везде.
+   После правки увеличить номер в common.js?v=… во всех пяти страницах, иначе браузеры до 10 минут могут брать старую копию. */
+/* меню пользователя: тема и синхронизация GitHub */
+(function(){function cur(){try{return localStorage.getItem('app-theme')||''}catch(e){return ''}}
+  function mark(anim){var t=cur();[].forEach.call(document.querySelectorAll('.uth'),function(g){var on=null;[].forEach.call(g.querySelectorAll('button'),function(b){var a=b.dataset.th===t;b.classList.toggle('on',a);b.setAttribute('aria-pressed',a?'true':'false');if(a)on=b});
+    var i=g.querySelector('.uthi');if(!i||!on||!on.offsetWidth)return;if(!anim){g.classList.add('noanim')}i.style.width=on.offsetWidth+'px';i.style.transform='translateX('+on.offsetLeft+'px)';if(!anim){void i.offsetWidth;g.classList.remove('noanim')}})}
+  window.themeApply=function(){var t=cur();if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');mark(true)};
+  document.addEventListener('click',function(e){if(e.target.closest('#uB'))setTimeout(function(){mark(false)},0)},true);
+  document.addEventListener('click',function(e){var b=e.target.closest('.uth button');if(b){try{localStorage.setItem('app-theme',b.dataset.th)}catch(x){}try{if(window.parent!==window&&parent.themeAll){parent.themeAll();return}}catch(x){}window.themeApply();return}
+    if(e.target.closest('#uGh')){try{var m=document.getElementById('uMenu');if(m)m.hidden=true;var ub=document.getElementById('uB');if(ub)ub.setAttribute('aria-expanded','false')}catch(x){}
+      try{var z=parent.document.getElementById('fz').contentWindow;if(z!==window)parent.showTab('zapis');z.zApi.open('g')}catch(x){try{zApi.open('g')}catch(y){}}}});
+  mark()})();
+/* единое меню: в каждом разделе видны пункты всех разделов; чужие (со стрелкой ↗) переключают раздел и открывают нужный пункт там */
+(function(){function zw(){try{return parent.document.getElementById('fz').contentWindow}catch(e){return null}}
+  function fw(k){try{return parent.document.getElementById({grafik:'fg',obr:'fo',zapis:'fz'}[k]).contentWindow}catch(e){return null}}
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-mgo]');if(!b)return;var q=b.dataset.mgo.split(':'),t=q[0],a=q[1],w=fw(t);if(!w)return;
+    try{if(typeof setMenu==='function')setMenu(false);else if(typeof menuSet==='function')menuSet(false)}catch(x){}
+    try{parent.showTab(t)}catch(x){}
+    setTimeout(function(){try{if(t==='grafik'){if(a==='exp'){w.document.getElementById('expB').click()}else w.openSec(a)}else if(t==='zapis')w.zApi.open(a);else if(t==='obr')w.openRep()}catch(x){}},60)});
+  function upd(){var z=zw(),p={};try{p=(z&&z.permFor&&z.permFor())||{}}catch(e){}
+    [].forEach.call(document.querySelectorAll('[data-mgo]'),function(b){var n=b.dataset.need,t=b.dataset.mgo.split(':')[0],okT=t==='obr'?!!p.ob:t==='grafik'?p.tg!==false:p.tz!==false;
+      b.hidden=!p.role||!okT||!(n==='any'||(n==='owner'?p.role==='owner':!!p[n]))});
+  }
+  setInterval(upd,1000);upd()})();
+/* браузер не должен подсказывать ранее введённые значения (имена, телефоны и т. п.) — отключаем автозаполнение у всех полей, кроме входа */
+(function(){var SEL='input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file])';
+  function fix(r){[].forEach.call((r.querySelectorAll?r:document).querySelectorAll(SEL),function(i){if(i.id==='pwName'||i.autocomplete==='current-password'||i.dataset.acOk)return;if(i.getAttribute('autocomplete')!=='off')i.setAttribute('autocomplete','off')})}
+  fix(document);new MutationObserver(function(m){m.forEach(function(x){[].forEach.call(x.addedNodes,function(n){if(n.nodeType===1){if(n.matches&&n.matches(SEL))fix(n.parentNode||document);else fix(n)}})})}).observe(document.body,{childList:true,subtree:true})})();
+/* меню: строки без доступных кнопок прячутся вместе с подписью; если доступных пунктов нет совсем — прячется и кнопка «Меню» */
+function menuTidyInit(M,B,close){function vis(e){if(e.hidden)return false;var d=getComputedStyle(e).display;if(d==='none')return false;if(d==='contents')return [].some.call(e.children,vis);return true}
+  function tidy(){var m=document.getElementById(M),b=document.getElementById(B);if(!m||!b)return;var any=false;
+    [].forEach.call(m.children,function(r){if(!r.matches('.mrow,.tools'))return;r.hidden=false;var v=vis(r)&&[].some.call(r.children,vis);r.hidden=!v;var lb=r.previousElementSibling;if(lb&&lb.classList.contains('mlbl'))lb.hidden=!v;if(v)any=true});
+    var was=b.classList.contains('mnone');b.classList.toggle('mnone',!any);if(!any&&!was){try{close()}catch(e){}}}
+  window.menuTidy=tidy;setInterval(tidy,400);tidy()}
+/* вкладки «Обращения», «Напоминания», «Карточка клиента»: меню пользователя и точка синхронизации (берётся из «Записи») */
+function childChrome(){var $=function(i){return document.getElementById(i)};
+  window.uMenuSet=function(o){$('uMenu').hidden=!o;$('uB').setAttribute('aria-expanded',o?'true':'false')};
+  $('uB').onclick=function(e){e.stopPropagation();uMenuSet($('uMenu').hidden)};
+  $('uPw').onclick=function(){uMenuSet(false);try{parent.showTab('zapis');parent.document.getElementById('fz').contentWindow.zApi.myPw()}catch(e){}};
+  $('uOut').onclick=function(){uMenuSet(false);try{parent.document.getElementById('fz').contentWindow.zApi.logout();parent.showTab('zapis')}catch(e){}};
+  document.addEventListener('pointerdown',function(e){if(!e.target.closest('.uchip'))uMenuSet(false)},true);
+  setInterval(function(){try{var zd=parent.document.getElementById('fz').contentDocument.getElementById('syncDot'),d=$('syncDot');if(zd&&(d.className!==zd.className||d.title!==zd.title)){d.className=zd.className;d.title=zd.title;d.setAttribute('aria-label',zd.getAttribute('aria-label')||zd.title)}d.hidden=!(typeof Z==='function'&&Z()&&Z().ok())}catch(e){}},500)}
+/* выпадающие списки в общем стиле: enhanceSelect — вместо обычного <select>, combo — поле ввода с подсказками (марки, модели) */
+var SELS={};
+function enhanceSelect(id){
+  var sel=document.getElementById(id),wrap=document.createElement('div');wrap.className='cb cbs';sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);sel.hidden=true;sel.tabIndex=-1;
+  var inp=document.createElement('input');inp.type='text';inp.readOnly=true;inp.id=id+'V';inp.setAttribute('role','combobox');inp.setAttribute('aria-expanded','false');inp.autocomplete='off';wrap.insertBefore(inp,sel);
+  var lb=document.querySelector('label[for="'+id+'"]');if(lb)lb.htmlFor=inp.id;
+  var btn=document.createElement('button');btn.type='button';btn.className='cbb';btn.tabIndex=-1;btn.textContent='▾';btn.setAttribute('aria-label','Открыть список');wrap.appendChild(btn);
+  var list=document.createElement('div');list.className='cbl';list.setAttribute('role','listbox');list.hidden=true;wrap.appendChild(list);
+  var act=-1;
+  function sync(){var o=sel.options[sel.selectedIndex];if(!o||o.value===''){inp.value='';inp.placeholder=o?o.text:''}else inp.value=o.text;inp.disabled=sel.disabled;btn.disabled=sel.disabled}
+  function items(){return [].filter.call(sel.options,function(o){return o.value!==''})}
+  function open(){if(sel.disabled)return;var it=items();list.innerHTML=it.map(function(o,i){return '<div role="option" data-i="'+i+'" class="'+(o.value===sel.value?'cur':'')+'">'+esc(o.text)+'</div>'}).join('');list.hidden=false;inp.setAttribute('aria-expanded','true');act=-1;var c=list.querySelector('.cur');if(c)c.scrollIntoView({block:'nearest'})}
+  function close(){list.hidden=true;inp.setAttribute('aria-expanded','false')}
+  function pick(i){var o=items()[i];if(!o)return;sel.value=o.value;sync();close();sel.dispatchEvent(new Event('change',{bubbles:true}))}
+  inp.addEventListener('mousedown',function(e){e.preventDefault();inp.focus();if(list.hidden)open();else close()});
+  btn.addEventListener('mousedown',function(e){e.preventDefault();inp.focus();if(list.hidden)open();else close()});
+  inp.addEventListener('blur',function(){setTimeout(close,150)});
+  list.addEventListener('mousedown',function(e){var d=e.target.closest('div[data-i]');if(d){e.preventDefault();pick(+d.dataset.i)}});
+  inp.addEventListener('keydown',function(e){
+    if(list.hidden){if(e.key==='ArrowDown'||e.key==='Enter'||e.key===' '){e.preventDefault();open()}return}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var n=list.children.length;act=(act+(e.key==='ArrowDown'?1:-1)+n)%n;[].forEach.call(list.children,function(c,i){c.classList.toggle('act',i===act)});list.children[act].scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){e.preventDefault();if(act>=0)pick(act);else close()}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
+  });
+  SELS[id]={sync:sync,open:function(){inp.focus();open()}};sync();
+}
+function combo(id,opts,onPick){
+  var inp=document.getElementById(id),wrap=inp.parentNode,btn=wrap.querySelector('.cbb'),list=wrap.querySelector('.cbl'),act=-1,shown=[];
+  function open(filter){var all=opts(),q=filter?inp.value.trim().toLowerCase():'';shown=q?all.filter(function(o){return o.toLowerCase().indexOf(q)>=0}):all;
+    if(!shown.length){close();return}
+    list.innerHTML=shown.map(function(o,i){return '<div role="option" data-i="'+i+'" class="'+(o.toLowerCase()===inp.value.trim().toLowerCase()?'cur':'')+'">'+esc(o)+'</div>'}).join('');
+    list.hidden=false;inp.setAttribute('aria-expanded','true');act=-1;var c=list.querySelector('.cur');if(c)c.scrollIntoView({block:'nearest'})}
+  function close(){list.hidden=true;inp.setAttribute('aria-expanded','false')}
+  function pick(i){inp.value=shown[i];close();if(onPick)onPick();inp.dispatchEvent(new Event('change'))}
+  btn.addEventListener('mousedown',function(e){e.preventDefault();if(inp.disabled)return;if(list.hidden){inp.focus();open(false)}else close()});
+  inp.addEventListener('click',function(){if(!inp.disabled&&list.hidden)open(false)});
+  inp.addEventListener('input',function(){open(true)});
+  inp.addEventListener('blur',function(){setTimeout(close,150)});
+  list.addEventListener('mousedown',function(e){var d=e.target.closest('div[data-i]');if(d){e.preventDefault();pick(+d.dataset.i)}});
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'&&list.hidden){e.preventDefault();open(false);return}
+    if(list.hidden)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+shown.length)%shown.length;[].forEach.call(list.children,function(c,i){c.classList.toggle('act',i===act)});list.children[act].scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
+  });
+  return{close:close};
+}
+/* GitHub: чтение файлов (график и запись пользуются одними и теми же функциями; GH, token, sha-переменные — свои у каждой страницы) */
+function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
+function b64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))))}
+function ghUrl(p){return 'https://api.github.com/repos/'+encodeURIComponent(GH.owner)+'/'+encodeURIComponent(GH.repo)+p}
+function strSha(t){var x=2166136261,i;for(i=0;i<t.length;i++){x^=t.charCodeAt(i);x=Math.imul(x,16777619)}return 'p'+(x>>>0).toString(16)+t.length}
+function pagesSame(){var h=location.hostname.toLowerCase();if(!/\.github\.io$/.test(h))return false;var seg=location.pathname.split('/')[1]||'',rp=(seg&&!/\.html?$/i.test(seg))?seg:h;
+  return GH.owner.toLowerCase()===h.replace(/\.github\.io$/,'')&&GH.repo.toLowerCase()===rp.toLowerCase()}
+async function ghFile(name){
+  if(!token&&pagesSame()){var q=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q.status===404)return{exists:false};if(!q.ok)throw{code:'http',status:q.status};var tx=await q.text();return{exists:true,sha:strSha(tx),data:JSON.parse(tx)}}
+  var r=await fetch(ghUrl('/contents/'+name),{headers:ghHead(),cache:'no-cache'});
+  if(r.status===404)return{exists:false};
+  /* GitHub не принял токен (опечатка, лишний символ, истёк) — данные всё равно читаем без токена, только смотреть;
+     раньше приложение в этом случае зависало на «Загрузка…» и не давало войти */
+  if(r.status===401&&token){tokBad=true;
+    if(pagesSame()){var q2=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q2.status===404)return{exists:false};if(!q2.ok)throw{code:'http',status:q2.status};var tx2=await q2.text();return{exists:true,sha:strSha(tx2),data:JSON.parse(tx2)}}
+    r=await fetch(ghUrl('/contents/'+name),{headers:{Accept:'application/vnd.github+json'},cache:'no-cache'});if(r.status===404)return{exists:false}}
+  if(r.status===401)throw{code:'auth'};
+  if(r.status===403||r.status===429)throw{code:'rate'};
+  if(!r.ok)throw{code:'http',status:r.status};
+  var j=await r.json(),content=j.content;
+  if(!content||j.encoding==='none'){var r2=await fetch(ghUrl('/git/blobs/'+j.sha),{headers:ghHead(),cache:'no-cache'});if(!r2.ok)throw{code:'http'};content=(await r2.json()).content}
+  return{exists:true,sha:j.sha,data:JSON.parse(b64d(content))}}
+async function ghGet(){return ghFile(GH.path)}

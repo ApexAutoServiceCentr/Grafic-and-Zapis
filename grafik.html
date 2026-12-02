@@ -54,7 +54,6 @@ h1{font-size:20px;margin:0}
 .pwm[hidden]{display:none}
 .pwb{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;width:min(340px,100%);display:flex;flex-direction:column;gap:8px}
 .pwb input{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
-.menu .bar{margin:6px 0}
 .mi{margin:6px 0}
 .bm{padding:8px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
 .bm.on{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -77,13 +76,10 @@ th.cd small{box-shadow:inset 0 -2px 0 var(--ac)}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--mu);flex:none;cursor:help}
 .dot.g{background:#22c55e}.dot.n{background:var(--mu)}.dot.w{background:#f59e0b}.dot.r{background:var(--danger)}
 #syncTx{font-size:13px;color:var(--mu)}
-#nType{min-width:110px}#nDept{min-width:190px}
 .fld{display:flex;flex-direction:column;gap:3px;min-width:0}
 .fld>label{font-size:12px;color:var(--mu)}
 h2{font-size:16px;margin:22px 0 8px}
 .sub{color:var(--mu);font-size:13px;margin-bottom:12px}
-.bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.bar .rng{flex:1;text-align:center;font-weight:600;min-width:130px}
 button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;cursor:pointer}
 button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .seg{display:flex;gap:0}
@@ -141,7 +137,6 @@ th .tg{margin-left:2px}
 th.sumh{position:relative}
 .tgs{position:absolute;top:0;left:50%;transform:translateX(-50%);margin:0!important;padding:0 6px;font-size:10px;line-height:12px;border:none;background:none}
 th.mh{font-size:16px;color:var(--tx);font-weight:600;line-height:1.2;text-align:center;padding-left:2px;padding-right:2px}
-.bar select{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
 .arm{color:var(--danger);border-color:var(--danger)}
 .soon{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:12px}
 .soon h3{font-size:14px;margin:0 0 6px}
@@ -254,6 +249,7 @@ th.flash{animation:blinkbg 1.4s ease-in-out 1}
 <div class="wrap"><table id="tbl"></table></div>
 </main>
 <div id="zM" class="pwm" hidden><div class="pwb zmb" role="dialog" aria-modal="true" aria-labelledby="zMt"><div id="zMt" style="font-weight:600">Есть записи клиентов</div><div id="zMx"></div><div class="bt"><button id="zMno">Отмена</button><button id="zMok" class="go">Всё равно поставить</button></div></div></div>
+<script src="common.js?v=1"></script>
 <script>
 /* внутри общей страницы права берутся у пользователя, вошедшего во вкладке «Запись на сервис» */
 var EMB=false;try{EMB=window.parent!==window&&!!parent.showTab}catch(e){}
@@ -727,12 +723,12 @@ document.getElementById('set').addEventListener('click',function(ev){
   }else if(b.dataset.add!==undefined){addEmp(b.dataset.add)}
   else if(b.dataset.ppa!==undefined){var za8=ZA();if(za8){za8.add(b.dataset.ppa);ppArm=-1;renderSet();fitMenu()}}
   else if(b.dataset.ppu!==undefined){var za9=ZA();if(za9){za9.up(+b.dataset.ppu);ppArm=-1;renderSet()}}
-  else if(b.dataset.ppd!==undefined){var zb=ZA(),pi=+b.dataset.ppd;if(!zb)return;if(ppArm!==pi){var pp=zb.posts()[pi];ppArm=pi;renderSet();return}var er=zb.del(pi);ppArm=-1;renderSet();if(er)ppErr(er);render()}
+  else if(b.dataset.ppd!==undefined){var zb=ZA(),pi=+b.dataset.ppd;if(!zb)return;if(ppArm!==pi){ppArm=pi;renderSet();return}var er=zb.del(pi);ppArm=-1;renderSet();if(er)ppErr(er);render()}
   else if(b.dataset.sd!==undefined){keepTbl(function(){sdOpen[b.dataset.sd]=!sdOpen[b.dataset.sd];renderSet();fitMenu()})}
 });
 applyUI();applySet();renderSet();render();
 /* ---------- синхронизация через GitHub ---------- */
-var GH={owner:'Avomik',repo:'Grafic-smen',path:'data.json'};
+var GH={owner:'ApexAutoServiceCentr',repo:'Grafic-and-Zapis',path:'data.json'};
 try{var _gr=JSON.parse(localStorage.getItem('shift-gh-repo')||'null');if(_gr&&_gr.owner&&_gr.repo){GH.owner=_gr.owner;GH.repo=_gr.repo}}catch(e){}
 var token='';try{token=localStorage.getItem('shift-gh-token')||''}catch(e){}
 var canWrite=!!token,conn='connecting',stMsg='',remoteSha=null,remoteReady=false,syncTimer=null,syncing=false,syncAgain=false,retryTimer=null;
@@ -742,40 +738,25 @@ var STC={connecting:'w',ok:'g',ro:'n',empty:'w',err:'r',slow:'w',bad:'r',rate:'r
 function setSt(){document.body.classList.toggle('ro',!canWrite);var m=stMsg||ST[conn]||'',c=stMsg?'r':(STC[conn]||'n'),d=document.getElementById('syncDot'),t=document.getElementById('syncTx');if(d){d.className='dot '+c;d.title=m;d.setAttribute('aria-label',m)}if(t)t.textContent=(c==='r'||c==='w')?m:''}
 function lockSet(){if(canWrite)return;[].forEach.call(document.querySelectorAll('#set input,#set select,#set button'),function(x){x.disabled=true})}
 function busy(){return syncTimer!==null||syncing}
-function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
-function b64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))))}
+
+
 var tokBad=false;
-function ghUrl(p){return 'https://api.github.com/repos/'+encodeURIComponent(GH.owner)+'/'+encodeURIComponent(GH.repo)+p}
+
 function ghHead(extra){var h={Accept:'application/vnd.github+json'},k;if(token)h.Authorization='Bearer '+token;if(extra)for(k in extra)h[k]=extra[k];return h}
 /* Адрес репозитория по умолчанию берём из адреса страницы (разработчик.github.io/репозиторий).
    Без токена файлы читаем прямо с сайта GitHub Pages — у API без токена лимит 60 запросов в час на весь офис. */
 (function(){var h=location.hostname.toLowerCase();if(!/\.github\.io$/.test(h))return;var seg=location.pathname.split('/')[1]||'';
   GH.owner=h.replace(/\.github\.io$/,'');GH.repo=(seg&&!/\.html?$/i.test(seg))?seg:h;
   try{var _g=JSON.parse(localStorage.getItem('shift-gh-repo')||'null');if(_g&&_g.owner&&_g.repo&&!(_g.owner.toLowerCase()==='avomik'&&_g.repo==='Grafic-smen')){GH.owner=_g.owner;GH.repo=_g.repo}}catch(e){}})();
-function pagesSame(){var h=location.hostname.toLowerCase();if(!/\.github\.io$/.test(h))return false;var seg=location.pathname.split('/')[1]||'',rp=(seg&&!/\.html?$/i.test(seg))?seg:h;
-  return GH.owner.toLowerCase()===h.replace(/\.github\.io$/,'')&&GH.repo.toLowerCase()===rp.toLowerCase()}
-function strSha(t){var x=2166136261,i;for(i=0;i<t.length;i++){x^=t.charCodeAt(i);x=Math.imul(x,16777619)}return 'p'+(x>>>0).toString(16)+t.length}
-async function ghFile(name){
-  if(!token&&pagesSame()){var q=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q.status===404)return{exists:false};if(!q.ok)throw{code:'http',status:q.status};var tx=await q.text();return{exists:true,sha:strSha(tx),data:JSON.parse(tx)}}
-  var r=await fetch(ghUrl('/contents/'+name),{headers:ghHead(),cache:'no-cache'});
-  if(r.status===404)return{exists:false};
-  /* GitHub не принял токен (опечатка, лишний символ, истёк) — данные всё равно читаем без токена, только смотреть;
-     раньше приложение в этом случае зависало на «Загрузка…» и не давало войти */
-  if(r.status===401&&token){tokBad=true;
-    if(pagesSame()){var q2=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q2.status===404)return{exists:false};if(!q2.ok)throw{code:'http',status:q2.status};var tx2=await q2.text();return{exists:true,sha:strSha(tx2),data:JSON.parse(tx2)}}
-    r=await fetch(ghUrl('/contents/'+name),{headers:{Accept:'application/vnd.github+json'},cache:'no-cache'});if(r.status===404)return{exists:false}}
-  if(r.status===401)throw{code:'auth'};
-  if(r.status===403||r.status===429)throw{code:'rate'};
-  if(!r.ok)throw{code:'http',status:r.status};
-  var j=await r.json(),content=j.content;
-  if(!content||j.encoding==='none'){var r2=await fetch(ghUrl('/git/blobs/'+j.sha),{headers:ghHead(),cache:'no-cache'});if(!r2.ok)throw{code:'http'};content=(await r2.json()).content}
-  return{exists:true,sha:j.sha,data:JSON.parse(b64d(content))}}
+
+
+
 
 function cfgStr(){return JSON.stringify({w:state.w,nid:state.nid,min:state.min,dmin:state.dmin,a33:state.a33,pw:state.pw,mode:state.mode,days:state.days})}
 function copy(o){var r={},k;for(k in o)r[k]=o[k];return r}
 function ovEq(a,b){var k;for(k in a)if(a[k]!==b[k])return false;for(k in b)if(!(k in a))return false;return true}
 function rerender(){render();applySet();var ae=document.activeElement;if(!(ae&&document.getElementById('set').contains(ae)))renderSet()}
-async function ghGet(){return ghFile(GH.path)}
+
 async function ghPut(data,sha){
   var body={message:'Обновление графика смен',content:b64e(JSON.stringify(data))};
   if(sha)body.sha=sha;
@@ -818,6 +799,25 @@ async function pull(){
 }
 function schedSync(){if(!canWrite||!remoteReady)return;clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncTimer=null;syncNow()},1500)}
 function schedNow(){clearTimeout(syncTimer);syncTimer=null;syncNow()}
+/* настройки поменяли на двух устройствах одновременно (например, два руководителя правят сотрудников):
+   собираем обе правки. base — как было при последней синхронизации, rc — что сейчас на GitHub, state — правки этого устройства.
+   Если одно и то же поле поменяли оба — остаётся правка этого устройства. */
+function cj(v){return JSON.stringify(v,function(k,x){if(x&&typeof x==='object'&&!Array.isArray(x)){var o={};Object.keys(x).sort().forEach(function(y){o[y]=x[y]});return o}return x})}
+function m3(b,l,r){var cb=cj(b),cl=cj(l),cr=cj(r);if(cl===cb)return r;if(cr===cb||cr===cl)return l;
+  if(l&&r&&typeof l==='object'&&typeof r==='object'&&!Array.isArray(l)&&!Array.isArray(r)){var o={},k,bb=b&&typeof b==='object'?b:{};
+    var ks={};Object.keys(l).concat(Object.keys(r),Object.keys(bb)).forEach(function(x){ks[x]=1});
+    for(k in ks){var v=m3(bb[k],l[k],r[k]);if(v!==undefined)o[k]=v}return o}
+  return l}
+function mergeW(b,l,r){var B={},L={},R={},ids=[],seen={},mx=-1;(b||[]).concat(l||[],r||[]).forEach(function(w){if(w.id>mx)mx=w.id});(b||[]).forEach(function(w){B[w.id]=w});(l||[]).forEach(function(w){L[w.id]=w});
+  /* оба устройства одновременно добавили нового сотрудника с одним и тем же номером — второму даём новый номер, чтобы не потерять */
+  r=(r||[]).map(function(w){if(!B[w.id]&&L[w.id]&&cj(L[w.id])!==cj(w)){w=Object.assign({},w,{id:++mx})}return w});r.forEach(function(w){R[w.id]=w});
+  (l||[]).concat(r||[]).forEach(function(w){if(!seen[w.id]){seen[w.id]=1;ids.push(w.id)}});
+  var out=[];ids.forEach(function(id){var v=m3(B[id],L[id],R[id]);if(v)out.push(v)});return out}
+function mergeCfg(base,rc){
+  state.w=mergeW(base.w,state.w,rc.w);
+  state.nid=Math.max(state.nid||0,rc.nid||0);state.w.forEach(function(w){if(w.id>=state.nid)state.nid=w.id+1});
+  ['min','a33','pw','dmin','mode','days'].forEach(function(k){state[k]=m3(base[k],state[k],rc[k])});
+  normState()}
 async function mergeRemote(){
   var g=await ghGet();
   if(!g.exists){remoteSha=null;return}
@@ -828,6 +828,7 @@ async function mergeRemote(){
   for(k in synced.ov)if(!(k in state.ov))delete res[k];
   var rcs=JSON.stringify({w:rc.w,nid:rc.nid,min:rc.min,dmin:rc.dmin,a33:rc.a33,pw:rc.pw,mode:rc.mode,days:rc.days});
   if(!cfgChanged&&rc.w){state.w=rc.w;state.nid=rc.nid;state.min=rc.min;state.dmin=rc.dmin;state.a33=rc.a33;state.pw=rc.pw;state.mode=rc.mode;state.days=rc.days;normState()}
+  else if(cfgChanged&&rc.w)mergeCfg(JSON.parse(synced.cfg||'{}'),rc);
   state.ov=res;
   remoteSha=g.sha;
   synced={cfg:cfgChanged?rcs:cfgStr(),ov:copy(ro)};
@@ -1006,45 +1007,17 @@ setSt();
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull()});
 setInterval(function(){if(document.visibilityState==='visible')pull()},90000);
 pull();
-/* единое меню: в каждом разделе видны пункты всех разделов; чужие (со стрелкой ↗) переключают раздел и открывают нужный пункт там */
-(function(){function zw(){try{return parent.document.getElementById('fz').contentWindow}catch(e){return null}}
-  function fw(k){try{return parent.document.getElementById({grafik:'fg',obr:'fo',zapis:'fz'}[k]).contentWindow}catch(e){return null}}
-  document.addEventListener('click',function(e){var b=e.target.closest('[data-mgo]');if(!b)return;var q=b.dataset.mgo.split(':'),t=q[0],a=q[1],w=fw(t);if(!w)return;
-    try{if(typeof setMenu==='function')setMenu(false);else if(typeof menuSet==='function')menuSet(false)}catch(x){}
-    try{parent.showTab(t)}catch(x){}
-    setTimeout(function(){try{if(t==='grafik'){if(a==='exp'){w.document.getElementById('expB').click()}else w.openSec(a)}else if(t==='zapis')w.zApi.open(a);else if(t==='obr')w.openRep()}catch(x){}},60)});
-  function upd(){var z=zw(),p={};try{p=(z&&z.permFor&&z.permFor())||{}}catch(e){}
-    [].forEach.call(document.querySelectorAll('[data-mgo]'),function(b){var n=b.dataset.need,t=b.dataset.mgo.split(':')[0],okT=t==='obr'?!!p.ob:t==='grafik'?p.tg!==false:p.tz!==false;
-      b.hidden=!p.role||!okT||!(n==='any'||(n==='owner'?p.role==='owner':!!p[n]))});
-  }
-  setInterval(upd,1000);upd()})();
-/* браузер не должен подсказывать ранее введённые значения (имена, телефоны и т. п.) — отключаем автозаполнение у всех полей, кроме входа */
-(function(){var SEL='input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file])';
-  function fix(r){[].forEach.call((r.querySelectorAll?r:document).querySelectorAll(SEL),function(i){if(i.id==='pwName'||i.autocomplete==='current-password'||i.dataset.acOk)return;if(i.getAttribute('autocomplete')!=='off')i.setAttribute('autocomplete','off')})}
-  fix(document);new MutationObserver(function(m){m.forEach(function(x){[].forEach.call(x.addedNodes,function(n){if(n.nodeType===1){if(n.matches&&n.matches(SEL))fix(n.parentNode||document);else fix(n)}})})}).observe(document.body,{childList:true,subtree:true})})();
+
+
 /* кнопка «⋯» на телефоне: показать или спрятать «Вид», «Все отделы», пользователя и подсказку режима */
 (function(){var b=document.getElementById('hdrMore');if(!b)return;var o=false;try{o=localStorage.getItem('g-hdr-open')==='1'}catch(e){}
   function ap(){document.body.classList.toggle('hdr-open',o);b.setAttribute('aria-expanded',o?'true':'false');b.textContent=o?'✕':'⋯';b.title=o?'Свернуть':'Ещё'}
   b.addEventListener('click',function(){o=!o;try{localStorage.setItem('g-hdr-open',o?'1':'0')}catch(e){}ap()});ap()})();
-/* меню пользователя: тема и синхронизация GitHub */
-(function(){function cur(){try{return localStorage.getItem('app-theme')||''}catch(e){return ''}}
-  function mark(anim){var t=cur();[].forEach.call(document.querySelectorAll('.uth'),function(g){var on=null;[].forEach.call(g.querySelectorAll('button'),function(b){var a=b.dataset.th===t;b.classList.toggle('on',a);b.setAttribute('aria-pressed',a?'true':'false');if(a)on=b});
-    var i=g.querySelector('.uthi');if(!i||!on||!on.offsetWidth)return;if(!anim){g.classList.add('noanim')}i.style.width=on.offsetWidth+'px';i.style.transform='translateX('+on.offsetLeft+'px)';if(!anim){void i.offsetWidth;g.classList.remove('noanim')}})}
-  window.themeApply=function(){var t=cur();if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');mark(true)};
-  document.addEventListener('click',function(e){if(e.target.closest('#uB'))setTimeout(function(){mark(false)},0)},true);
-  document.addEventListener('click',function(e){var b=e.target.closest('.uth button');if(b){try{localStorage.setItem('app-theme',b.dataset.th)}catch(x){}try{if(window.parent!==window&&parent.themeAll){parent.themeAll();return}}catch(x){}window.themeApply();return}
-    if(e.target.closest('#uGh')){try{var m=document.getElementById('uMenu');if(m)m.hidden=true;var ub=document.getElementById('uB');if(ub)ub.setAttribute('aria-expanded','false')}catch(x){}
-      try{var z=parent.document.getElementById('fz').contentWindow;if(z!==window)parent.showTab('zapis');z.zApi.open('g')}catch(x){try{zApi.open('g')}catch(y){}}}});
-  mark()})();
+
 /* окна пунктов меню открываются сразу под строкой с нажатой кнопкой, а не внизу под всеми кнопками */
 (function(P){P.forEach(function(p){var t=document.getElementById(p[0]),b=document.getElementById(p[1]);if(!t||!b)return;var r=t.closest('.mrow,.tools');if(!r)return;var a=r._lastBox||r;a.parentNode.insertBefore(b,a.nextSibling);r._lastBox=b;b.classList.add('mbx')})})([['sToggle','setBox'],['mToggle','modeBox'],['bToggle','brush']]);
 
-/* меню: строки без доступных кнопок прячутся вместе с подписью; если доступных пунктов нет совсем — прячется и кнопка «Меню» */
-(function(M,B,close){function vis(e){if(e.hidden)return false;var d=getComputedStyle(e).display;if(d==='none')return false;if(d==='contents')return [].some.call(e.children,vis);return true}
-  function tidy(){var m=document.getElementById(M),b=document.getElementById(B);if(!m||!b)return;var any=false;
-    [].forEach.call(m.children,function(r){if(!r.matches('.mrow,.tools'))return;r.hidden=false;var v=vis(r)&&[].some.call(r.children,vis);r.hidden=!v;var lb=r.previousElementSibling;if(lb&&lb.classList.contains('mlbl'))lb.hidden=!v;if(v)any=true});
-    var was=b.classList.contains('mnone');b.classList.toggle('mnone',!any);if(!any&&!was){try{close()}catch(e){}}}
-  window.menuTidy=tidy;setInterval(tidy,400);tidy()})('menuPanel','menuB',function(){menuSet(false)});
+menuTidyInit('menuPanel','menuB',function(){menuSet(false)});
 </script>
 </body>
 </html>
