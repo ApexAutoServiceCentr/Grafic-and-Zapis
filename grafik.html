@@ -757,7 +757,18 @@ function copy(o){var r={},k;for(k in o)r[k]=o[k];return r}
 function ovEq(a,b){var k;for(k in a)if(a[k]!==b[k])return false;for(k in b)if(!(k in a))return false;return true}
 function rerender(){render();applySet();var ae=document.activeElement;if(!(ae&&document.getElementById('set').contains(ae)))renderSet()}
 
+/* data.json шифруется тем же ключом, что и записи (ключ есть только после входа во вкладке «Запись»).
+   Старый открытый файл читается как раньше и при первом сохранении вошедшим сотрудником становится зашифрованным. */
+var encWait=false,needEnc=false;
+function zKey(){var z=zw();try{return z&&z.KEY?z:null}catch(e){return null}}
+function isEnc(d){return !!(d&&d.ct&&d.iv)}
+async function gDec(g){
+  if(!g||!g.exists)return g;
+  if(isEnc(g.data)){var z=zKey();if(!z){encWait=true;return null}encWait=false;g.data=await z.decryptObj(g.data,z.KEY);return g}
+  encWait=false;if(canWrite&&zKey()&&!zw().PLAIN){needEnc=true}return g}
+async function gEnc(data){var z=zKey();if(!z)throw{code:'locked'};if(z.PLAIN)return data;return await z.encryptObj(data,z.KEY,z.SALT)}
 async function ghPut(data,sha){
+  data=await gEnc(data);
   var body={message:'Обновление графика смен',content:b64e(JSON.stringify(data))};
   if(sha)body.sha=sha;
   var r=await fetch(ghUrl('/contents/'+GH.path),{method:'PUT',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify(body)});
@@ -785,7 +796,8 @@ function handleErr(e){
 async function pull(){
   if(busy())return;
   try{
-    var g=await ghGet();
+    var g=await gDec(await ghGet());
+    if(!g){setSt();return}
     if(!g.exists){
       remoteSha=null;remoteReady=true;
       if(canWrite){synced={cfg:'',ov:{}};conn='connecting';stMsg='';setSt();schedNow();return}
@@ -794,9 +806,12 @@ async function pull(){
     if(g.sha!==remoteSha||!remoteReady){remoteSha=g.sha;applyRemote(g.data)}
     remoteReady=true;
     if(tokBad){canWrite=false;conn='bad'}else conn=canWrite?'ok':'ro';stMsg='';
+    if(needEnc)schedSync();
   }catch(e){handleErr(e)}
   setSt();
 }
+/* ключ появился (сотрудник вошёл) — дочитываем зашифрованный график */
+setInterval(function(){if(encWait&&zKey())pull()},1000);
 function schedSync(){if(!canWrite||!remoteReady)return;clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncTimer=null;syncNow()},1500)}
 function schedNow(){clearTimeout(syncTimer);syncTimer=null;syncNow()}
 /* настройки поменяли на двух устройствах одновременно (например, два руководителя правят сотрудников):
@@ -819,7 +834,8 @@ function mergeCfg(base,rc){
   ['min','a33','pw','dmin','mode','days'].forEach(function(k){state[k]=m3(base[k],state[k],rc[k])});
   normState()}
 async function mergeRemote(){
-  var g=await ghGet();
+  var g=await gDec(await ghGet());
+  if(!g)throw{code:'locked'};
   if(!g.exists){remoteSha=null;return}
   var r=g.data,rc=r.cfg||{},ro=r.ov||{},k;
   var cfgChanged=cfgStr()!==synced.cfg;
@@ -837,7 +853,7 @@ async function mergeRemote(){
 async function syncNow(){
   if(!canWrite)return;
   if(syncing){syncAgain=true;return}
-  if(remoteReady&&cfgStr()===synced.cfg&&ovEq(state.ov,synced.ov))return;
+  if(remoteReady&&!needEnc&&cfgStr()===synced.cfg&&ovEq(state.ov,synced.ov))return;
   syncing=true;var failed=false;
   try{
     var tries=0;
@@ -845,7 +861,7 @@ async function syncNow(){
       try{
         var cs=cfgStr(),data={v:1,updated:new Date().toISOString(),cfg:JSON.parse(cs),ov:copy(state.ov)};
         var sha=await ghPut(data,remoteSha);
-        remoteSha=sha;synced={cfg:cs,ov:data.ov};
+        remoteSha=sha;synced={cfg:cs,ov:data.ov};needEnc=false;
         break;
       }catch(e){
         if(e&&e.code==='conflict'&&tries++<3){await mergeRemote();continue}

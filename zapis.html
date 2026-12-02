@@ -862,6 +862,8 @@ async function loadGraph(){
   if(gLoading)return;gLoading=true;
   try{
     var j=await ghFile('data.json');
+    /* график зашифрован тем же ключом, что и записи */
+    if(j.exists&&j.data&&j.data.ct){if(!KEY){gLoading=false;return}j.data=await decryptObj(j.data,KEY)}
     if(j.exists){
       if(j.sha!==G.sha){var d=j.data;if(setGraph(d,j.sha)){try{localStorage.setItem('zap-graph',JSON.stringify({sha:j.sha,d:d}))}catch(e){}if(KEY&&document.getElementById('app').style.display!=='none')rerender()}}}
   }catch(e){}
