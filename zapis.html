@@ -289,6 +289,19 @@ body.no-edit .pe,body.no-del .pdl,body.no-set .pset,body.no-users .pu{display:no
 body.nocli .f.cli{display:none!important}
 body.no-load .ldr{display:none!important}
 .lrep{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:16px 20px 24px}
+/* отзывы и ошибки */
+.fbl{display:flex;flex-direction:column;gap:10px;max-width:980px}
+#fbRep .lrh{position:relative;padding-right:46px}#fbX{position:absolute;top:0;right:0}
+@media (max-width:600px){#fbK{max-width:100%;overflow-x:auto;scrollbar-width:none}#fbK button{white-space:nowrap}#fbRep h2{width:100%}}
+.fbi{border:1px solid var(--bd);border-radius:10px;background:var(--card);padding:10px 12px}
+.fbi.closed{opacity:.6}
+.fbh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--mu)}
+.fbk{font-weight:600;font-size:12px;border-radius:6px;padding:2px 8px}
+.fbk.bug{background:rgba(220,38,38,.14);color:var(--danger,#dc2626)}.fbk.idea{background:rgba(37,99,235,.14);color:var(--ac)}.fbk.err{background:rgba(127,127,127,.18);color:var(--tx)}
+.fbt{margin:6px 0 8px;white-space:pre-wrap;word-break:break-word}
+.fbe{font:12px/1.4 ui-monospace,Consolas,monospace;color:var(--mu);white-space:pre-wrap;word-break:break-all;margin:4px 0 8px;max-height:7.2em;overflow:auto}
+.fbst{display:flex;flex-wrap:wrap;gap:6px}.fbst button{font-size:13px;padding:4px 10px}.fbst button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#fbToggle b{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--danger,#dc2626);color:#fff;font-size:12px;line-height:18px;text-align:center}
 .lrep[hidden]{display:none}
 .zseg{display:inline-flex;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:3px;gap:2px}
 .zseg button{border:0;padding:5px 11px;border-radius:9px;background:transparent;color:var(--mu);font-weight:600;white-space:nowrap}
@@ -356,7 +369,7 @@ body.nocli .msgb{display:none!important}
 .mchips button{padding:3px 8px;font-size:12px}
 .msgT{width:100%;min-height:80px;font:inherit}
 .mprev{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:6px}
-body:not(.f-wa) #fMsgW,body:not(.f-tpl) #msToggle,body:not(.f-tpl) #msBox,body:not(.f-zrep) #zrToggle,body:not(.f-load) #ldToggle,body:not(.f-load) #ldBox,body:not(.f-row) .mlbl.ldr,body:not(.f-row) .tools.ldr{display:none!important}
+body:not(.f-wa) #fMsgW,body:not(.f-tpl) #msToggle,body:not(.f-tpl) #msBox,body:not(.f-zrep) #zrToggle,body:not(.f-fb) #fbToggle,body:not(.f-load) #ldToggle,body:not(.f-load) #ldBox,body:not(.f-row) .mlbl.ldr,body:not(.f-row) .tools.ldr{display:none!important}
 body:not(.f-mday) .mdl{text-decoration:none;cursor:default;pointer-events:none}
 .acc{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}
 .acc summary{cursor:pointer;font-weight:700;user-select:none}
@@ -421,13 +434,13 @@ body:not(.f-card) #fCard{display:none!important}
 <button id="today">Сегодня</button>
 <button id="newB" class="pri eo pe" aria-label="Новая запись">+<span class="t"><span class="t2"> Новая</span> запись</span></button>
 </div>
-<div class="bar" style="margin-bottom:0"><div class="qw"><input type="text" id="q" placeholder="Поиск по всем записям: госномер, телефон, имя или слово из комментария" autocomplete="off"><button type="button" id="qX" class="qx" tabindex="-1" aria-label="Поиск"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="uchip" id="uChip" hidden><button type="button" id="uB" aria-haspopup="true" aria-expanded="false"></button><div class="umenu" id="uMenu" hidden><div class="ur" id="uRole"></div><div class="uth" role="group" aria-label="Тема оформления"><span class="uthi" aria-hidden="true"></span><button type="button" data-th="">Авто</button><button type="button" data-th="light">Светлая</button><button type="button" data-th="dark">Тёмная</button></div><button type="button" id="uGh">Синхронизация GitHub</button><button type="button" id="uPw">Сменить мой пароль</button><button type="button" id="uOut">Выйти</button></div></div></div>
+<div class="bar" style="margin-bottom:0"><div class="qw"><input type="text" id="q" placeholder="Поиск по всем записям: госномер, телефон, имя или слово из комментария" autocomplete="off"><button type="button" id="qX" class="qx" tabindex="-1" aria-label="Поиск"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="uchip" id="uChip" hidden><button type="button" id="uB" aria-haspopup="true" aria-expanded="false"></button><div class="umenu" id="uMenu" hidden><div class="ur" id="uRole"></div><div class="uth" role="group" aria-label="Тема оформления"><span class="uthi" aria-hidden="true"></span><button type="button" data-th="">Авто</button><button type="button" data-th="light">Светлая</button><button type="button" data-th="dark">Тёмная</button></div><button type="button" id="uGh">Синхронизация GitHub</button><button type="button" id="uFb">Сообщить о проблеме или идее</button><button type="button" id="uPw">Сменить мой пароль</button><button type="button" id="uOut">Выйти</button></div></div></div>
 </div>
 </div>
 <div id="qRes"></div>
 <div id="menu" class="menu" style="display:none">
 <div id="roNote" class="sub" style="display:none;margin:4px 0 8px;color:var(--warn,#b45309)">На этом устройстве не введён токен GitHub, поэтому правки недоступны. Введите токен в разделе «Синхронизация GitHub».</div>
-<div class="mlbl">Общее</div><div class="tools"><button id="goStaff" class="pset">Сотрудники и посты ↗</button><button id="goMode" class="pset">Режим работы ↗</button><button id="uToggle" class="pu" aria-expanded="false">Пользователи ▸</button><button id="gToggle" aria-expanded="false" style="display:none">Синхронизация GitHub ▸</button></div>
+<div class="mlbl">Общее</div><div class="tools"><button id="goStaff" class="pset">Сотрудники и посты ↗</button><button id="goMode" class="pset">Режим работы ↗</button><button id="uToggle" class="pu" aria-expanded="false">Пользователи ▸</button><button id="gToggle" aria-expanded="false" style="display:none">Синхронизация GitHub ▸</button><button id="fbToggle" type="button">Отзывы и ошибки</button></div>
 <div class="mlbl gol">График смен</div><div class="tools gor"><button type="button" data-mgo="grafik:b" data-need="graf">Режимы корректировки ↗</button><button type="button" data-mgo="grafik:exp" data-need="exp">Скачать график ↗</button></div><div class="mlbl gol">Обращения</div><div class="tools gor"><button type="button" data-mgo="obr:rep" data-need="rep">Отчёт по обращениям ↗</button></div>
 <div class="mlbl ldr">Запись на сервис</div><div class="tools ldr"><button id="msToggle" class="pset" aria-expanded="false">Шаблоны сообщений ▸</button><button id="ldToggle" class="ldr" aria-expanded="false">Отчёт загрузки цеха ▸</button><button id="zrToggle" type="button">Отчёт по записям</button><span id="meInfo" hidden></span><button id="myPw" hidden></button><button id="outB" hidden></button></div>
 <div id="uBox" class="pu" style="display:none;margin-bottom:12px"><div class="set" id="usr"></div></div>
@@ -507,9 +520,14 @@ body:not(.f-card) #fCard{display:none!important}
 <div class="zseg" id="zrBy" role="group" aria-label="Как считать"><button type="button" data-b="visit" class="on">по дате визита</button><button type="button" data-b="made">по дате создания</button></div>
 <span style="flex:1"></span><button type="button" id="zrX" aria-label="Закрыть отчёт">✕</button></div>
 <div id="zrBody"></div></div>
+<div id="fbRep" class="lrep" role="dialog" aria-modal="true" aria-labelledby="fbTi" hidden>
+<div class="lrh"><h2 id="fbTi">Отзывы и ошибки</h2><div class="zseg" id="fbK" role="group" aria-label="Что показать"><button type="button" data-k="" class="on">Все</button><button type="button" data-k="bug">Проблемы</button><button type="button" data-k="idea">Идеи</button><button type="button" data-k="err">Ошибки приложения</button></div>
+<div class="zseg" id="fbS" role="group" aria-label="Статус"><button type="button" data-s="open" class="on">Не закрытые</button><button type="button" data-s="all">Все</button></div>
+<span style="flex:1"></span><button type="button" id="fbCopy" title="Скопировать не закрытые — чтобы вставить в чат с Claude">Скопировать для Claude</button><button type="button" id="fbX" aria-label="Закрыть">✕</button></div>
+<div id="fbBody"></div></div>
 
 
-<script src="common.js?v=1"></script>
+<script src="common.js?v=2"></script>
 <script>
 var DN=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],DNF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
 var MN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -527,12 +545,12 @@ var ROLE_ORDER=['adm','sc','war','mc','head','dir','ozch','spk','atz','mech','ow
 var UID=null;
 /* Функции, открытые пока только части ролей. Чтобы открыть функцию другим, добавьте их роли в список:
    adm, sc, war, mc, head, dir, mech, owner */
-var FEAT={cnt:['owner'],wa:['owner'],tpl:['owner'],load:['owner'],mday:['owner'],print:['owner'],move:['owner'],obrAdd:['owner'],obrWork:['owner'],obrView:['owner'],obrRep:['owner'],zrep:['owner'],card:['owner'],rem:['owner'],ntf:['owner'],exp:ROLE_ORDER.slice(),tabG:ROLE_ORDER.filter(function(r){return r!=='atz'}),tabZ:ROLE_ORDER.filter(function(r){return r!=='atz'})};
+var FEAT={cnt:['owner'],wa:['owner'],tpl:['owner'],load:['owner'],mday:['owner'],print:['owner'],move:['owner'],obrAdd:['owner'],obrWork:['owner'],obrView:['owner'],obrRep:['owner'],zrep:['owner'],card:['owner'],rem:['owner'],ntf:['owner'],fb:['owner'],exp:ROLE_ORDER.slice(),tabG:ROLE_ORDER.filter(function(r){return r!=='atz'}),tabZ:ROLE_ORDER.filter(function(r){return r!=='atz'})};
 /* какие вкладки видит роль: «Обращения» по умолчанию — у тех, кому открыта хоть одна функция обращений */
 var TAB_L=[['tabG','График смен',''],['tabO','Обращения',''],['tabZ','Запись на сервис','']];
 /* эти функции — тоже вкладки: в «Доступе к функциям» стоят в разделе «Вкладки», после «Записи на сервис» */
 var TAB_F=['wa','rem','card'];
-var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['wa','WhatsApp','вкладка WhatsApp в программе для ПК и отправка сообщений клиентам из записи','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; разработчик — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»',''],['card','Карточка клиента','вкладка: вся история клиента по телефону, имени или госномеру',''],['rem','Напоминания','вкладка со списком клиентов на завтра, которых ещё не предупредили о записи','edit'],['ntf','Уведомления Windows','новые обращения; без ответа — напоминания через 30 мин и 1 ч, через 1,5 ч — «просрочено». Только в программе для ПК','']];
+var FEAT_L=[['cnt','Счётчики в шапке','«Сегодня», «Завтра», «Послезавтра»',''],['fb','Отзывы и ошибки','видеть, что пишут сотрудники через «Сообщить о проблеме или идее», и ошибки приложения; менять их статус',''],['wa','WhatsApp','вкладка WhatsApp в программе для ПК и отправка сообщений клиентам из записи','edit'],['tpl','Шаблоны сообщений','правка текстов','set'],['load','Отчёт загрузки цеха','',''],['mday','День мастера','',''],['print','Распечатать день','в окне «День мастера»','mday'],['move','Перенести клиентов','красная кнопка и список','edit'],['obrAdd','Создавать обращения','кнопка «+ Обращение»',''],['obrWork','Отрабатывать обращения','перезванивать, записывать, закрывать; можно назначить ответственным',''],['obrEdit','Изменять обращения','кнопка «Изменить»: свои и те, что ведёт сотрудник; разработчик — любые, в том числе закрытые',''],['obrView','Видеть все обращения','мониторинг: открытые и закрытые всех сотрудников',''],['obrRep','Отчёт по обращениям','кнопка «Отчёт» во вкладке «Обращения»',''],['zrep','Отчёт по записям','в меню, раздел «Запись на сервис»',''],['exp','Скачать график','файл Excel, в меню, раздел «График смен»',''],['card','Карточка клиента','вкладка: вся история клиента по телефону, имени или госномеру',''],['rem','Напоминания','вкладка со списком клиентов на завтра, которых ещё не предупредили о записи','edit'],['ntf','Уведомления Windows','новые обращения; без ответа — напоминания через 30 мин и 1 ч, через 1,5 ч — «просрочено». Только в программе для ПК','']];
 function featRoles(k){var a=state.cfg.acc&&state.cfg.acc.feat&&state.cfg.acc.feat[k];if(a)return a;if(k==='obrEdit'){var e=[];['obrAdd','obrWork'].forEach(function(x){featRoles(x).forEach(function(y){if(e.indexOf(y)<0)e.push(y)})});return e}if(k==='tabO'){var r=[];['obrAdd','obrWork','obrView'].forEach(function(x){featRoles(x).forEach(function(y){if(r.indexOf(y)<0)r.push(y)})});return r}return FEAT[k]||[]}
 function featNeed(k,r){var n=(FEAT_L.filter(function(x){return x[0]===k})[0]||[])[3];if(!n)return true;if(n==='mday')return featRoles('mday').indexOf(r)>=0;return roleBase(r).indexOf(n)>=0}
 /* разработчик может сам выключить у себя функцию или вкладку (список acc.off); «Запись» у разработчика всегда открыта — там вход и настройки */
@@ -547,6 +565,8 @@ function can(p){var u=me();if(!u||!ROLES[u.role])return false;if(u.role==='owner
 window.authState=function(){if(KEY&&me())return 'in';var lb=document.getElementById('lockBox');if(lb&&lb.style.display!=='none'&&lb.querySelector('#pw1,#pwNew,#ghLock'))return 'out';return 'wait'};
 window.zApi={
   ok:function(){return !!(KEY&&me())},
+  /* «Сообщить о проблеме или идее» из любой вкладки */
+  fb:{ok:function(){return !!(KEY&&me())},canSend:function(){return !!(KEY&&me()&&canWrite)},add:function(k,tab,txt){return fbAdd(k,tab,txt)},newCount:function(){return KEY&&me()?fbNew():0}},
   can:function(p){return canWrite&&!!KEY&&can(p)},
   posts:function(){return JSON.parse(JSON.stringify(state.cfg.posts))},
   cap:function(){return state.cfg.cap},
@@ -557,7 +577,7 @@ window.zApi={
   add:function(k){if(!this.can('set'))return 'Нет прав';var c=state.cfg;c.posts.push({id:'p'+uid(),name:'Пост '+(c.posts.length+1),kind:KINDS[k]?k:'me',emp:[]});cfgTouch();return ''},
   up:function(i){if(!this.can('set'))return 'Нет прав';var c=state.cfg;if(i<1||i>=c.posts.length)return '';var x=c.posts[i];c.posts[i]=c.posts[i-1];c.posts[i-1]=x;cfgTouch();return ''},
   del:function(i){if(!this.can('set'))return 'Нет прав';var c=state.cfg,p=c.posts[i];if(!p)return '';if(futureOn(p.id))return 'На «'+p.name+'» есть записи на сегодня или позже. Сначала перенесите их на другие посты.';if(c.posts.length<=1)return 'Должен остаться хотя бы один пост';c.posts.splice(i,1);cfgTouch();return ''},
-  open:function(k,a){if(k==='card'){ccOpen(a||'');return}if(k==='rem'){try{parent.tabGo('rem')}catch(e){}return}menuOpen=true;applyMenu();collapseMenuSections();var b=document.getElementById({u:'uToggle',g:'gToggle',ms:'msToggle',ld:'ldToggle',zr:'zrToggle'}[k]||'gToggle');if(b&&(k==='g'||getComputedStyle(b).display!=='none'))b.click()},
+  open:function(k,a){if(k==='card'){ccOpen(a||'');return}if(k==='rem'){try{parent.tabGo('rem')}catch(e){}return}menuOpen=true;applyMenu();collapseMenuSections();if(k==='fb'){openFb();return}var b=document.getElementById({u:'uToggle',g:'gToggle',ms:'msToggle',ld:'ldToggle',zr:'zrToggle'}[k]||'gToggle');if(b&&(k==='g'||getComputedStyle(b).display!=='none'))b.click()},
   masterDay:function(id,d){openMD(id,d)},
   logout:function(){doLogout()},
   myPw:function(){openMyPw()},
@@ -585,7 +605,7 @@ window.zApi={
     myPw:function(){openMyPw()}
   }
 };
-window.permFor=function(){var u=me();if(!u||!KEY)return {};return{name:u.name,role:u.role,roleName:(ROLES[u.role]||{}).n||'',graf:can('graf'),set:can('set'),mday:feat('mday'),ob:feat('tabO'),tg:feat('tabG'),tz:feat('tabZ'),tpl:feat('tpl'),load:feat('load'),rep:feat('obrRep'),zrep:feat('zrep'),exp:feat('exp'),wa:feat('wa'),card:feat('card')&&!noCli(),rem:feat('rem'),ntf:feat('ntf')}};
+window.permFor=function(){var u=me();if(!u||!KEY)return {};return{name:u.name,role:u.role,roleName:(ROLES[u.role]||{}).n||'',graf:can('graf'),set:can('set'),mday:feat('mday'),ob:feat('tabO'),tg:feat('tabG'),tz:feat('tabZ'),tpl:feat('tpl'),load:feat('load'),rep:feat('obrRep'),zrep:feat('zrep'),exp:feat('exp'),wa:feat('wa'),card:feat('card')&&!noCli(),rem:feat('rem'),ntf:feat('ntf'),fb:feat('fb')}};
 function st(b){var s=b.status;return s==='out'?'done':(SN[s]?s:(s==='can'?'nos':'zap'))}
 var KINDS={me:'механик',el:'электрик'};
 function pad(n){return n<10?'0'+n:''+n}
@@ -628,7 +648,7 @@ function now(){return Date.now()}
 
 /* ---------- данные ---------- */
 function defCfg(){return{posts:[{id:'p1',name:'Пост 1',kind:'me',emp:[3,6]},{id:'p2',name:'Пост 2',kind:'me',emp:[4,7]},{id:'p3',name:'Пост 3',kind:'me',emp:[5,8]},{id:'p4',name:'Пост 4',kind:'el',emp:[9,10]}],open:540,close:1140,step:30,cap:3,brk:[780,810],msg2:null,svc:null,acc:null,cu:0}}
-function emptyState(){return{v:1,cfg:defCfg(),b:{},users:{},o:{}}}
+function emptyState(){return{v:1,cfg:defCfg(),b:{},users:{},o:{},fb:{}}}
 var state=emptyState();
 function normCfg(c){var d=defCfg(),k;c=c||{};for(k in d)if(c[k]===undefined)c[k]=d[k];delete c.dur;
   c.posts.forEach(function(p){if(!p.emp){var dp=d.posts.filter(function(x){return x.id===p.id})[0];p.emp=dp?dp.emp.slice():[]}});return c}
@@ -682,11 +702,14 @@ function merge(a,b){
   var ua=a.users||{},ub=b.users||{};
   for(k in ua)r.users[k]=ua[k];
   for(k in ub)if(!r.users[k]||(ub[k].u||0)>(r.users[k].u||0))r.users[k]=ub[k];
+  var fa=a.fb||{},fbb=b.fb||{};r.fb={};for(k in fa)r.fb[k]=fa[k];for(k in fbb)if(!r.fb[k]||(fbb[k].u||0)>(r.fb[k].u||0))r.fb[k]=fbb[k];
   r.arc=arcMax(a.arc,b.arc);if(r.arc)arcDrop(r,r.arc.to);
   r.cfg=normCfg(r.cfg);return r;
 }
-function canon(s){var ks=Object.keys(s.b).sort(),o={},i,us=s.users||{},uk=Object.keys(us).sort(),uo={};for(i=0;i<ks.length;i++)o[ks[i]]=s.b[ks[i]];for(i=0;i<uk.length;i++)uo[uk[i]]=us[uk[i]];var os=s.o||{},ok=Object.keys(os).sort(),oo={};for(i=0;i<ok.length;i++)oo[ok[i]]=os[ok[i]];return JSON.stringify({cfg:s.cfg,b:o,users:uo,o:oo,arc:s.arc||null})}
-function purge(s){var lim=now()-90*864e5,k;for(k in s.b)if(s.b[k].del&&(s.b[k].u||0)<lim)delete s.b[k];for(k in (s.o||{}))if(s.o[k].del&&(s.o[k].u||0)<lim)delete s.o[k]}
+function canon(s){var ks=Object.keys(s.b).sort(),o={},i,us=s.users||{},uk=Object.keys(us).sort(),uo={};for(i=0;i<ks.length;i++)o[ks[i]]=s.b[ks[i]];for(i=0;i<uk.length;i++)uo[uk[i]]=us[uk[i]];var os=s.o||{},ok=Object.keys(os).sort(),oo={};for(i=0;i<ok.length;i++)oo[ok[i]]=os[ok[i]];var fs=s.fb||{},fo={};Object.keys(fs).sort().forEach(function(k){fo[k]=fs[k]});return JSON.stringify({cfg:s.cfg,b:o,users:uo,o:oo,arc:s.arc||null,fb:fo})}
+function purge(s){var lim=now()-90*864e5,k;
+  /* отзывы: закрытые старше 90 дней и ошибки старше 60 дней убираем */
+  for(k in (s.fb||{})){var f=s.fb[k];if(f.del||((f.st==='done'||f.st==='no')&&(f.u||0)<lim)||(f.k==='err'&&(f.last||f.t)<now()-60*864e5))delete s.fb[k]}for(k in s.b)if(s.b[k].del&&(s.b[k].u||0)<lim)delete s.b[k];for(k in (s.o||{}))if(s.o[k].del&&(s.o[k].u||0)<lim)delete s.o[k]}
 /* ================= архив =================
    Записи (по дате визита) и закрытые обращения старше года раз в день переносятся из zapis.json в archive/zapis-ГГГГ.json
    (зашифрованы тем же ключом). Так основной файл не растёт и приложение не тормозит на телефонах.
@@ -936,7 +959,7 @@ async function syncNow(){
 var REV=0;
 function commit(){REV++;dirty=true;cacheLocal();schedSync();rerender()}
 function applyPerm(){var B=document.body.classList,w=canWrite&&KEY;
-  ['wa','tpl','load','mday','move','zrep','card','rem'].forEach(function(k){B.toggle('f-'+k,feat(k))});B.toggle('f-card',feat('card')&&!noCli());if(typeof renderCnt==='function'&&appVisible())renderCnt();B.toggle('f-row',feat('load')||feat('zrep')||(feat('card')&&!noCli())||feat('rem')||(feat('tpl')&&w&&can('set')));
+  ['wa','tpl','load','mday','move','zrep','card','rem','fb'].forEach(function(k){B.toggle('f-'+k,feat(k))});B.toggle('f-card',feat('card')&&!noCli());if(typeof renderCnt==='function'&&appVisible())renderCnt();B.toggle('f-row',feat('load')||feat('zrep')||(feat('card')&&!noCli())||feat('rem')||(feat('tpl')&&w&&can('set')));
   B.toggle('no-load',!can('edit'));if(typeof ldOpen!=='undefined'&&ldOpen&&!can('edit')){ldOpen=false;applyLdBox()}
   B.toggle('no-edit',!(w&&can('edit')));B.toggle('no-del',!(w&&can('del')));B.toggle('no-set',!(w&&can('set')));B.toggle('no-users',!(w&&can('users')));
   var rn=document.getElementById('roNote');if(rn)rn.style.display=KEY&&!canWrite&&(can('edit')||can('set')||can('users'))?'':'none';
@@ -1000,7 +1023,7 @@ var cur=iso(new Date()),RS=null,RE=null,needScroll=true,nar=false,RH=36;
 /* высота строки подбирается так, чтобы день целиком помещался на экране (от 30 до 44 пикселей) */
 function calcRH(){var h=document.getElementById('hdr'),mn=document.getElementById('menu'),qr=document.getElementById('qRes'),hh=h?h.offsetHeight-mn.offsetHeight-qr.offsetHeight:120,g=document.querySelector('#days .gh'),gh=g?g.offsetHeight:72,d=document.querySelector('#days .dh'),dh=d?d.offsetHeight+16:44,n=slots().length||20;
   return Math.max(28,Math.min(44,Math.floor((innerHeight-hh-dh-gh-10)/n)))}
-function rerender(){render();if(lrOpen)renderLoad();if(zrOpen)renderZr();doSearch()}
+function rerender(){render();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(fbOpen)renderFb();doSearch();fbCnt()}
 function appVisible(){return document.getElementById('app').style.display!=='none'}
 function secOf(d){return document.querySelector('#days .day[data-d="'+d+'"]')}
 function headRng(){var dd=parseIso(cur);document.getElementById('rng').textContent=DN[dd.getDay()]+', '+dd.getDate()+' '+MN[dd.getMonth()].slice(0,3)+' '+dd.getFullYear()+(cur===iso(new Date())?' · сегодня':'');document.getElementById('dPick').value=cur}
@@ -1794,6 +1817,58 @@ function openZr(){zrOpen=true;menuOpen=false;applyMenu();document.getElementById
 function closeZr(){zrOpen=false;document.getElementById('zrRep').hidden=true}
 document.getElementById('zrToggle').onclick=openZr;document.getElementById('zrX').onclick=closeZr;
 document.addEventListener('keydown',function(e){if(zrOpen&&e.key==='Escape'&&!document.querySelector('dialog[open]'))closeZr()});
+/* ===== отзывы и ошибки =====
+   Сотрудник пишет из меню пользователя «Сообщить о проблеме или идее» (окно на общей странице index.html),
+   ошибки приложения ловит common.js и складывает в очередь apex-errq на устройстве. Всё лежит в state.fb (зашифровано вместе с записями).
+   Разбирает тот, у кого функция «Отзывы и ошибки» (по умолчанию — разработчик). */
+var FBK={bug:'Проблема',idea:'Идея',err:'Ошибка приложения'},FBS={'new':'Новое',work:'В работе',done:'Сделано',no:'Не будем'};
+var fbOpen=false,fbF={k:'',s:'open'};
+function devName(){var u=navigator.userAgent||'',d='';try{if(parent.apexDesktop)d='Программа для ПК'}catch(e){}
+  if(!d)d=/iPhone|iPad/.test(u)?'iPhone/iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'Другое';
+  var b=/Edg\//.test(u)?'Edge':/YaBrowser/.test(u)?'Яндекс':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':/Firefox/.test(u)?'Firefox':'';
+  return d+(b&&d!=='Программа для ПК'?' · '+b:'')+' · '+innerWidth+'px'}
+function fbAdd(k,tab,txt){var u=me();if(!u||!KEY)return 'Сначала войдите';if(!canWrite)return 'На этом устройстве нет права записи (не введён токен GitHub) — сообщение не отправится. Напишите с другого устройства или руководителю.';
+  txt=String(txt||'').trim().slice(0,2000);if(!txt)return 'Опишите, что случилось или что хотите предложить';
+  var id='f'+uid(),t=now();state.fb=state.fb||{};state.fb[id]={id:id,t:t,u:t,k:k==='idea'?'idea':'bug',tab:String(tab||'').slice(0,40),txt:txt,by:u.name,byU:UID,dev:devName(),st:'new'};commit();return ''}
+/* ошибки из очереди устройства: одинаковые складываем в одну запись и считаем, сколько раз */
+function fbFlush(){if(!KEY||!me()||!canWrite||!remoteReady)return;var q;try{q=JSON.parse(localStorage.getItem('apex-errq')||'[]')}catch(e){q=[]}if(!q.length)return;
+  try{localStorage.removeItem('apex-errq')}catch(e){}state.fb=state.fb||{};var ch=false,dv=devName();
+  q.forEach(function(x){var sig=(x.tab||'')+'|'+(x.msg||'')+'|'+(x.src||''),f=null,k;for(k in state.fb){var y=state.fb[k];if(y.k==='err'&&y.sig===sig&&y.st!=='done'&&y.st!=='no'){f=y;break}}
+    if(f){f.n=(f.n||1)+1;f.last=x.t;f.u=now();if((f.who||[]).indexOf(me().name)<0)(f.who=f.who||[]).push(me().name);ch=true}
+    else{var id='e'+uid();state.fb[id]={id:id,t:x.t,u:now(),last:x.t,k:'err',sig:sig,tab:x.tab||'',txt:x.msg||'',src:x.src||'',st:'new',stack:x.st||'',n:1,by:me().name,byU:UID,who:[me().name],dev:dv,v:x.v||''};ch=true}});
+  /* не больше 150 записей об ошибках: лишние старые закрытые и самые давние убираем */
+  var errs=Object.keys(state.fb).map(function(k){return state.fb[k]}).filter(function(f){return f.k==='err'});if(errs.length>150){errs.sort(function(a,b){return (a.last||a.t)-(b.last||b.t)}).slice(0,errs.length-150).forEach(function(f){delete state.fb[f.id]})}
+  if(ch)commit()}
+setInterval(fbFlush,30000);setTimeout(fbFlush,8000);
+function fbList(){var L=[],k;for(k in (state.fb||{})){var f=state.fb[k];if(f&&!f.del)L.push(f)}return L}
+function fbNew(){return feat('fb')?fbList().filter(function(f){return f.st==='new'}).length:0}
+function fbCnt(){var b=document.getElementById('fbToggle');if(!b)return;var n=KEY&&me()?fbNew():0;b.innerHTML='Отзывы и ошибки'+(n?'<b>'+n+'</b>':'')}
+function fbShown(){return fbList().filter(function(f){return (!fbF.k||f.k===fbF.k)&&(fbF.s==='all'||(f.st!=='done'&&f.st!=='no'))}).sort(function(a,b){return (b.last||b.t)-(a.last||a.t)})}
+function fbWhen(t){var d=new Date(t);return d.getDate()+' '+MN[d.getMonth()]+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function renderFb(){var L=fbShown(),h='';
+  if(!L.length)h='<div class="sub">'+(fbList().length?'Здесь ничего нет — смените фильтр.':'Пока пусто. Сотрудники пишут через меню пользователя → «Сообщить о проблеме или идее», ошибки приложения попадают сюда сами.')+'</div>';
+  else{h='<div class="fbl">';L.forEach(function(f){var cl=f.st==='done'||f.st==='no';
+    h+='<div class="fbi'+(cl?' closed':'')+'"><div class="fbh"><span class="fbk '+f.k+'">'+FBK[f.k]+'</span><span>'+fbWhen(f.t)+(f.k==='err'&&f.n>1?' · повторялась '+f.n+' раз, последний — '+fbWhen(f.last):'')+'</span><span>'+esc(f.k==='err'?(f.who||[f.by]).join(', '):f.by||'')+'</span>'+(f.tab?'<span>вкладка «'+esc(f.tab)+'»</span>':'')+'<span>'+esc(f.dev||'')+'</span></div>';
+    h+='<div class="fbt">'+esc(f.txt)+'</div>';
+    if(f.k==='err'&&(f.src||f.stack))h+='<div class="fbe">'+esc((f.src?f.src+'\n':'')+(f.stack||''))+'</div>';
+    if(f.note)h+='<div class="sub" style="margin:0 0 8px">Ответ: '+esc(f.note)+'</div>';
+    h+='<div class="fbst" data-id="'+f.id+'">'+Object.keys(FBS).map(function(s){return '<button type="button" data-st="'+s+'"'+(f.st===s?' class="on"':'')+(canWrite?'':' disabled')+'>'+FBS[s]+'</button>'}).join('')+'</div></div>'});h+='</div>'}
+  document.getElementById('fbBody').innerHTML=h;
+  document.querySelectorAll('#fbK button').forEach(function(b){b.classList.toggle('on',b.dataset.k===fbF.k)});document.querySelectorAll('#fbS button').forEach(function(b){b.classList.toggle('on',b.dataset.s===fbF.s)})}
+function openFb(){if(!feat('fb'))return;fbOpen=true;menuOpen=false;applyMenu();document.getElementById('fbRep').hidden=false;renderFb();document.getElementById('fbX').focus()}
+function closeFb(){fbOpen=false;document.getElementById('fbRep').hidden=true}
+document.getElementById('fbToggle').onclick=openFb;document.getElementById('fbX').onclick=closeFb;
+document.getElementById('fbK').onclick=function(e){var b=e.target.closest('button');if(b){fbF.k=b.dataset.k;renderFb()}};
+document.getElementById('fbS').onclick=function(e){var b=e.target.closest('button');if(b){fbF.s=b.dataset.s;renderFb()}};
+document.getElementById('fbBody').onclick=function(e){var b=e.target.closest('[data-st]');if(!b||!canWrite||!feat('fb'))return;var f=state.fb[b.parentNode.dataset.id];if(!f||f.st===b.dataset.st)return;
+  f.st=b.dataset.st;f.u=now();f.stBy=me().name;commit()};
+/* текст для чата с Claude: всё не закрытое, по одному пункту */
+document.getElementById('fbCopy').onclick=function(){var L=fbList().filter(function(f){return f.st!=='done'&&f.st!=='no'}).sort(function(a,b){return a.t-b.t});
+  var t='Отзывы и ошибки Apex Auto Service ('+L.length+'):\n\n'+L.map(function(f,i){return (i+1)+'. ['+FBK[f.k]+(f.st==='work'?', в работе':'')+'] '+fbWhen(f.t)+' · '+(f.k==='err'?(f.who||[f.by]).join(', '):f.by)+(f.tab?' · вкладка «'+f.tab+'»':'')+' · '+(f.dev||'')+(f.k==='err'&&f.n>1?' · повторялась '+f.n+' раз':'')+'\n'+f.txt+(f.k==='err'&&f.src?'\n'+f.src+(f.stack?'\n'+f.stack:''):'')}).join('\n\n');
+  var b=this,done=function(){b.textContent='Скопировано ✓';setTimeout(function(){b.textContent='Скопировать для Claude'},1800)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){prompt('Скопируйте текст:',t)});else prompt('Скопируйте текст:',t)};
+document.addEventListener('keydown',function(e){if(fbOpen&&e.key==='Escape'&&!document.querySelector('dialog[open]'))closeFb()});
+
 document.getElementById('zrPer').addEventListener('click',function(e){var b=e.target.closest('button[data-p]');if(!b)return;var r=zrRange();zr.per=b.dataset.p;if(zr.per==='cust'){zr.a=r[0];zr.b=r[1]}else zr.a=iso(new Date());renderZr()});
 document.getElementById('zrBy').addEventListener('click',function(e){var b=e.target.closest('button[data-b]');if(!b)return;zr.by=b.dataset.b;renderZr()});
 function zrShift(d){var r=zrRange();if(zr.per==='day')zr.a=addDays(zr.a,d);else if(zr.per==='week')zr.a=addDays(r[0],7*d);else if(zr.per==='month'){var m=parseIso(r[0]);zr.a=iso(new Date(m.getFullYear(),m.getMonth()+d,1))}renderZr()}

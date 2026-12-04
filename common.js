@@ -1,5 +1,20 @@
 /* Общий код вкладок приложения (подключается в grafik, zapis, obr, rem, cli). Правится здесь — меняется везде.
    После правки увеличить номер в common.js?v=… во всех пяти страницах, иначе браузеры до 10 минут могут брать старую копию. */
+/* ---------- ошибки приложения: ловим и складываем в очередь на устройстве (apex-errq).
+   «Запись» раз в полминуты отправляет её в «Отзывы и ошибки». Одинаковая ошибка с одного устройства — не чаще раза в час. ---------- */
+var TAB_NAME={grafik:'График смен',zapis:'Запись на сервис',obr:'Обращения',rem:'Напоминания',cli:'Карточка клиента',index:'Общая страница'};
+function apexTab(){var m=/(\w+)\.html/.exec(location.pathname);return TAB_NAME[m?m[1]:'index']||''}
+function apexErrLog(msg,src,line,stack){try{msg=String(msg||'').slice(0,300);if(!msg||/ResizeObserver loop|Script error\.?$/.test(msg))return;
+  var tab=apexTab(),file=String(src||'').split('/').pop().split('?')[0]+(line?':'+line:''),sig=tab+'|'+msg+'|'+file,now=Date.now(),m={};
+  try{m=JSON.parse(localStorage.getItem('apex-errs')||'{}')}catch(e){}if(m[sig]&&now-m[sig]<3600000)return;m[sig]=now;for(var k in m)if(now-m[k]>864e5)delete m[k];
+  var q=[];try{q=JSON.parse(localStorage.getItem('apex-errq')||'[]')}catch(e){}q.push({t:now,tab:tab,msg:msg,src:file,st:String(stack||'').split('\n').slice(0,6).join('\n').slice(0,600)});if(q.length>30)q=q.slice(-30);
+  localStorage.setItem('apex-errs',JSON.stringify(m));localStorage.setItem('apex-errq',JSON.stringify(q))}catch(e){}}
+window.addEventListener('error',function(e){if(e&&e.message)apexErrLog(e.message,e.filename,e.lineno,e.error&&e.error.stack)});
+window.addEventListener('unhandledrejection',function(e){var r=e&&e.reason;if(r&&typeof r==='object'&&r.code)return;apexErrLog('Promise: '+(r&&r.message||String(r)),'',0,r&&r.stack)});
+/* меню пользователя → «Сообщить о проблеме или идее»: окно открывается на общей странице, поверх всех вкладок */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#uFb');if(!b)return;var m=document.getElementById('uMenu');if(m)m.hidden=true;var u=document.getElementById('uB');if(u)u.setAttribute('aria-expanded','false');
+  try{parent.fbOpen(apexTab())}catch(x){}});
+
 /* меню пользователя: тема и синхронизация GitHub */
 (function(){function cur(){try{return localStorage.getItem('app-theme')||''}catch(e){return ''}}
   function mark(anim){var t=cur();[].forEach.call(document.querySelectorAll('.uth'),function(g){var on=null;[].forEach.call(g.querySelectorAll('button'),function(b){var a=b.dataset.th===t;b.classList.toggle('on',a);b.setAttribute('aria-pressed',a?'true':'false');if(a)on=b});

@@ -56,6 +56,17 @@ iframe.off,.pg.off{visibility:hidden;pointer-events:none;z-index:-1}
 .tsw .tar .obc{position:absolute;top:-6px;right:-6px;min-width:16px;padding:0 4px;font-size:11px;font-weight:700;line-height:16px}
 @media (max-width:1499px){.tsw .twin{width:150px}}
 @media (max-width:600px){.tsw .twin{width:126px}.tsw .tlb{font-size:14px}.tsw .tlb.lg{font-size:12px;gap:4px}.tsw .tar{width:34px}}
+/* окно «Сообщить о проблеме или идее» */
+#fbd{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.45);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx)}
+#fbd[hidden]{display:none}
+#fbd .w{width:100%;max-width:480px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#fbd h2{margin:0 0 4px;font-size:18px}#fbd .s{color:var(--mu);font-size:13px;margin:0 0 12px}
+#fbd .k{display:flex;gap:6px;margin-bottom:10px}#fbd .k button{flex:1}
+#fbd button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:var(--tx);cursor:pointer}
+#fbd button.on,#fbd button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+#fbd textarea{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;font:inherit;padding:9px 10px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:var(--tx)}
+#fbd .e{color:var(--danger);font-size:13px;margin-top:8px}#fbd .ok{color:#16a34a;font-size:14px;margin-top:8px}
+#fbd .f{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -191,6 +202,34 @@ window.themeAll=function(){var t='';try{t=localStorage.getItem('app-theme')||''}
 /* программа для ПК красит под выбранную тему свою строку заголовка и WhatsApp */
 function dkTheme(){if(!DK||!DK.theme)return;var t='';try{t=localStorage.getItem('app-theme')||''}catch(e){}try{DK.theme(t)}catch(e){}}
 dkTheme();
+</script>
+<div id="fbd" role="dialog" aria-modal="true" aria-labelledby="fbdT" hidden><div class="w">
+<h2 id="fbdT">Сообщить о проблеме или идее</h2><p class="s" id="fbdS"></p>
+<div class="k" role="group" aria-label="Что это"><button type="button" data-k="bug" class="on">Что-то не работает</button><button type="button" data-k="idea">Идея, предложение</button></div>
+<label for="fbdTx" class="s" style="display:block;margin:0 0 6px" id="fbdL">Что случилось? Что вы делали, что ожидали увидеть и что получилось.</label>
+<textarea id="fbdTx" maxlength="2000"></textarea><div class="e" id="fbdE" hidden></div><div class="ok" id="fbdOk" hidden>Спасибо! Сообщение отправлено.</div>
+<div class="f"><button type="button" id="fbdC">Отмена</button><button type="button" class="pri" id="fbdGo">Отправить</button></div></div></div>
+<script>
+/* ошибки самой общей страницы — в ту же очередь, что и у вкладок (см. common.js) */
+window.addEventListener('error',function(e){try{if(!e||!e.message||/ResizeObserver loop/.test(e.message))return;var now=Date.now(),sig='Общая страница|'+e.message,m=JSON.parse(localStorage.getItem('apex-errs')||'{}');if(m[sig]&&now-m[sig]<3600000)return;m[sig]=now;localStorage.setItem('apex-errs',JSON.stringify(m));
+  var q=JSON.parse(localStorage.getItem('apex-errq')||'[]');q.push({t:now,tab:'Общая страница',msg:String(e.message).slice(0,300),src:String(e.filename||'').split('/').pop()+':'+(e.lineno||''),st:String(e.error&&e.error.stack||'').split('\n').slice(0,6).join('\n')});localStorage.setItem('apex-errq',JSON.stringify(q.slice(-30)))}catch(x){}});
+/* «Сообщить о проблеме или идее»: вызывают вкладки из меню пользователя, отправляет «Запись» */
+(function(){var d=document.getElementById('fbd'),tx=document.getElementById('fbdTx'),er=document.getElementById('fbdE'),ok=document.getElementById('fbdOk'),go=document.getElementById('fbdGo'),k='bug',tab='',back=null;
+  function Z(){try{return document.getElementById('fz').contentWindow.zApi.fb}catch(e){return null}}
+  function setK(x){k=x;d.querySelectorAll('.k button').forEach(function(b){b.classList.toggle('on',b.dataset.k===k)});document.getElementById('fbdL').textContent=k==='idea'?'Что предлагаете? Что станет удобнее или быстрее.':'Что случилось? Что вы делали, что ожидали увидеть и что получилось.'}
+  window.fbOpen=function(t){tab=t||'';back=document.activeElement;var z=Z();setK('bug');tx.value='';ok.hidden=true;er.hidden=true;go.disabled=false;tx.disabled=false;
+    document.getElementById('fbdS').textContent=(tab?'Вкладка «'+tab+'». ':'')+'Сообщение увидит разработчик.';
+    if(!z||!z.ok()){er.textContent='Сначала войдите в приложение.';er.hidden=false;go.disabled=true}
+    else if(!z.canSend()){er.textContent='На этом устройстве не введён токен GitHub — отправить отсюда не получится. Напишите с рабочего компьютера или руководителю.';er.hidden=false;go.disabled=true;tx.disabled=true}
+    d.hidden=false;setTimeout(function(){(tx.disabled?document.getElementById('fbdC'):tx).focus()},30)};
+  function close(){d.hidden=true;try{back&&back.focus()}catch(e){}}
+  d.querySelector('.k').onclick=function(e){var b=e.target.closest('button');if(b)setK(b.dataset.k)};
+  document.getElementById('fbdC').onclick=close;
+  d.addEventListener('mousedown',function(e){if(e.target===d)close()});
+  document.addEventListener('keydown',function(e){if(!d.hidden&&e.key==='Escape')close()});
+  go.onclick=function(){var z=Z();if(!z)return;var m=z.add(k,tab,tx.value);if(m){er.textContent=m;er.hidden=false;return}
+    er.hidden=true;ok.hidden=false;go.disabled=true;tx.disabled=true;setTimeout(close,1400)};
+})();
 </script>
 </body>
 </html>
