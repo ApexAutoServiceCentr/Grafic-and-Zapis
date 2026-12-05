@@ -127,7 +127,7 @@ body.ro .sl:hover{background:transparent}
 .it:last-child{border-bottom:none}
 .it .wh{color:var(--mu);font-size:13px;min-width:250px}
 .lock{max-width:420px;margin:40px auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px}
-.lock input{width:100%;margin:6px 0}
+.lock input,.lock select{width:100%;margin:6px 0}
 .err{color:var(--danger);font-size:13px;min-height:18px}
 dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);padding:0;width:min(560px,96vw);max-height:92vh}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -807,7 +807,8 @@ async function grantKey(pubJ,dk){var e=await crypto.subtle.generateKey(EC,true,[
 async function userKeys(pw,salt,dk){var K=await deriveKey(pw,salt),p=await crypto.subtle.generateKey(EC,true,['deriveBits']),pj=await crypto.subtle.exportKey('jwk',p.publicKey);
   var pk=await aesEnc(K,new Uint8Array(await crypto.subtle.exportKey('pkcs8',p.privateKey))),g=await grantKey({x:pj.x,y:pj.y},dk);
   return{K:K,f:Object.assign({pub:{x:pj.x,y:pj.y},piv:pk.iv,pk:pk.ct},g)}}
-function entryOf(id,u){return u.pk?{id:id,piv:u.piv,pk:u.pk,eph:u.eph,kiv:u.kiv,kw:u.kw}:u.w?{id:id,iv:u.iv,w:u.w}:null}
+/* n — имя: нужно для списка на экране входа (до входа остальные данные не прочитать) */
+function entryOf(id,u){return u.pk?{id:id,n:u.name,piv:u.piv,pk:u.pk,eph:u.eph,kiv:u.kiv,kw:u.kw}:u.w?{id:id,n:u.name,iv:u.iv,w:u.w}:null}
 /* открыть запись сотрудника паролем: open — пароль подошёл, key — ключ данных (если он сотруднику выдан), legacy — старый способ */
 async function openEntry(K,e){
   if(!e)return null;
@@ -818,8 +819,6 @@ async function openEntry(K,e){
   return null}
 async function unwrapWith(K,list,skip){for(var i=0;i<(list||[]).length;i++){var e=list[i];if(!e||e.id===skip)continue;var r=await openEntry(K,e);if(r&&r.key)return{id:e.id,key:r.key,legacy:!!r.legacy}}return null}
 function wrapList(){var r=[],k,us=state.users||{},e;for(k in us)if(!us[k].del&&(e=entryOf(k,us[k])))r.push(e);return r}
-/* пароль свободен? (у двух людей не может быть одинакового пароля — иначе не понять, кто вошёл) */
-async function pwTaken(K,skip){var l=wrapList();for(var i=0;i<l.length;i++){if(l[i].id===skip)continue;var r=await openEntry(K,l[i]);if(r&&r.open)return true}return false}
 /* каким ключом открыть файл: текущим или одним из прежних */
 async function keyFor(f,key){var kid=(f&&f.kid)||'';if(kid===(KID||''))return key;var r=state&&state.keys&&state.keys[kid||'k0'];if(!r)return key;if(!RING[kid])RING[kid]=await aesKey(unb64(r));return RING[kid]}
 async function loadKey(){try{var o=JSON.parse(localStorage.getItem('zap-key')||'null');if(o&&o.k&&o.salt&&o.uid){KEY=await aesKey(unb64(o.k));SALT=o.salt;UID=o.uid;KID=o.kid||''}else if(o)localStorage.removeItem('zap-key')}catch(e){KEY=null;SALT=null;UID=null;KID=''}}
@@ -1001,7 +1000,12 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
   var gb=document.getElementById('ghBox');gb.innerHTML='';gb.style.display='none';ghOpen=false;document.getElementById('gToggle').textContent='Синхронизация GitHub ▸';
   var note=msg?'<div class="err" style="margin:0 0 8px">'+esc(msg)+'</div>':'';
   if(remoteFile&&remoteFile.u&&!remoteFile.plain){
-    h='<h2 style="margin-top:0">Вход</h2>'+note+'<div class="sub">Введите ваш личный пароль. Его выдаёт тот, кто управляет пользователями. На этом устройстве пароль нужно ввести один раз, до выхода.</div><input type="password" id="pw1" placeholder="Личный пароль" autocomplete="current-password"><div class="err" id="pwErr"></div><button class="pri" id="pwGo">Войти</button>';
+    /* вход по имени и паролю; пока в файле нет имён (его ещё не записывала новая версия) — по одному паролю, как раньше */
+    var who=remoteFile.u.filter(function(e){return e&&e.n}),byName=who.length&&who.length===remoteFile.u.length,last='';try{last=localStorage.getItem('zap-who')||''}catch(e){}
+    who.sort(function(a,c){return a.n.localeCompare(c.n,'ru')});
+    h='<h2 style="margin-top:0">Вход</h2>'+note+'<div class="sub">'+(byName?'Выберите себя и введите личный пароль.':'Введите ваш личный пароль.')+' Пароль выдаёт тот, кто управляет пользователями. На этом устройстве его нужно ввести один раз, до выхода.</div>'+
+      (byName?'<select id="pwWho" aria-label="Кто входит"><option value="">— выберите себя —</option>'+who.map(function(e){return '<option value="'+esc(e.id)+'"'+(e.id===last?' selected':'')+'>'+esc(e.n)+'</option>'}).join('')+'</select>':'')+
+      '<input type="password" id="pw1" placeholder="Личный пароль" autocomplete="current-password"><div class="err" id="pwErr"></div><button class="pri" id="pwGo">Войти</button>';
   }else if(!remoteReady){
     var why=conn==='need'?'На этом устройстве не введён токен GitHub. Без него данные не открываются: они хранятся в закрытом хранилище.':conn==='noacc'?'Токен на этом устройстве не даёт доступа к хранилищу данных '+DATA_REPO.owner+'/'+DATA_REPO.repo+'. Нужен новый токен с доступом к нему.':conn==='bad'?'GitHub не принял токен на этом устройстве.':conn==='rate'?'GitHub временно ограничил запросы.':(conn==='slow'||conn==='err')?'Нет связи с GitHub.':'';
     h=why?'<h2 style="margin-top:0">Не удалось загрузить данные</h2><div class="err" style="margin:0 0 8px">'+why+'</div><div class="sub">Проверьте интернет и нажмите «Повторить». Если токен вводили на этом устройстве, его можно ввести заново или удалить ниже.</div><button class="pri" id="lkRetry">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':'<div class="sub" style="margin:0">Загрузка…</div>';
@@ -1012,11 +1016,20 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
   }
   b.innerHTML=h;pwEye(b);
   var go=document.getElementById('pwGo'),nw=document.getElementById('pwNew'),p1=document.getElementById('pw1'),pn=document.getElementById('pwName');
-  if(p1){(pn||p1).focus();p1.addEventListener('keydown',function(e){if(e.key==='Enter')(go||nw).click()})}
+  var pwh=document.getElementById('pwWho');
+  if(p1){(pn||(pwh&&!pwh.value?pwh:p1)).focus();p1.addEventListener('keydown',function(e){if(e.key==='Enter')(go||nw).click()})}
+  if(pwh)pwh.addEventListener('change',function(){if(pwh.value)p1.focus()});
   if(go)go.onclick=async function(){
-    var pw=p1.value,err=document.getElementById('pwErr');if(!pw){err.textContent='Введите пароль';return}
+    var pw=p1.value,err=document.getElementById('pwErr'),sel=document.getElementById('pwWho');
+    if(sel&&!sel.value){err.textContent='Выберите себя в списке';sel.focus();return}
+    if(!pw){err.textContent='Введите пароль';return}
     go.disabled=true;err.textContent='Проверяю…';
-    try{var K=await deriveKey(pw,remoteFile.salt),r=await unwrapWith(K,remoteFile.u);
+    try{var K=await deriveKey(pw,remoteFile.salt),r;
+      if(sel){var e1=remoteFile.u.filter(function(x){return x&&x.id===sel.value})[0],o1=await openEntry(K,e1);
+        if(o1&&o1.open&&!o1.key){err.textContent='Пароль верный, но новый ключ данных вам не выдан. Попросите разработчика задать вам новый пароль.';go.disabled=false;return}
+        r=o1&&o1.key?{id:e1.id,key:o1.key,legacy:!!o1.legacy}:null;
+        try{localStorage.setItem('zap-who',sel.value)}catch(x){}}
+      else r=await unwrapWith(K,remoteFile.u);
       if(!r){err.textContent='Неверный пароль'+(remoteFile.kid?'. Если ключ данных недавно сменили, попросите разработчика задать вам новый пароль.':'');go.disabled=false;return}
       await storeKey(r.key,remoteFile.salt,r.id,remoteFile.kid);state=emptyState();
       if(!(await absorb(remoteFile)))return;
@@ -1679,7 +1692,7 @@ function renderUsers(){
   document.getElementById('usr').innerHTML=h;uMsg='';pwEye(document.getElementById('usr'));
 }
 function uErr(t,ok){var e=document.getElementById('uErr');if(e){e.style.color=ok?'var(--ok)':'';e.textContent=t}}
-async function setUserPw(id,pw){var w=await userKeys(pw,SALT,KEY);if(await pwTaken(w.K,id))return 'Такой пароль уже есть у другого пользователя — придумайте другой';var u=state.users[id];Object.assign(u,w.f);delete u.iv;delete u.w;u.u=now();return ''}
+async function setUserPw(id,pw){var w=await userKeys(pw,SALT,KEY);var u=state.users[id];Object.assign(u,w.f);delete u.iv;delete u.w;u.u=now();return ''}
 document.getElementById('uToggle').onclick=function(){if(!uOpen&&!(canWrite&&KEY&&can('users')))return;var o=!uOpen;collapseMenuSections();uOpen=o;uDelArm=null;applyUBox()};
 document.getElementById('usr').addEventListener('change',function(e){var t=e.target;if(t.dataset.ur===undefined||!can('users'))return;var u=state.users[t.dataset.ur];if(!u)return;
   if(u.role==='owner'&&t.value!=='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');t.value='owner';return}
