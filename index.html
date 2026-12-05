@@ -67,6 +67,10 @@ iframe.off,.pg.off{visibility:hidden;pointer-events:none;z-index:-1}
 #fbd textarea{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;font:inherit;padding:9px 10px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:var(--tx)}
 #fbd .e{color:var(--danger);font-size:13px;margin-top:8px}#fbd .ok{color:#16a34a;font-size:14px;margin-top:8px}
 #fbd .f{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+#upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:10px 12px 10px 16px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#upd[hidden]{display:none}
+#upd button{font:inherit;border:0;border-radius:9px;padding:7px 14px;background:var(--ac);color:#fff;cursor:pointer;white-space:nowrap}
+#upd button:disabled{opacity:.6;cursor:default}
 </style>
 </head>
 <body>
@@ -230,6 +234,43 @@ window.addEventListener('error',function(e){try{if(!e||!e.message||/ResizeObserv
   go.onclick=function(){var z=Z();if(!z)return;var m=z.add(k,tab,tx.value);if(m){er.textContent=m;er.hidden=false;return}
     er.hidden=true;ok.hidden=false;go.disabled=true;tx.disabled=true;setTimeout(close,1400)};
 })();
+</script>
+<div id="upd" role="status" hidden><span id="updT">Вышла новая версия программы.</span><button type="button" id="updGo">Обновить</button></div>
+<script>
+/* ---------- новая версия сайта ----------
+   Раз в 5 минут сверяем файлы сайта с теми, что были при открытии. Браузер только переспрашивает сервер,
+   и если ничего не менялось, ответ почти ничего не весит. Изменились (и так же через минуту, чтобы не поймать
+   полувыложенный сайт) — показываем полоску «Вышла новая версия» и сами перезагружаем, когда это не помешает:
+   окно свернуто или 3 минуты никто ничего не делал, и ни в одной вкладке нет несохранённых изменений,
+   открытого диалога или набираемого текста. Кнопка «Обновить» — сразу (дождавшись сохранения). */
+var UPD={every:300000,confirm:60000,idle:180000,base:null,seen:null,ready:false,timer:null,want:false};
+function updFiles(){var c='common.js';try{var e=cw('fz').document.querySelector('script[src^="common.js"]');if(e)c=e.getAttribute('src')}catch(x){}
+  return [location.pathname,c,'grafik.html','zapis.html','obr.html','rem.html','cli.html']}
+function updHash(t){var h=2166136261;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'.'+t.length}
+async function updSum(){var f=updFiles(),r=[];for(var i=0;i<f.length;i++){var q=await fetch(f[i],{cache:'no-cache'});if(!q.ok)throw new Error(q.status);r.push(updHash(await q.text()))}return r.join(' ')}
+function updFrames(){return ['fg','fo','fz','fr','fc'].map(cw).filter(Boolean).concat([window])}
+function updBusy(){var b='';updFrames().forEach(function(w){try{var x=w.apexBusy&&w.apexBusy();if(x&&(!b||x==='save'))b=x}catch(e){}});if(!b&&!document.getElementById('fbd').hidden)b='dlg';return b}
+function updIdle(){var m=Infinity;updFrames().forEach(function(w){try{if(w.apexIdle)m=Math.min(m,w.apexIdle())}catch(e){}});return m}
+var updAct=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(function(t){document.addEventListener(t,function(){updAct=Date.now()},true)});
+window.apexIdle=function(){return Date.now()-updAct};
+async function updGo(){
+  /* общий common.js грузится по постоянному адресу — обновляем его в кэше браузера, иначе после перезагрузки он мог бы остаться старым */
+  try{await fetch(updFiles()[1],{cache:'reload'})}catch(e){}
+  location.reload()}
+function updTry(){if(!UPD.ready)return;var b=updBusy();
+  if(UPD.want){if(b==='save'){document.getElementById('updT').textContent='Сохраняю изменения, потом обновлю…';return}updGo();return}
+  if(!b&&(document.hidden||updIdle()>=UPD.idle))updGo()}
+async function updCheck(){clearTimeout(UPD.timer);var next=UPD.every;
+  try{if(!navigator.onLine)throw 0;var s=await updSum();
+    if(UPD.base===null)UPD.base=s;
+    else if(s!==UPD.base){if(s===UPD.seen&&!UPD.ready){UPD.ready=true;document.getElementById('upd').hidden=false}else if(!UPD.ready){UPD.seen=s;next=UPD.confirm}}
+    else UPD.seen=null}catch(e){}
+  UPD.timer=setTimeout(updCheck,UPD.ready?UPD.every:next);updTry()}
+document.getElementById('updGo').onclick=function(){UPD.want=true;this.disabled=true;updTry()};
+setInterval(updTry,15000);
+document.addEventListener('visibilitychange',function(){if(document.hidden)updTry();else if(UPD.base!==null)updCheck()});
+addEventListener('online',function(){if(UPD.base!==null)updCheck()});
+setTimeout(updCheck,4000);
 </script>
 </body>
 </html>

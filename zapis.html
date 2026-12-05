@@ -527,7 +527,7 @@ body:not(.f-card) #fCard{display:none!important}
 <div id="fbBody"></div></div>
 
 
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 var DN=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],DNF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
 var MN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -856,6 +856,7 @@ var canWrite=!!token,remoteSha=null,remoteFile=null,remoteReady=false,dirty=fals
 var conn='connecting',stMsg='';
 var ST={connecting:'Загрузка с GitHub…',ok:'GitHub · синхронизировано',saving:'Сохранение…',ro:'Только просмотр · для записи нужен токен',err:'Ошибка сохранения, повторяю…',slow:'Нет связи с GitHub, показаны сохранённые на устройстве данные',bad:'GitHub отклонил токен · проверьте токен и его права',rate:'GitHub ограничил число запросов · попробуйте позже',need:'Нет токена GitHub · данные не загружены',noacc:'Токен не даёт доступа к данным',locked:''};
 var STC={ok:'g',ro:'n',saving:'w',connecting:'w',err:'r',slow:'w',bad:'r',rate:'w',need:'r',noacc:'r'};
+window.apexDirty=function(){return dirty||syncing||!!syncTimer};
 function setSt(){document.body.classList.toggle('ro',!(canWrite&&KEY&&can('edit')));applyPerm();var t=stMsg||ST[conn]||'',c=stMsg?'r':(STC[conn]||'n'),d=document.getElementById('syncDot'),e=document.getElementById('syncSt');
   d.className='dot '+c;d.title=t;d.setAttribute('aria-label',t);e.textContent=(c==='r'||(c==='w'&&conn!=='saving'&&conn!=='connecting')||!appVisible())?t:''}
 

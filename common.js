@@ -2,6 +2,14 @@
    После правки увеличить номер в common.js?v=… во всех пяти страницах, иначе браузеры до 10 минут могут брать старую копию. */
 /* ---------- ошибки приложения: ловим и складываем в очередь на устройстве (apex-errq).
    «Запись» раз в полминуты отправляет её в «Отзывы и ошибки». Одинаковая ошибка с одного устройства — не чаще раза в час. ---------- */
+/* для автообновления сайта (index.html): когда сотрудник последний раз что-то делал в этой вкладке и не занят ли он —
+   открыт диалог, набирается текст или есть изменения, которые ещё не сохранены (window.apexDirty задаёт сама вкладка) */
+var apexAct=Date.now();['pointerdown','keydown','wheel','touchstart','input'].forEach(function(t){document.addEventListener(t,function(){apexAct=Date.now()},true)});
+window.apexIdle=function(){return Date.now()-apexAct};
+window.apexBusy=function(){try{if(window.apexDirty&&window.apexDirty())return 'save';
+  if(document.querySelector('dialog[open]'))return 'dlg';
+  var m=document.querySelectorAll('.pwm,[role="dialog"]');for(var i=0;i<m.length;i++)if(!m[i].hidden&&m[i].offsetParent!==null&&getComputedStyle(m[i]).display!=='none')return 'dlg';
+  var a=document.activeElement;if(a&&(a.isContentEditable||/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='radio'&&a.value))return 'typing'}catch(e){}return ''};
 var TAB_NAME={grafik:'График смен',zapis:'Запись на сервис',obr:'Обращения',rem:'Напоминания',cli:'Карточка клиента',index:'Общая страница'};
 function apexTab(){var m=/(\w+)\.html/.exec(location.pathname);return TAB_NAME[m?m[1]:'index']||''}
 function apexErrLog(msg,src,line,stack){try{msg=String(msg||'').slice(0,300);if(!msg||/ResizeObserver loop|Script error\.?$/.test(msg))return;
