@@ -1,6 +1,6 @@
 {
- "version": "1.6.0",
- "notes": "Уведомления Windows о новых обращениях и обращениях без ответа 30 минут (включает разработчик).",
+ "version": "1.7.0",
+ "notes": "Обновления программы теперь проверяются подписью разработчика",
  "minElectron": "39.0.0",
  "installer": "",
  "files": [
@@ -11,8 +11,8 @@
   },
   {
    "name": "main.js",
-   "sha256": "1dbf0ebb47dfc2c53190db42c00184ac62219f3e247f848c030b3b21a58476b4",
-   "size": 27620
+   "sha256": "8d88c0159c7d8e907f6520ac75d8c3d1dc96a2c0e2e91a54f087c86a77d235e1",
+   "size": 30713
   },
   {
    "name": "menu-preload.js",
@@ -49,5 +49,6 @@
    "sha256": "45c7a2c33a5d7a6f88b084d2e7a4ec7a1fefa7b13bf9a4f4a7fc8e89437e4e7b",
    "size": 1041
   }
- ]
+ ],
+ "sig": "ek/J6oC5yHMvb4LJvrKAD5n/9VUS2bEn2D9zx2J5Qb6oA0q5XYCP14JF5WRRs9dso1O+74leAxlrz0mKYIXNDw=="
 }
