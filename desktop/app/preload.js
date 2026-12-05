@@ -13,5 +13,11 @@ contextBridge.exposeInMainWorld('apexDesktop', {
   notify: (title, body, id) => ipcRenderer.send('notify', { title: String(title || ''), body: String(body || ''), id: String(id || '') }),
   theme: (t) => ipcRenderer.send('theme', t === 'dark' || t === 'light' ? t : ''),
   user: (u) => ipcRenderer.send('user', { role: String(u && u.role || ''), wa: !!(u && u.wa) }),
+  /* ключ данных — в защищённом хранилище Windows (см. main.js) */
+  keyStore: {
+    get: () => ipcRenderer.invoke('key', 'get'),
+    set: (v) => ipcRenderer.invoke('key', 'set', String(v)),
+    del: () => ipcRenderer.invoke('key', 'del')
+  },
   onWa: (cb) => ipcRenderer.on('wa-msg', (e, m) => { try { cb(m); } catch (x) {} })
 });

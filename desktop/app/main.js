@@ -2,7 +2,7 @@
 /* Программа Apex Auto Service для ПК: окно с сайтом (график смен, обращения, запись на сервис) + вкладка WhatsApp.
    Интерфейс берётся с сайта на GitHub Pages и обновляется сам. Данные и синхронизация — те же, что на сайте.
    Вкладка WhatsApp: сайт сообщает, где на экране область для WhatsApp, программа кладёт туда WhatsApp Web. */
-const { app, BaseWindow, WebContentsView, Menu, shell, dialog, session, ipcMain, net, nativeTheme, Notification } = require('electron');
+const { app, BaseWindow, WebContentsView, Menu, shell, dialog, session, ipcMain, net, nativeTheme, Notification, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -244,6 +244,29 @@ function fixStartShortcut() {
   } catch (e) {}
 }
 ipcMain.on('user', (e, u) => { if (!appView || e.sender !== appView.webContents) return; USER = { role: String(u && u.role || ''), wa: !!(u && u.wa) }; });
+/* ключ данных этого компьютера — в защищённом хранилище Windows (DPAPI): файл key.bin в %APPDATA%\ApexService
+   зашифрован Windows и открывается только под той же учётной записью Windows на этом компьютере.
+   Копия файла или всей папки на другом компьютере (или под другим пользователем) ключ не откроет.
+   Просить ключ может только сайт программы в главном окне. */
+const keyFile = () => path.join(app.getPath('userData'), 'key.bin');
+function keyStoreOk() {
+  try { return safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'); } catch (e) { return false; }
+}
+ipcMain.handle('key', (e, cmd, val) => {
+  if (!appView || e.sender !== appView.webContents || !e.senderFrame || !isOwn(e.senderFrame.url) || !keyStoreOk()) return { ok: false };
+  try {
+    if (cmd === 'get') return { ok: true, v: fs.existsSync(keyFile()) ? safeStorage.decryptString(fs.readFileSync(keyFile())) : '' };
+    if (cmd === 'set') {
+      if (typeof val !== 'string' || !val || val.length > 4096) return { ok: false };
+      const tmp = keyFile() + '.tmp';
+      fs.writeFileSync(tmp, safeStorage.encryptString(val));
+      fs.renameSync(tmp, keyFile());
+      return { ok: true };
+    }
+    if (cmd === 'del') { try { fs.unlinkSync(keyFile()); } catch (x) {} return { ok: true }; }
+  } catch (x) {}
+  return { ok: false };
+});
 ipcMain.on('title', (e, cmd) => {
   if (!titleView || e.sender !== titleView.webContents) return;
   if (cmd === 'menu') { if (menuOpen) closeMenu(); else openMenu(); }

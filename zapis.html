@@ -825,26 +825,37 @@ async function keyFor(f,key){var kid=(f&&f.kid)||'';if(kid===(KID||''))return ke
    Хранится в IndexedDB как неизвлекаемый ключ WebCrypto: страница может им шифровать и расшифровывать,
    но прочитать сами байты ключа нельзя ни скрипту, ни через хранилище браузера (раньше ключ лежал строкой в localStorage).
    Байты ключа (KEYX) есть только в памяти — после ввода пароля в этом сеансе. Нужны, чтобы выдать ключ новому
-   паролю или сменить ключ; если вход сохранён с прошлого раза, для этого один раз спрашиваем свой пароль. */
-var KEYX=null,IDBP=null;
+   паролю или сменить ключ; если вход сохранён с прошлого раза, для этого один раз спрашиваем свой пароль.
+   В программе для ПК (новые версии) ключ вместо этого лежит в защищённом хранилище Windows: его файл не открыть
+   на другом компьютере или под другим пользователем Windows. KSTORE — где ключ сейчас: 'win', 'idb' или ''. */
+var KEYX=null,IDBP=null,KSTORE='';
+function DKS(){try{var d=parent.apexDesktop||window.apexDesktop;return d&&d.keyStore||null}catch(e){return null}}
+async function dkGet(){var d=DKS();if(!d)return null;try{var r=await d.get();return r&&r.ok?r.v:null}catch(e){return null}}
+async function dkSet(v){var d=DKS();if(!d)return false;try{var r=await d.set(v);return !!(r&&r.ok)}catch(e){return false}}
+/* сохранить ключ на устройстве (нужны байты KEYX): в Windows, если программа умеет, иначе в IndexedDB */
+async function keepKey(){
+  if(await dkSet(JSON.stringify({k:b64(KEYX),salt:SALT,uid:UID,kid:KID}))){KSTORE='win';try{await idbDo('readwrite',function(st){return st.delete('zap')})}catch(e){}return}
+  try{await idbDo('readwrite',function(st){return st.put({k:KEY,salt:SALT,uid:UID,kid:KID},'zap')});KSTORE='idb'}catch(e){KSTORE=''}}
 function idb(){return IDBP||(IDBP=new Promise(function(res,rej){var q=indexedDB.open('apex-keys',1);q.onupgradeneeded=function(){q.result.createObjectStore('k')};q.onsuccess=function(){res(q.result)};q.onerror=function(){IDBP=null;rej(q.error)}}))}
 function idbDo(mode,fn){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('k',mode),r=fn(t.objectStore('k'));t.oncomplete=function(){res(r&&r.result)};t.onerror=t.onabort=function(){rej(t.error)}})})}
 function lockedKey(raw){return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt'])}
 async function dkRaw(dk){if(dk===KEY){if(!KEYX)throw new Error('нужен ваш пароль');return KEYX}return new Uint8Array(await crypto.subtle.exportKey('raw',dk))}
-async function loadKey(){KEY=null;SALT=null;UID=null;KID='';KEYX=null;
-  try{var o=await idbDo('readonly',function(st){return st.get('zap')});if(o&&o.k&&o.salt&&o.uid){KEY=o.k;SALT=o.salt;UID=o.uid;KID=o.kid||''}}catch(e){}
+async function loadKey(){KEY=null;SALT=null;UID=null;KID='';KEYX=null;KSTORE='';
+  try{var w=await dkGet();if(w){var d=JSON.parse(w);if(d&&d.k&&d.salt&&d.uid){KEY=await lockedKey(unb64(d.k));SALT=d.salt;UID=d.uid;KID=d.kid||'';KSTORE='win'}}}catch(e){KEY=null}
+  if(!KEY)try{var o=await idbDo('readonly',function(st){return st.get('zap')});if(o&&o.k&&o.salt&&o.uid){KEY=o.k;SALT=o.salt;UID=o.uid;KID=o.kid||'';KSTORE='idb'}}catch(e){}
   /* переезд со старого хранения: строка в localStorage → неизвлекаемый ключ в IndexedDB, строку удаляем */
   try{var l=JSON.parse(localStorage.getItem('zap-key')||'null');
-    if(l&&!KEY&&l.k&&l.salt&&l.uid){var raw=unb64(l.k),k=await lockedKey(raw);KEY=k;SALT=l.salt;UID=l.uid;KID=l.kid||'';KEYX=raw;
-      await idbDo('readwrite',function(st){return st.put({k:k,salt:SALT,uid:UID,kid:KID},'zap')})}
+    if(l&&!KEY&&l.k&&l.salt&&l.uid){var raw=unb64(l.k);KEY=await lockedKey(raw);SALT=l.salt;UID=l.uid;KID=l.kid||'';KEYX=raw;await keepKey()}
     if(l)localStorage.removeItem('zap-key')}catch(e){}}
 async function storeKey(k,salt,id,kid){lockMsg='';RING={};KEYX=new Uint8Array(await crypto.subtle.exportKey('raw',k));KEY=await lockedKey(KEYX);SALT=salt;UID=id;KID=kid||'';
   try{localStorage.removeItem('zap-key')}catch(e){}
-  try{await idbDo('readwrite',function(st){return st.put({k:KEY,salt:SALT,uid:UID,kid:KID},'zap')})}catch(e){}}
+  await keepKey()}
 /* свой пароль подошёл — в памяти появляются байты ключа (для выдачи доступа и смены ключа) */
-async function unlockRaw(pw){var r=await openEntry(await deriveKey(pw,SALT),entryOf(UID,me()));if(!r||!r.open)return false;if(r.key&&!KEYX&&KEY){var t=await aesEnc(KEY,new Uint8Array([1]));try{await aesDec(r.key,t.iv,t.ct);KEYX=new Uint8Array(await crypto.subtle.exportKey('raw',r.key))}catch(x){}}return true}
+async function unlockRaw(pw){var r=await openEntry(await deriveKey(pw,SALT),entryOf(UID,me()));if(!r||!r.open)return false;if(r.key&&!KEYX&&KEY){var t=await aesEnc(KEY,new Uint8Array([1]));try{await aesDec(r.key,t.iv,t.ct);KEYX=new Uint8Array(await crypto.subtle.exportKey('raw',r.key))}catch(x){}}
+  /* программа для ПК умеет хранилище Windows, а ключ пока в IndexedDB — переносим, раз байты ключа теперь есть */
+  if(KEYX&&KSTORE==='idb'&&DKS())await keepKey();return true}
 async function needRaw(){if(KEYX)return true;return (await pwDialog('Подтвердите свой пароль — без него на этом устройстве нельзя выдать доступ',{ph:'Ваш пароль',check:async function(v){return await unlockRaw(v)?'':'Пароль неверный'}}))!==null}
-function dropKey(){KEY=null;SALT=null;UID=null;KID='';KEYX=null;RING={};try{localStorage.removeItem('zap-key');localStorage.removeItem('zap-cache')}catch(e){}idbDo('readwrite',function(st){return st.delete('zap')}).catch(function(){})}
+function dropKey(){KEY=null;SALT=null;UID=null;KID='';KEYX=null;KSTORE='';RING={};try{var d=DKS();if(d)d.del()}catch(e){}try{localStorage.removeItem('zap-key');localStorage.removeItem('zap-cache')}catch(e){}idbDo('readwrite',function(st){return st.delete('zap')}).catch(function(){})}
 async function cacheLocal(){if(!KEY)return;try{localStorage.setItem('zap-cache',JSON.stringify(await encryptObj(state,KEY,SALT)))}catch(e){}}
 async function loadCache(){if(!KEY)return false;try{var f=JSON.parse(localStorage.getItem('zap-cache')||'null');if(f&&!f.plain&&f.v===2&&f.salt===SALT&&(f.kid||'')===KID&&UID){var s=await decryptObj(f,KEY);if(s&&s.b){s.cfg=normCfg(s.cfg);s.users=s.users||{};if(!s.users[UID]||s.users[UID].del)return false;state=s;arcDrop(state,arcKnown());REV++;return true}}}catch(e){}return false}
 
@@ -1793,6 +1804,11 @@ var upAsked=false;
 setInterval(async function(){var u=me();if(upAsked||!u||u.pk||!KEY||!canWrite||tokBad||!remoteReady||!appVisible()||!document.getElementById('pwM').hidden)return;upAsked=true;
   var p=await pwDialog('Подтвердите свой пароль — это нужно один раз для новой защиты данных',{ph:'Ваш пароль',check:async function(v){if(!(await unlockRaw(v)))return 'Пароль неверный';return await setUserPw(UID,v)}});
   if(p!==null)commit()},5000);
+
+/* программа для ПК с хранилищем Windows, а ключ ещё в IndexedDB (вход был до обновления программы) — один раз за сеанс просим пароль, чтобы перенести */
+var winAsked=false;
+setInterval(async function(){var u=me();if(winAsked||!u||!u.pk||!KEY||KSTORE!=='idb'||!DKS()||!appVisible()||!document.getElementById('pwM').hidden)return;winAsked=true;
+  await pwDialog('Подтвердите свой пароль — ключ данных на этом компьютере будет защищён Windows. Это нужно один раз.',{ph:'Ваш пароль',check:async function(v){return await unlockRaw(v)?'':'Пароль неверный'}})},7000);
 
 /* ---------- доступ к функциям (только разработчик) ---------- */
 var usrOpen=false,accOpen=false,ACC_R=['adm','sc','war','mc','head','dir','ozch','spk','atz','mech'];
