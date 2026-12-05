@@ -249,7 +249,7 @@ th.flash{animation:blinkbg 1.4s ease-in-out 1}
 <div class="wrap"><table id="tbl"></table></div>
 </main>
 <div id="zM" class="pwm" hidden><div class="pwb zmb" role="dialog" aria-modal="true" aria-labelledby="zMt"><div id="zMt" style="font-weight:600">Есть записи клиентов</div><div id="zMx"></div><div class="bt"><button id="zMno">Отмена</button><button id="zMok" class="go">Всё равно поставить</button></div></div></div>
-<script src="common.js?v=2"></script>
+<script src="common.js?v=3"></script>
 <script>
 /* внутри общей страницы права берутся у пользователя, вошедшего во вкладке «Запись на сервис» */
 var EMB=false;try{EMB=window.parent!==window&&!!parent.showTab}catch(e){}
@@ -728,13 +728,13 @@ document.getElementById('set').addEventListener('click',function(ev){
 });
 applyUI();applySet();renderSet();render();
 /* ---------- синхронизация через GitHub ---------- */
-var GH={owner:'ApexAutoServiceCentr',repo:'Grafic-and-Zapis',path:'data.json'};
-try{var _gr=JSON.parse(localStorage.getItem('shift-gh-repo')||'null');if(_gr&&_gr.owner&&_gr.repo){GH.owner=_gr.owner;GH.repo=_gr.repo}}catch(e){}
+/* данные — в приватном репозитории DATA_REPO (common.js); адрес не меняется с устройства */
+var GH={owner:DATA_REPO.owner,repo:DATA_REPO.repo,path:'data.json'};
 var token='';try{token=localStorage.getItem('shift-gh-token')||''}catch(e){}
 var canWrite=!!token,conn='connecting',stMsg='',remoteSha=null,remoteReady=false,syncTimer=null,syncing=false,syncAgain=false,retryTimer=null;
 var synced={cfg:'',ov:{}};
-var ST={connecting:'Загрузка с GitHub…',ok:'GitHub · синхронизировано',ro:'Только просмотр',empty:'В репозитории ещё нет данных · введите токен, чтобы создать их',err:'Ошибка сохранения, повторяю…',slow:'Нет связи с GitHub, показаны сохранённые данные',bad:'GitHub отклонил токен · проверьте токен и его права',rate:'GitHub ограничил число запросов · попробуйте позже'};
-var STC={connecting:'w',ok:'g',ro:'n',empty:'w',err:'r',slow:'w',bad:'r',rate:'r'};
+var ST={connecting:'Загрузка с GitHub…',ok:'GitHub · синхронизировано',ro:'Только просмотр',empty:'В репозитории ещё нет данных · введите токен, чтобы создать их',err:'Ошибка сохранения, повторяю…',slow:'Нет связи с GitHub, показаны сохранённые данные',bad:'GitHub отклонил токен · проверьте токен и его права',rate:'GitHub ограничил число запросов · попробуйте позже',need:'Нет токена GitHub · данные не загружены (токен вводится во вкладке «Запись»)',noacc:'Токен не даёт доступа к данным · нужен новый токен (вкладка «Запись»)'};
+var STC={connecting:'w',ok:'g',ro:'n',empty:'w',err:'r',slow:'w',bad:'r',rate:'r',need:'r',noacc:'r'};
 function setSt(){document.body.classList.toggle('ro',!canWrite);var m=stMsg||ST[conn]||'',c=stMsg?'r':(STC[conn]||'n'),d=document.getElementById('syncDot'),t=document.getElementById('syncTx');if(d){d.className='dot '+c;d.title=m;d.setAttribute('aria-label',m)}if(t)t.textContent=(c==='r'||c==='w')?m:''}
 function lockSet(){if(canWrite)return;[].forEach.call(document.querySelectorAll('#set input,#set select,#set button'),function(x){x.disabled=true})}
 function busy(){return syncTimer!==null||syncing}
@@ -743,11 +743,7 @@ function busy(){return syncTimer!==null||syncing}
 var tokBad=false;
 
 function ghHead(extra){var h={Accept:'application/vnd.github+json'},k;if(token)h.Authorization='Bearer '+token;if(extra)for(k in extra)h[k]=extra[k];return h}
-/* Адрес репозитория по умолчанию берём из адреса страницы (разработчик.github.io/репозиторий).
-   Без токена файлы читаем прямо с сайта GitHub Pages — у API без токена лимит 60 запросов в час на весь офис. */
-(function(){var h=location.hostname.toLowerCase();if(!/\.github\.io$/.test(h))return;var seg=location.pathname.split('/')[1]||'';
-  GH.owner=h.replace(/\.github\.io$/,'');GH.repo=(seg&&!/\.html?$/i.test(seg))?seg:h;
-  try{var _g=JSON.parse(localStorage.getItem('shift-gh-repo')||'null');if(_g&&_g.owner&&_g.repo&&!(_g.owner.toLowerCase()==='avomik'&&_g.repo==='Grafic-smen')){GH.owner=_g.owner;GH.repo=_g.repo}}catch(e){}})();
+
 
 
 
@@ -772,9 +768,7 @@ async function ghPut(data,sha){
   var body={message:'Обновление графика смен',content:b64e(JSON.stringify(data))};
   if(sha)body.sha=sha;
   var r=await fetch(ghUrl('/contents/'+GH.path),{method:'PUT',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify(body)});
-  if(r.status===409||r.status===422)throw{code:'conflict'};
-  if(r.status===401||r.status===403||r.status===404)throw{code:'auth'};
-  if(!r.ok)throw{code:'http',status:r.status};
+  if(!r.ok)throw await ghWriteErr(r);
   var j=await r.json();
   return j.content.sha;
 }
@@ -790,6 +784,7 @@ function handleErr(e){
   var c=e&&e.code;
   stMsg='';
   if(c==='auth'){conn='bad';canWrite=false;renderSet()}
+  else if(c==='notoken'||c==='noaccess'||c==='ro'){conn=c==='notoken'?'need':c==='noaccess'?'noacc':'ro';canWrite=false;renderSet()}
   else if(c==='rate')conn='rate';
   else conn=remoteReady?'err':'slow';
 }
@@ -1010,7 +1005,7 @@ document.addEventListener('pointerdown',function(e){if(!e.target.closest('.uchip
 
 window.tabShown=function(){reToken();rpS=JSON.stringify(RP());applyRole();applyUI();render();pull()};
 /* токен и репозиторий вводятся во вкладке записи — подхватываем их без перезагрузки */
-function reToken(){var t='';try{t=localStorage.getItem('shift-gh-token')||''}catch(e){}if(t===token)return;token=t;canWrite=!!token;remoteReady=false;remoteSha=null;conn='connecting';stMsg='';setSt();renderSet();applyUI();render();pull()}
+function reToken(){var t='';try{t=localStorage.getItem('shift-gh-token')||''}catch(e){}if(t===token)return;token=t;tokBad=false;repoOk=false;canWrite=!!token;remoteReady=false;remoteSha=null;conn='connecting';stMsg='';setSt();renderSet();applyUI();render();pull()}
 addEventListener('storage',function(e){if(e.key==='shift-gh-token'||e.key===null)reToken()});
 function roNote(){var r=RP(),n=document.getElementById('roNote');if(n)n.style.display=EMB&&(r.graf||r.set)&&!canWrite?'':'none'}
 var rpS='';setInterval(function(){if(!EMB)return;roNote();var x=JSON.stringify(RP());if(x!==rpS){rpS=x;applyRole();applyUI();render()}},1500);

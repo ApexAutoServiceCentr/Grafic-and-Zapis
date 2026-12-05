@@ -103,25 +103,29 @@ function combo(id,opts,onPick){
   });
   return{close:close};
 }
-/* GitHub: чтение файлов (график и запись пользуются одними и теми же функциями; GH, token, sha-переменные — свои у каждой страницы) */
+/* GitHub: чтение файлов (график и запись пользуются одними и теми же функциями; GH, token, sha-переменные — свои у каждой страницы).
+   Данные лежат в приватном репозитории, а не на сайте: без токена с доступом к нему ничего не читается и не пишется.
+   Нет файла — это «нет файла», только если сам репозиторий токену виден; иначе — «нет доступа»: тогда приложение
+   не должно предлагать создать данные заново. */
+var DATA_REPO={owner:'ApexAutoServiceCentr',repo:'Grafic-and-Zapis-data'};
+try{localStorage.removeItem('shift-gh-repo')}catch(e){}
+var repoOk=false;
 function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
 function b64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))))}
 function ghUrl(p){return 'https://api.github.com/repos/'+encodeURIComponent(GH.owner)+'/'+encodeURIComponent(GH.repo)+p}
-function strSha(t){var x=2166136261,i;for(i=0;i<t.length;i++){x^=t.charCodeAt(i);x=Math.imul(x,16777619)}return 'p'+(x>>>0).toString(16)+t.length}
-function pagesSame(){var h=location.hostname.toLowerCase();if(!/\.github\.io$/.test(h))return false;var seg=location.pathname.split('/')[1]||'',rp=(seg&&!/\.html?$/i.test(seg))?seg:h;
-  return GH.owner.toLowerCase()===h.replace(/\.github\.io$/,'')&&GH.repo.toLowerCase()===rp.toLowerCase()}
+/* ответ GitHub на запись: 403 — это или лимит запросов, или токен только для чтения */
+async function ghWriteErr(r){if(r.status===409||r.status===422)return{code:'conflict'};if(r.status===401)return{code:'auth'};if(r.status===404)return{code:'noaccess'};
+  if(r.status===429)return{code:'rate'};if(r.status===403){var t='';try{t=await r.text()}catch(e){}return /rate limit/i.test(t)?{code:'rate'}:{code:'ro'}}return{code:'http',status:r.status}}
 async function ghFile(name){
-  if(!token&&pagesSame()){var q=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q.status===404)return{exists:false};if(!q.ok)throw{code:'http',status:q.status};var tx=await q.text();return{exists:true,sha:strSha(tx),data:JSON.parse(tx)}}
+  if(!token)throw{code:'notoken'};
   var r=await fetch(ghUrl('/contents/'+name),{headers:ghHead(),cache:'no-cache'});
-  if(r.status===404)return{exists:false};
-  /* GitHub не принял токен (опечатка, лишний символ, истёк) — данные всё равно читаем без токена, только смотреть;
-     раньше приложение в этом случае зависало на «Загрузка…» и не давало войти */
-  if(r.status===401&&token){tokBad=true;
-    if(pagesSame()){var q2=await fetch(name+'?t='+Date.now(),{cache:'no-store'});if(q2.status===404)return{exists:false};if(!q2.ok)throw{code:'http',status:q2.status};var tx2=await q2.text();return{exists:true,sha:strSha(tx2),data:JSON.parse(tx2)}}
-    r=await fetch(ghUrl('/contents/'+name),{headers:{Accept:'application/vnd.github+json'},cache:'no-cache'});if(r.status===404)return{exists:false}}
-  if(r.status===401)throw{code:'auth'};
+  if(r.status===401){tokBad=true;throw{code:'auth'}}
+  if(r.status===404){
+    if(!repoOk){var a=await fetch(ghUrl(''),{headers:ghHead(),cache:'no-cache'});if(a.status===401){tokBad=true;throw{code:'auth'}}if(a.status===403||a.status===429)throw{code:'rate'};if(!a.ok)throw{code:'noaccess'};repoOk=true}
+    return{exists:false}}
   if(r.status===403||r.status===429)throw{code:'rate'};
   if(!r.ok)throw{code:'http',status:r.status};
+  repoOk=true;
   var j=await r.json(),content=j.content;
   if(!content||j.encoding==='none'){var r2=await fetch(ghUrl('/git/blobs/'+j.sha),{headers:ghHead(),cache:'no-cache'});if(!r2.ok)throw{code:'http'};content=(await r2.json()).content}
   return{exists:true,sha:j.sha,data:JSON.parse(b64d(content))}}

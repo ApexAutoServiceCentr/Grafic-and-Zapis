@@ -527,7 +527,7 @@ body:not(.f-card) #fCard{display:none!important}
 <div id="fbBody"></div></div>
 
 
-<script src="common.js?v=2"></script>
+<script src="common.js?v=3"></script>
 <script>
 var DN=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],DNF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
 var MN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -800,13 +800,13 @@ async function cacheLocal(){if(!KEY)return;try{localStorage.setItem('zap-cache',
 async function loadCache(){if(!KEY)return false;try{var f=JSON.parse(localStorage.getItem('zap-cache')||'null');if(f&&!f.plain&&f.v===2&&f.salt===SALT&&UID){var s=await decryptObj(f,KEY);if(s&&s.b){s.cfg=normCfg(s.cfg);s.users=s.users||{};if(!s.users[UID]||s.users[UID].del)return false;state=s;arcDrop(state,arcKnown());REV++;return true}}}catch(e){}return false}
 
 /* ---------- GitHub ---------- */
-var GH={owner:'ApexAutoServiceCentr',repo:'Grafic-and-Zapis',path:'zapis.json'};
-try{var _gr=JSON.parse(localStorage.getItem('shift-gh-repo')||'null');if(_gr&&_gr.owner&&_gr.repo){GH.owner=_gr.owner;GH.repo=_gr.repo}}catch(e){}
+/* данные — в приватном репозитории DATA_REPO (common.js); адрес не меняется с устройства */
+var GH={owner:DATA_REPO.owner,repo:DATA_REPO.repo,path:'zapis.json'};
 var token='';try{token=localStorage.getItem('shift-gh-token')||''}catch(e){}
 var canWrite=!!token,remoteSha=null,remoteFile=null,remoteReady=false,dirty=false,syncing=false,syncAgain=false,syncTimer=null,retryTimer=null;
 var conn='connecting',stMsg='';
-var ST={connecting:'Загрузка с GitHub…',ok:'GitHub · синхронизировано',saving:'Сохранение…',ro:'Только просмотр · для записи нужен токен',err:'Ошибка сохранения, повторяю…',slow:'Нет связи с GitHub, показаны сохранённые на устройстве данные',bad:'GitHub отклонил токен · проверьте токен и его права',rate:'GitHub ограничил число запросов · попробуйте позже',locked:''};
-var STC={ok:'g',ro:'n',saving:'w',connecting:'w',err:'r',slow:'w',bad:'r',rate:'w'};
+var ST={connecting:'Загрузка с GitHub…',ok:'GitHub · синхронизировано',saving:'Сохранение…',ro:'Только просмотр · для записи нужен токен',err:'Ошибка сохранения, повторяю…',slow:'Нет связи с GitHub, показаны сохранённые на устройстве данные',bad:'GitHub отклонил токен · проверьте токен и его права',rate:'GitHub ограничил число запросов · попробуйте позже',need:'Нет токена GitHub · данные не загружены',noacc:'Токен не даёт доступа к данным',locked:''};
+var STC={ok:'g',ro:'n',saving:'w',connecting:'w',err:'r',slow:'w',bad:'r',rate:'w',need:'r',noacc:'r'};
 function setSt(){document.body.classList.toggle('ro',!(canWrite&&KEY&&can('edit')));applyPerm();var t=stMsg||ST[conn]||'',c=stMsg?'r':(STC[conn]||'n'),d=document.getElementById('syncDot'),e=document.getElementById('syncSt');
   d.className='dot '+c;d.title=t;d.setAttribute('aria-label',t);e.textContent=(c==='r'||(c==='w'&&conn!=='saving'&&conn!=='connecting')||!appVisible())?t:''}
 
@@ -814,11 +814,7 @@ function setSt(){document.body.classList.toggle('ro',!(canWrite&&KEY&&can('edit'
 var tokBad=false;
 
 function ghHead(x){var h={Accept:'application/vnd.github+json'},k;if(token)h.Authorization='Bearer '+token;if(x)for(k in x)h[k]=x[k];return h}
-/* Адрес репозитория по умолчанию берём из адреса страницы (разработчик.github.io/репозиторий).
-   Без токена файлы читаем прямо с сайта GitHub Pages — у API без токена лимит 60 запросов в час на весь офис. */
-(function(){var h=location.hostname.toLowerCase();if(!/\.github\.io$/.test(h))return;var seg=location.pathname.split('/')[1]||'';
-  GH.owner=h.replace(/\.github\.io$/,'');GH.repo=(seg&&!/\.html?$/i.test(seg))?seg:h;
-  try{var _g=JSON.parse(localStorage.getItem('shift-gh-repo')||'null');if(_g&&_g.owner&&_g.repo&&!(_g.owner.toLowerCase()==='avomik'&&_g.repo==='Grafic-smen')){GH.owner=_g.owner;GH.repo=_g.repo}}catch(e){}})();
+
 
 
 
@@ -828,9 +824,7 @@ async function ghPut(data,sha){
   var body={message:'Обновление записи на сервис',content:b64e(JSON.stringify(data))};
   if(sha)body.sha=sha;
   var r=await fetch(ghUrl('/contents/'+GH.path),{method:'PUT',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify(body)});
-  if(r.status===409||r.status===422)throw{code:'conflict'};
-  if(r.status===401||r.status===403||r.status===404)throw{code:'auth'};
-  if(!r.ok)throw{code:'http'};
+  if(!r.ok)throw await ghWriteErr(r);
   return (await r.json()).content.sha;
 }
 /* ---------- график смен (data.json в том же репозитории) ---------- */
@@ -892,7 +886,7 @@ async function loadGraph(){
   }catch(e){}
   gLoading=false;
 }
-function handleErr(e){var c=e&&e.code;stMsg='';if(c==='auth'){conn='bad';canWrite=false}else if(c==='rate')conn='rate';else conn=remoteReady?'err':'slow'}
+function handleErr(e){var c=e&&e.code;stMsg='';if(c==='auth'){conn='bad';canWrite=false}else if(c==='notoken'){conn='need';canWrite=false}else if(c==='noaccess'){conn='noacc';canWrite=false}else if(c==='ro'){conn='ro';canWrite=false}else if(c==='rate')conn='rate';else conn=remoteReady?'err':'slow'}
 async function absorb(f){
   if(f.plain||!f.u){
     /* в репозитории ещё открытый файл: пока защита не включена — экран включения, иначе вливаем его записи в зашифрованные */
@@ -927,7 +921,7 @@ async function pull(){
       if(dirty)schedSync();
     }
     if(tokBad){canWrite=false;conn='bad'}else conn=canWrite?'ok':'ro';stMsg='';
-  }catch(e){handleErr(e);if(!KEY&&!remoteFile){showLock();if(conn!=='bad'){clearTimeout(retryTimer);retryTimer=setTimeout(function(){pull().then(function(){if(!KEY)showLock()})},8000)}}}
+  }catch(e){handleErr(e);if(!KEY&&!remoteFile){showLock();if(conn!=='bad'&&conn!=='need'&&conn!=='noacc'){clearTimeout(retryTimer);retryTimer=setTimeout(function(){pull().then(function(){if(!KEY)showLock()})},8000)}}}
   setSt();
 }
 function schedSync(){if(!canWrite||!KEY)return;clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncTimer=null;syncNow()},800)}
@@ -952,7 +946,7 @@ async function syncNow(){
     conn='ok';stMsg='';
   }catch(e){failed=true;if(e&&e.code!=='locked')handleErr(e)}
   syncing=false;setSt();
-  if(failed){if(conn!=='bad'&&KEY){clearTimeout(retryTimer);retryTimer=setTimeout(syncNow,6000)}}
+  if(failed){if(conn!=='bad'&&conn!=='need'&&conn!=='noacc'&&conn!=='ro'&&KEY){clearTimeout(retryTimer);retryTimer=setTimeout(syncNow,6000)}}
   else if(syncAgain||dirty){syncAgain=false;schedSync()}
 }
 /* REV растёт при каждом изменении данных — по нему карточка клиента понимает, что пора пересобрать список клиентов */
@@ -977,7 +971,7 @@ function showLock(msg){
   if(remoteFile&&remoteFile.u&&!remoteFile.plain){
     h='<h2 style="margin-top:0">Вход</h2>'+note+'<div class="sub">Введите ваш личный пароль. Его выдаёт тот, кто управляет пользователями. На этом устройстве пароль нужно ввести один раз, до выхода.</div><input type="password" id="pw1" placeholder="Личный пароль" autocomplete="current-password"><div class="err" id="pwErr"></div><button class="pri" id="pwGo">Войти</button>';
   }else if(!remoteReady){
-    var why=conn==='bad'?'GitHub не принял токен на этом устройстве.':conn==='rate'?'GitHub временно ограничил запросы.':(conn==='slow'||conn==='err')?'Нет связи с GitHub.':'';
+    var why=conn==='need'?'На этом устройстве не введён токен GitHub. Без него данные не открываются: они хранятся в закрытом хранилище.':conn==='noacc'?'Токен на этом устройстве не даёт доступа к хранилищу данных '+DATA_REPO.owner+'/'+DATA_REPO.repo+'. Нужен новый токен с доступом к нему.':conn==='bad'?'GitHub не принял токен на этом устройстве.':conn==='rate'?'GitHub временно ограничил запросы.':(conn==='slow'||conn==='err')?'Нет связи с GitHub.':'';
     h=why?'<h2 style="margin-top:0">Не удалось загрузить данные</h2><div class="err" style="margin:0 0 8px">'+why+'</div><div class="sub">Проверьте интернет и нажмите «Повторить». Если токен вводили на этом устройстве, его можно ввести заново или удалить ниже.</div><button class="pri" id="lkRetry">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':'<div class="sub" style="margin:0">Загрузка…</div>';
   }else if(canWrite){
     h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете разработчиком — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль разработчика потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль разработчика, не короче 8 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
@@ -1731,22 +1725,20 @@ function alertMsg(t){pwDialog(t,{info:true})}
 
 /* ---------- блок синхронизации ---------- */
 function renderGh(box){
-  box.innerHTML='<div class="set"><div class="row"><label style="min-width:90px">Репозиторий</label><input type="text" id="ghOwner" style="max-width:160px" placeholder="владелец" autocomplete="off"><span>/</span><input type="text" id="ghRepo" style="max-width:190px" placeholder="репозиторий" autocomplete="off"></div><div class="row"><label style="min-width:90px">Токен</label><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="ghTok" placeholder="'+(token?'токен сохранён на этом устройстве':'github_pat_…')+'" autocomplete="off"><button id="ghSave" class="pri">Сохранить</button><button id="ghDel">Удалить токен</button></div></div><div class="sub" style="margin-top:8px">'+(PLAIN?'Просмотр записей работает без токена.':'Просмотр записей работает без токена, нужен только пароль.')+' Чтобы записывать клиентов, нужен токен GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens, доступ только к этому репозиторию, право Contents: Read and write. Токен общий с графиком смен: если он уже введён там на этом устройстве, здесь вводить не нужно. Токен хранится только в этом браузере.</div>';
+  box.innerHTML='<div class="set"><div class="row"><label style="min-width:90px">Хранилище</label><span>'+esc(GH.owner+'/'+GH.repo)+'</span></div><div class="row"><label style="min-width:90px">Токен</label><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="ghTok" placeholder="'+(token?'токен сохранён на этом устройстве':'github_pat_…')+'" autocomplete="off"><button id="ghSave" class="pri">Сохранить</button><button id="ghDel">Удалить токен</button></div></div><div class="sub" style="margin-top:8px">Данные хранятся в закрытом хранилище, поэтому токен GitHub нужен на каждом устройстве, даже чтобы смотреть. Токен: Settings → Developer settings → Personal access tokens → Fine-grained tokens, владелец '+esc(GH.owner)+', доступ только к репозиторию '+esc(GH.repo)+', право Contents: Read-only — только смотреть, Read and write — смотреть и записывать. Токен общий с графиком смен и хранится только в этом браузере.</div>';
   var gw=null;try{gw=parent.document.getElementById('fg').contentWindow}catch(e){}
   if(me()&&me().role==='owner'&&gw&&gw.gBackup){box.insertAdjacentHTML('beforeend','<div class="set" style="margin-top:8px"><div class="row"><b>Копия графика смен</b></div><div class="row"><button id="gbExp">Скачать копию графика</button><button id="gbImp">Загрузить копию графика…</button><input type="file" id="gbFile" accept="application/json,.json" style="display:none"></div><div class="err" id="gbErr"></div></div>');
     document.getElementById('gbExp').onclick=function(){gw.gBackup.exp()};
     document.getElementById('gbImp').onclick=function(){document.getElementById('gbFile').click()};
     document.getElementById('gbFile').onchange=function(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;gw.gBackup.imp(f,function(e){var er=document.getElementById('gbErr');if(er){er.style.color=e?'':'var(--ok)';er.textContent=e||'Копия графика загружена'}});ev.target.value=''}}
   if(me()&&me().role==='owner'&&token){box.insertAdjacentHTML('beforeend','<div class="set" style="margin-top:8px" id="bkBox"></div>');var bb=document.getElementById('bkBox');bkRender(bb);bb.addEventListener('click',function(e){bkClick(e,bb)})}
-  sv('ghOwner',GH.owner);sv('ghRepo',GH.repo);
   document.getElementById('ghSave').onclick=function(){
-    var o=fv('ghOwner').trim(),r=fv('ghRepo').trim(),t=fv('ghTok').replace(/[\s\u200B-\u200D\u2060\uFEFF"'«»`]/g,'');
-    if(o&&r){GH.owner=o;GH.repo=r;try{localStorage.setItem('shift-gh-repo',JSON.stringify({owner:o,repo:r}))}catch(e){}}
+    var t=fv('ghTok').replace(/[\s\u200B-\u200D\u2060\uFEFF"'«»`]/g,'');
     if(t){token=t;try{localStorage.setItem('shift-gh-token',t)}catch(e){}}
-    tokBad=false;canWrite=!!token;remoteSha=null;remoteReady=false;conn='connecting';stMsg='';setSt();renderGh(box);
+    tokBad=false;repoOk=false;canWrite=!!token;remoteSha=null;remoteReady=false;conn='connecting';stMsg='';setSt();renderGh(box);
     pull().then(function(){if(!KEY)showLock();if(tokBad&&box.isConnected)box.insertAdjacentHTML('afterbegin','<div class="err" style="margin:0 0 8px">GitHub не принял этот токен. Скопируйте его ещё раз целиком (начинается с github_pat_ или ghp_) — возможно, он истёк. Пока можно только смотреть.</div>')});
   };
-  document.getElementById('ghDel').onclick=function(){token='';tokBad=false;canWrite=false;try{localStorage.removeItem('shift-gh-token')}catch(e){}conn='ro';setSt();renderGh(box)};
+  document.getElementById('ghDel').onclick=function(){token='';tokBad=false;repoOk=false;canWrite=false;try{localStorage.removeItem('shift-gh-token')}catch(e){}conn='need';setSt();renderGh(box)};
 }
 var ghOpen=false;
 document.getElementById('gToggle').onclick=function(){ghOpen=!ghOpen;var b=document.getElementById('ghBox');b.style.display=ghOpen?'':'none';this.textContent='Синхронизация GitHub '+(ghOpen?'▾':'▸');this.setAttribute('aria-expanded',ghOpen);if(ghOpen)renderGh(b)};
