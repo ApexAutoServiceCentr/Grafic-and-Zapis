@@ -12,7 +12,7 @@
 - `common.js` — общий код вкладок: тема, меню пользователя, выпадающие списки, чтение файлов с GitHub.
 - `manifest.webmanifest`, `sw.js`, `icons/` — установка на телефон как приложение.
 - `desktop/` — программа для Windows: файлы в `app/` и `version.json` (обновления), `installer/loader.js` (загрузчик из установщика).
-  Обновление ставится, только если `version.json` подписан ключом разработчика: подпись — страницей `desktop/sign-update.html` (открывать с компьютера, не с сайта) или `node desktop/sign-update.js`.
+  Обновление ставится, только если `version.json` подписан ключом разработчика: подпись — страницей `desktop/sign-update.html` (открывать с компьютера, не с сайта) или `node desktop/sign-update.js`. Номер и описание следующей версии страница подставляет сама из `desktop/next.json` (его готовит разработчик кода); перед подписью их можно исправить.
   Установщик собирается сам (`.github/workflows/desktop-installer.yml`) после новой подписанной версии; последний — https://github.com/ApexAutoServiceCentr/Grafic-and-Zapis/releases/latest/download/ApexService-Setup.exe
 
 ## Данные

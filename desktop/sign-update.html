@@ -40,7 +40,7 @@
   <div class="sub">Сначала новые файлы программы должны уже лежать на сайте (их выкладывает разработчик кода). Страница скачает их с сайта, посчитает контрольные суммы и подпишет.</div>
   <label for="ver">Номер версии</label>
   <input type="text" id="ver" placeholder="например 1.7.0">
-  <label for="notes">Что нового (это увидят сотрудники)</label>
+  <label for="notes">Что нового (это увидят сотрудники; подставляется само — можно исправить)</label>
   <input type="text" id="notes">
   <label for="key">Файл закрытого ключа</label>
   <input type="file" id="key" accept=".pem">
@@ -74,6 +74,11 @@ if (!local) { $('where').hidden=false; $('where').innerHTML='<b>Эта стра�
 async function edOk(){try{await crypto.subtle.generateKey({name:'Ed25519'},true,['sign','verify']);return true}catch(e){return false}}
 edOk().then(function(ok){if(!ok){$('where').hidden=false;$('where').innerHTML+=(local?'':'<br><br>')+'<b>Этот браузер не умеет подписи Ed25519.</b> Откройте страницу в свежем Google Chrome или Microsoft Edge.';$('gen').disabled=$('sign').disabled=true}});
 if (!local) { $('gen').disabled = $('sign').disabled = true; }
+/* номер и описание следующей версии подставляет разработчик кода (desktop/next.json на сайте) — их можно исправить перед подписью */
+if (local) get(SITE + 'desktop/next.json').then(function (t) { var n = JSON.parse(t);
+  if (!$('ver').value && /^\d+\.\d+\.\d+$/.test(n.version || '')) $('ver').value = n.version;
+  if (!$('notes').value && typeof n.notes === 'string') $('notes').value = n.notes.slice(0, 300);
+}).catch(function () {});
 
 $('gen').onclick = async function () {
   if (!confirm('Создать новый ключ? Если ключ уже есть и вписан в программу, новый не подойдёт — нужен только при первой настройке.')) return;
