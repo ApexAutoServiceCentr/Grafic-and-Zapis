@@ -1,0 +1,130 @@
+# Установщик программы для ПК (ApexService-Setup.exe).
+# Собирается сам на Windows у GitHub, когда в main меняется desktop/version.json (новая подписанная версия),
+# или вручную: вкладка Actions → «Установщик программы для ПК» → Run workflow.
+# Готовый установщик — на странице Releases; постоянная ссылка на последний:
+#   https://github.com/ApexAutoServiceCentr/Grafic-and-Zapis/releases/latest/download/ApexService-Setup.exe
+#
+# Защита: установщик собирается, только если desktop/version.json подписан ключом разработчика и файлы
+# desktop/app/ совпадают с подписанными, а загрузчик desktop/installer/loader.js — с отпечатком ниже.
+# Ключ и отпечаток записаны здесь, а не в репозитории: этот файл нельзя изменить токеном с правом только «Contents».
+# Поменяли loader.js — впишите новый LOADER_SHA256 (команда: sha256sum desktop/installer/loader.js).
+name: Установщик программы для ПК
+
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/version.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-installer
+  cancel-in-progress: false
+
+env:
+  UPDATE_PUBKEY: IrFQkGcuhscIRJtEV3gtjSntnvSpQBKinoI0C4U-1iU
+  LOADER_SHA256: a22b2032a6d45217f46d942fd34eaeb68823ceebd5d0d7f12e2df64d4a7d033c
+  ELECTRON_VERSION: 39.8.10
+  BUILDER_VERSION: 26.18.1
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Проверка подписи версии и загрузчика
+        run: |
+          cat > "$RUNNER_TEMP/verify.js" <<'JS'
+          const fs = require('fs'), path = require('path'), crypto = require('crypto');
+          const SIG_PREFIX = 'apex-desktop-update-v1\n';
+          function canon(v, top) {
+            if (Array.isArray(v)) return '[' + v.map(x => canon(x, false)).join(',') + ']';
+            if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => !(top && k === 'sig')).sort().map(k => JSON.stringify(k) + ':' + canon(v[k], false)).join(',') + '}';
+            return JSON.stringify(v);
+          }
+          const die = m => { console.error('::error::' + m); process.exit(1); };
+          const sha = p => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+          const m = JSON.parse(fs.readFileSync('desktop/version.json', 'utf8'));
+          const key = crypto.createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: process.env.UPDATE_PUBKEY }, format: 'jwk' });
+          if (typeof m.sig !== 'string' || !crypto.verify(null, Buffer.from(SIG_PREFIX + canon(m, true), 'utf8'), key, Buffer.from(m.sig, 'base64')))
+            die('desktop/version.json не подписан ключом разработчика — установщик не собираю');
+          if (!/^\d+\.\d+\.\d+$/.test(m.version)) die('недопустимый номер версии: ' + m.version);
+          const listed = m.files.map(f => f.name).sort(), present = fs.readdirSync('desktop/app').sort();
+          if (JSON.stringify(listed) !== JSON.stringify(present)) die('файлы в desktop/app не совпадают со списком в version.json');
+          for (const f of m.files) if (sha(path.join('desktop/app', f.name)) !== f.sha256) die('desktop/app/' + f.name + ' не совпадает с подписанным');
+          if (sha('desktop/installer/loader.js') !== process.env.LOADER_SHA256) die('desktop/installer/loader.js не совпадает с отпечатком в этом файле сборки');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'APP_VERSION=' + m.version + '\n');
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/notes.txt', m.notes || '');
+          console.log('Подпись верна, версия ' + m.version);
+          JS
+          node "$RUNNER_TEMP/verify.js"
+
+      - name: Сборка установщика
+        run: |
+          B="$RUNNER_TEMP/build"
+          mkdir -p "$B/app/core"
+          cp desktop/installer/loader.js "$B/app/"
+          cp desktop/app/* "$B/app/core/"
+          printf '{ "version": "%s" }\n' "$APP_VERSION" > "$B/app/core/version.json"
+          cat > "$B/package.json" <<JSON
+          {
+            "name": "apex-service",
+            "productName": "Apex Auto Service",
+            "version": "$APP_VERSION",
+            "description": "График смен, запись на сервис и обращения",
+            "main": "app/loader.js",
+            "author": "Apex Auto Service",
+            "build": {
+              "appId": "kz.apex.service",
+              "productName": "ApexService",
+              "executableName": "ApexService",
+              "files": ["app/**/*", "package.json"],
+              "asar": true,
+              "electronVersion": "$ELECTRON_VERSION",
+              "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "app/core/icon.ico" },
+              "nsis": {
+                "oneClick": true,
+                "perMachine": false,
+                "shortcutName": "Apex Auto Service",
+                "uninstallDisplayName": "Apex Auto Service",
+                "artifactName": "ApexService-Setup-\${version}.exe",
+                "installerIcon": "app/core/icon.ico",
+                "uninstallerIcon": "app/core/icon.ico"
+              },
+              "directories": { "output": "dist" }
+            }
+          }
+          JSON
+          cd "$B"
+          npm install --no-save --no-audit --no-fund "electron-builder@$BUILDER_VERSION" "electron@$ELECTRON_VERSION"
+          npx electron-builder --win --x64 --publish never
+          cp "dist/ApexService-Setup-$APP_VERSION.exe" dist/ApexService-Setup.exe
+          sha256sum dist/ApexService-Setup*.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ApexService-Setup-${{ env.APP_VERSION }}
+          path: ${{ runner.temp }}/build/dist/ApexService-Setup-${{ env.APP_VERSION }}.exe
+
+      - name: Публикация на странице Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          D="$RUNNER_TEMP/build/dist"
+          TAG="desktop-v$APP_VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$D/ApexService-Setup-$APP_VERSION.exe" "$D/ApexService-Setup.exe" --clobber
+          else
+            gh release create "$TAG" "$D/ApexService-Setup-$APP_VERSION.exe" "$D/ApexService-Setup.exe" \
+              --target "$GITHUB_SHA" --title "Программа для ПК $APP_VERSION" --notes-file "$RUNNER_TEMP/notes.txt" --latest
+          fi
