@@ -802,7 +802,7 @@ async function kwKey(priv,pub){var bits=await crypto.subtle.deriveBits({name:'EC
   return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:enc.encode('apex-kw-v3')},h,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 /* выдать ключ данных dk на открытый ключ сотрудника */
 async function grantKey(pubJ,dk){var e=await crypto.subtle.generateKey(EC,true,['deriveBits']),k=await kwKey(e.privateKey,await pubImp(pubJ)),ej=await crypto.subtle.exportKey('jwk',e.publicKey);
-  var w=await aesEnc(k,new Uint8Array(await crypto.subtle.exportKey('raw',dk)));return{eph:{x:ej.x,y:ej.y},kiv:w.iv,kw:w.ct}}
+  var w=await aesEnc(k,await dkRaw(dk));return{eph:{x:ej.x,y:ej.y},kiv:w.iv,kw:w.ct}}
 /* новый пароль сотрудника: новая пара ключей, закрытый — под пароль, ключ данных — на открытый */
 async function userKeys(pw,salt,dk){var K=await deriveKey(pw,salt),p=await crypto.subtle.generateKey(EC,true,['deriveBits']),pj=await crypto.subtle.exportKey('jwk',p.publicKey);
   var pk=await aesEnc(K,new Uint8Array(await crypto.subtle.exportKey('pkcs8',p.privateKey))),g=await grantKey({x:pj.x,y:pj.y},dk);
@@ -821,9 +821,30 @@ async function unwrapWith(K,list,skip){for(var i=0;i<(list||[]).length;i++){var 
 function wrapList(){var r=[],k,us=state.users||{},e;for(k in us)if(!us[k].del&&(e=entryOf(k,us[k])))r.push(e);return r}
 /* каким ключом открыть файл: текущим или одним из прежних */
 async function keyFor(f,key){var kid=(f&&f.kid)||'';if(kid===(KID||''))return key;var r=state&&state.keys&&state.keys[kid||'k0'];if(!r)return key;if(!RING[kid])RING[kid]=await aesKey(unb64(r));return RING[kid]}
-async function loadKey(){try{var o=JSON.parse(localStorage.getItem('zap-key')||'null');if(o&&o.k&&o.salt&&o.uid){KEY=await aesKey(unb64(o.k));SALT=o.salt;UID=o.uid;KID=o.kid||''}else if(o)localStorage.removeItem('zap-key')}catch(e){KEY=null;SALT=null;UID=null;KID=''}}
-async function storeKey(k,salt,id,kid){lockMsg='';KEY=k;SALT=salt;UID=id;KID=kid||'';RING={};try{var raw=new Uint8Array(await crypto.subtle.exportKey('raw',k));localStorage.setItem('zap-key',JSON.stringify({k:b64(raw),salt:salt,uid:id,kid:KID}))}catch(e){}}
-function dropKey(){KEY=null;SALT=null;UID=null;KID='';RING={};try{localStorage.removeItem('zap-key');localStorage.removeItem('zap-cache')}catch(e){}}
+/* ---------- ключ данных на устройстве ----------
+   Хранится в IndexedDB как неизвлекаемый ключ WebCrypto: страница может им шифровать и расшифровывать,
+   но прочитать сами байты ключа нельзя ни скрипту, ни через хранилище браузера (раньше ключ лежал строкой в localStorage).
+   Байты ключа (KEYX) есть только в памяти — после ввода пароля в этом сеансе. Нужны, чтобы выдать ключ новому
+   паролю или сменить ключ; если вход сохранён с прошлого раза, для этого один раз спрашиваем свой пароль. */
+var KEYX=null,IDBP=null;
+function idb(){return IDBP||(IDBP=new Promise(function(res,rej){var q=indexedDB.open('apex-keys',1);q.onupgradeneeded=function(){q.result.createObjectStore('k')};q.onsuccess=function(){res(q.result)};q.onerror=function(){IDBP=null;rej(q.error)}}))}
+function idbDo(mode,fn){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('k',mode),r=fn(t.objectStore('k'));t.oncomplete=function(){res(r&&r.result)};t.onerror=t.onabort=function(){rej(t.error)}})})}
+function lockedKey(raw){return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt'])}
+async function dkRaw(dk){if(dk===KEY){if(!KEYX)throw new Error('нужен ваш пароль');return KEYX}return new Uint8Array(await crypto.subtle.exportKey('raw',dk))}
+async function loadKey(){KEY=null;SALT=null;UID=null;KID='';KEYX=null;
+  try{var o=await idbDo('readonly',function(st){return st.get('zap')});if(o&&o.k&&o.salt&&o.uid){KEY=o.k;SALT=o.salt;UID=o.uid;KID=o.kid||''}}catch(e){}
+  /* переезд со старого хранения: строка в localStorage → неизвлекаемый ключ в IndexedDB, строку удаляем */
+  try{var l=JSON.parse(localStorage.getItem('zap-key')||'null');
+    if(l&&!KEY&&l.k&&l.salt&&l.uid){var raw=unb64(l.k),k=await lockedKey(raw);KEY=k;SALT=l.salt;UID=l.uid;KID=l.kid||'';KEYX=raw;
+      await idbDo('readwrite',function(st){return st.put({k:k,salt:SALT,uid:UID,kid:KID},'zap')})}
+    if(l)localStorage.removeItem('zap-key')}catch(e){}}
+async function storeKey(k,salt,id,kid){lockMsg='';RING={};KEYX=new Uint8Array(await crypto.subtle.exportKey('raw',k));KEY=await lockedKey(KEYX);SALT=salt;UID=id;KID=kid||'';
+  try{localStorage.removeItem('zap-key')}catch(e){}
+  try{await idbDo('readwrite',function(st){return st.put({k:KEY,salt:SALT,uid:UID,kid:KID},'zap')})}catch(e){}}
+/* свой пароль подошёл — в памяти появляются байты ключа (для выдачи доступа и смены ключа) */
+async function unlockRaw(pw){var r=await openEntry(await deriveKey(pw,SALT),entryOf(UID,me()));if(!r||!r.open)return false;if(r.key&&!KEYX&&KEY){var t=await aesEnc(KEY,new Uint8Array([1]));try{await aesDec(r.key,t.iv,t.ct);KEYX=new Uint8Array(await crypto.subtle.exportKey('raw',r.key))}catch(x){}}return true}
+async function needRaw(){if(KEYX)return true;return (await pwDialog('Подтвердите свой пароль — без него на этом устройстве нельзя выдать доступ',{ph:'Ваш пароль',check:async function(v){return await unlockRaw(v)?'':'Пароль неверный'}}))!==null}
+function dropKey(){KEY=null;SALT=null;UID=null;KID='';KEYX=null;RING={};try{localStorage.removeItem('zap-key');localStorage.removeItem('zap-cache')}catch(e){}idbDo('readwrite',function(st){return st.delete('zap')}).catch(function(){})}
 async function cacheLocal(){if(!KEY)return;try{localStorage.setItem('zap-cache',JSON.stringify(await encryptObj(state,KEY,SALT)))}catch(e){}}
 async function loadCache(){if(!KEY)return false;try{var f=JSON.parse(localStorage.getItem('zap-cache')||'null');if(f&&!f.plain&&f.v===2&&f.salt===SALT&&(f.kid||'')===KID&&UID){var s=await decryptObj(f,KEY);if(s&&s.b){s.cfg=normCfg(s.cfg);s.users=s.users||{};if(!s.users[UID]||s.users[UID].del)return false;state=s;arcDrop(state,arcKnown());REV++;return true}}}catch(e){}return false}
 
@@ -1692,7 +1713,7 @@ function renderUsers(){
   document.getElementById('usr').innerHTML=h;uMsg='';pwEye(document.getElementById('usr'));
 }
 function uErr(t,ok){var e=document.getElementById('uErr');if(e){e.style.color=ok?'var(--ok)':'';e.textContent=t}}
-async function setUserPw(id,pw){var w=await userKeys(pw,SALT,KEY);var u=state.users[id];Object.assign(u,w.f);delete u.iv;delete u.w;u.u=now();return ''}
+async function setUserPw(id,pw){var w;try{w=await userKeys(pw,SALT,KEY)}catch(e){return 'Не получилось: '+(e&&e.message||'ошибка')}var u=state.users[id];Object.assign(u,w.f);delete u.iv;delete u.w;u.u=now();return ''}
 document.getElementById('uToggle').onclick=function(){if(!uOpen&&!(canWrite&&KEY&&can('users')))return;var o=!uOpen;collapseMenuSections();uOpen=o;uDelArm=null;applyUBox()};
 document.getElementById('usr').addEventListener('change',function(e){var t=e.target;if(t.dataset.ur===undefined||!can('users'))return;var u=state.users[t.dataset.ur];if(!u)return;
   if(u.role==='owner'&&t.value!=='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');t.value='owner';return}
@@ -1702,11 +1723,11 @@ document.getElementById('usr').addEventListener('click',async function(e){var t=
     if(!name){uErr('Укажите имя');return}
     if(Object.keys(state.users).some(function(k){var u=state.users[k];return !u.del&&u.name.toLowerCase()===name.toLowerCase()})){uErr('Пользователь с таким именем уже есть');return}
     if(pw.length<6){uErr('Пароль должен быть не короче 6 символов');return}
-    t.disabled=true;uErr('Добавляю…',true);
+    if(!(await needRaw()))return;t.disabled=true;uErr('Добавляю…',true);
     var id=uid();state.users[id]={id:id,name:name,role:role,u:now()};
     var er=await setUserPw(id,pw);if(er){delete state.users[id];uErr(er);t.disabled=false;return}
     commit();var _m='Добавлен: '+name+' · '+ROLES[role].n;renderUsers();uErr(_m,true);return}
-  if(t.dataset.up){var u=state.users[t.dataset.up];if(!u)return;
+  if(t.dataset.up){var u=state.users[t.dataset.up];if(!u||!(await needRaw()))return;
     var p=await pwDialog('Новый пароль: '+u.name,{two:true,ph:'Новый пароль, не короче 6 символов',check:async function(v){if(v.length<6)return 'Пароль должен быть не короче 6 символов';return await setUserPw(u.id,v)}});
     if(p!==null){commit();var _m='Пароль для «'+u.name+'» изменён';renderUsers();uErr(_m,true)}return}
   if(t.dataset.ud){var id2=t.dataset.ud,u2=state.users[id2];if(!u2||id2===UID)return;
@@ -1723,7 +1744,7 @@ async function rotateFlow(pre){
   if(!can('users')||!canWrite||!KEY)return;
   var old=Object.keys(state.users).map(function(k){return state.users[k]}).filter(function(u){return !u.del&&u.id!==UID&&!u.pk});
   if(old.length&&!(await pwDialog('Не получат новый ключ (старая защита): '+old.map(function(u){return u.name}).join(', ')+'. Им нужно будет задать новый пароль.',{info:true})))return;
-  var pw=await pwDialog(pre+'Сменить ключ данных? Введите свой пароль',{ph:'Ваш пароль',check:async function(v){var r=await openEntry(await deriveKey(v,SALT),entryOf(UID,me()));return r&&r.open?'':'Пароль неверный'}});
+  var pw=await pwDialog(pre+'Сменить ключ данных? Введите свой пароль',{ph:'Ваш пароль',check:async function(v){return await unlockRaw(v)?'':'Пароль неверный'}});
   if(pw===null){uMsg=pre+'Ключ данных не менялся.';renderUsers();return}
   uErr('Меняю ключ данных…',true);
   try{if(!me().pk){var e0=await setUserPw(UID,pw);if(e0)throw new Error(e0)}
@@ -1737,13 +1758,13 @@ async function rotateKey(){
   if(syncing)throw new Error('идёт сохранение');
   syncing=true;conn='saving';setSt();
   try{
-    var oldK=KEY,oldKid=KID||'k0',nk,nkid,s,lost,tries=0;
+    var oldRaw=KEYX,oldKid=KID||'k0',nk,nkid,s,lost,tries=0;
     for(;;){
       var g=await ghGet();if(!g.exists)throw new Error('нет файла с данными');
       remoteSha=g.sha;remoteFile=g.data;if(!(await absorb(g.data)))throw new Error('вход сброшен');
       nk=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);nkid=uid();
       s=JSON.parse(JSON.stringify(state));lost=[];
-      s.keys=s.keys||{};s.keys[oldKid]=b64(new Uint8Array(await crypto.subtle.exportKey('raw',oldK)));
+      s.keys=s.keys||{};if(!oldRaw)throw new Error('нужен ваш пароль');s.keys[oldKid]=b64(oldRaw);
       for(var k in s.users){var u=s.users[k];if(u.del)continue;delete u.iv;delete u.w;
         if(u.pub)Object.assign(u,await grantKey(u.pub,nk));else{delete u.eph;delete u.kiv;delete u.kw;lost.push(u.name)}u.u=now()}
       purge(s);
@@ -1769,7 +1790,7 @@ setTimeout(function(){if(KEY&&canWrite&&state.keys&&me()&&can('users'))reEncrypt
 /* у пользователя старая защита, а пароль он вводил давно (вход сохранён на устройстве) — один раз просим подтвердить пароль */
 var upAsked=false;
 setInterval(async function(){var u=me();if(upAsked||!u||u.pk||!KEY||!canWrite||tokBad||!remoteReady||!appVisible()||!document.getElementById('pwM').hidden)return;upAsked=true;
-  var p=await pwDialog('Подтвердите свой пароль — это нужно один раз для новой защиты данных',{ph:'Ваш пароль',check:async function(v){var r=await openEntry(await deriveKey(v,SALT),entryOf(UID,me()));if(!r||!r.open)return 'Пароль неверный';return await setUserPw(UID,v)}});
+  var p=await pwDialog('Подтвердите свой пароль — это нужно один раз для новой защиты данных',{ph:'Ваш пароль',check:async function(v){if(!(await unlockRaw(v)))return 'Пароль неверный';return await setUserPw(UID,v)}});
   if(p!==null)commit()},5000);
 
 /* ---------- доступ к функциям (только разработчик) ---------- */
@@ -1809,7 +1830,7 @@ document.getElementById('gToggle').addEventListener('click',closeU,true);
 async function openMyPw(){var u=me();if(!u||!KEY)return;
   if(!canWrite){alertMsg('Сменить пароль можно на устройстве, где введён токен GitHub: новый пароль сохраняется в репозитории.');return}
   var p=await pwDialog('Сменить мой пароль',{old:true,two:true,ph:'Новый пароль, не короче 6 символов',check:async function(v,o){
-    var r=await openEntry(await deriveKey(o,SALT),entryOf(u.id,u));if(!r||!r.open)return 'Текущий пароль неверный';
+    if(!(await unlockRaw(o)))return 'Текущий пароль неверный';
     if(v.length<6)return 'Новый пароль должен быть не короче 6 символов';
     return await setUserPw(u.id,v)}});
   if(p!==null){commit();alertMsg('Пароль изменён. На других устройствах вы останетесь в системе; при следующем входе — новый пароль.')}}
