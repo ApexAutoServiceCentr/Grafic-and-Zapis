@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Подпись обновлений программы Apex</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1d2330;background:#f6f7f9}
+  h1{font-size:22px;margin:0 0 4px}
+  h2{font-size:17px;margin:0 0 8px}
+  section{background:#fff;border:1px solid #dde1e7;border-radius:10px;padding:16px 18px;margin:16px 0}
+  .sub{color:#5b6475;font-size:14px}
+  label{display:block;margin:10px 0 4px;font-weight:600}
+  input[type=text]{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c5cbd4;border-radius:6px;font:inherit}
+  button{margin-top:12px;padding:8px 16px;border:0;border-radius:6px;background:#2f6fde;color:#fff;font:inherit;cursor:pointer}
+  button:disabled{background:#9db5e3;cursor:default}
+  code,textarea{font:13px/1.4 ui-monospace,Consolas,monospace}
+  code{background:#eef1f5;padding:2px 5px;border-radius:4px;word-break:break-all}
+  textarea{width:100%;box-sizing:border-box;height:220px;margin-top:8px;border:1px solid #c5cbd4;border-radius:6px;padding:8px}
+  .ok{color:#17803d}.err{color:#c62828}
+  .warn{background:#fff6e0;border-color:#f0d58a}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td{padding:3px 6px;border-top:1px solid #eef0f3}td:last-child{font-family:ui-monospace,Consolas,monospace;color:#5b6475}
+</style>
+</head>
+<body>
+<h1>Подпись обновлений программы Apex</h1>
+<div class="sub">Программа для ПК ставит обновление, только если описание версии (<code>desktop/version.json</code>) подписано закрытым ключом разработчика. Эта страница создаёт ключ и подписывает новую версию. Работает без интернета для ключа: ключ никуда не отправляется.</div>
+
+<section class="warn" id="where" hidden></section>
+
+<section>
+  <h2>1. Создать ключ (один раз)</h2>
+  <div class="sub">Скачается файл <code>apex-update-key.pem</code> — это закрытый ключ. Перенесите его из «Загрузок» в надёжное место и сделайте копию на флешку. Никому не отправляйте и не загружайте в GitHub. Потеряете — понадобится новый установщик программы.</div>
+  <button id="gen">Создать ключ</button>
+  <div id="genOut"></div>
+</section>
+
+<section>
+  <h2>2. Подписать новую версию</h2>
+  <div class="sub">Сначала новые файлы программы должны уже лежать на сайте (их выкладывает разработчик кода). Страница скачает их с сайта, посчитает контрольные суммы и подпишет.</div>
+  <label for="ver">Номер версии</label>
+  <input type="text" id="ver" placeholder="например 1.7.0">
+  <label for="notes">Что нового (это увидят сотрудники)</label>
+  <input type="text" id="notes">
+  <label for="key">Файл закрытого ключа</label>
+  <input type="file" id="key" accept=".pem">
+  <button id="sign">Подписать</button>
+  <div id="signOut"></div>
+</section>
+
+<script>
+'use strict';
+var SITE = 'https://apexautoservicecentr.github.io/Grafic-and-Zapis/';
+/* для проверки страницы: ?base=адрес — откуда брать desktop/ вместо сайта */
+(function(){var b=new URLSearchParams(location.search).get('base');if(b)SITE=b.replace(/\/?$/,'/')})();
+/* та же строка и тот же порядок полей, что в desktop/app/main.js и desktop/sign-update.js — менять только вместе */
+var SIG_PREFIX = 'apex-desktop-update-v1\n';
+function canon(v, top) {
+  if (Array.isArray(v)) return '[' + v.map(function (x) { return canon(x, false); }).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).filter(function (k) { return !(top && k === 'sig'); }).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(v[k], false); }).join(',') + '}';
+  return JSON.stringify(v);
+}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function b64(buf){var u=new Uint8Array(buf),s='';for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+function unb64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function hex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+function say(id,html,cls){$(id).innerHTML='<p class="'+(cls||'')+'">'+html+'</p>'}
+
+/* страница должна быть открыта с компьютера: копии на сайте нельзя доверять ключ — сайт может изменить любой, у кого есть токен */
+var local = location.protocol === 'file:';
+var webOk = !!(window.crypto && crypto.subtle);
+if (!local) { $('where').hidden=false; $('where').innerHTML='<b>Эта страница открыта с сайта.</b> Ключ здесь вводить нельзя. Скачайте файл <code>sign-update.html</code> к себе на компьютер и откройте его двойным щелчком.'; }
+async function edOk(){try{await crypto.subtle.generateKey({name:'Ed25519'},true,['sign','verify']);return true}catch(e){return false}}
+edOk().then(function(ok){if(!ok){$('where').hidden=false;$('where').innerHTML+=(local?'':'<br><br>')+'<b>Этот браузер не умеет подписи Ed25519.</b> Откройте страницу в свежем Google Chrome или Microsoft Edge.';$('gen').disabled=$('sign').disabled=true}});
+if (!local) { $('gen').disabled = $('sign').disabled = true; }
+
+$('gen').onclick = async function () {
+  if (!confirm('Создать новый ключ? Если ключ уже есть и вписан в программу, новый не подойдёт — нужен только при первой настройке.')) return;
+  try {
+    var kp = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+    var der = b64(await crypto.subtle.exportKey('pkcs8', kp.privateKey));
+    var pem = '-----BEGIN PRIVATE KEY-----\n' + der.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----\n';
+    var x = (await crypto.subtle.exportKey('jwk', kp.publicKey)).x;
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pem], { type: 'application/x-pem-file' })); a.download = 'apex-update-key.pem'; document.body.appendChild(a); a.click(); a.remove();
+    $('genOut').innerHTML = '<p class="ok">Ключ создан, файл <code>apex-update-key.pem</code> скачан.</p><p>Открытый ключ — его можно показывать, отправьте его разработчику кода, чтобы вписать в программу:</p><p><code id="pub">' + esc(x) + '</code></p>';
+  } catch (e) { say('genOut', 'Не получилось создать ключ: ' + esc(e.message || e), 'err'); }
+};
+
+async function readKey(file) {
+  var t = await file.text(), m = /-----BEGIN PRIVATE KEY-----([\s\S]+?)-----END PRIVATE KEY-----/.exec(t);
+  if (!m) throw new Error('это не файл ключа (ожидается apex-update-key.pem)');
+  var key = await crypto.subtle.importKey('pkcs8', unb64(m[1].replace(/\s/g, '')), { name: 'Ed25519' }, true, ['sign']);
+  return { key: key, x: (await crypto.subtle.exportKey('jwk', key)).x };
+}
+async function get(url, bin) {
+  var r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('не скачался ' + url.split('/').slice(-2).join('/') + ' (HTTP ' + r.status + ')');
+  return bin ? r.arrayBuffer() : r.text();
+}
+
+$('sign').onclick = async function () {
+  var ver = $('ver').value.trim(), notes = $('notes').value.trim(), f = $('key').files[0];
+  if (!/^\d+\.\d+\.\d+$/.test(ver)) return say('signOut', 'Номер версии — три числа через точку, например 1.7.0', 'err');
+  if (!f) return say('signOut', 'Выберите файл закрытого ключа', 'err');
+  $('sign').disabled = true; say('signOut', 'Скачиваю файлы с сайта и подписываю…');
+  try {
+    var k = await readKey(f);
+    var old = JSON.parse(await get(SITE + 'desktop/version.json'));
+    if (!Array.isArray(old.files) || !old.files.some(function (x) { return x.name === 'main.js'; })) throw new Error('в desktop/version.json на сайте нет списка файлов');
+    var cmp = function (a, b) { return a < b ? -1 : a > b ? 1 : 0; };
+    var names = old.files.map(function (x) { return x.name; }).sort(cmp), files = [];
+    for (var i = 0; i < names.length; i++) {
+      if (!/^[\w.-]+$/.test(names[i])) throw new Error('недопустимое имя файла: ' + names[i]);
+      var buf = await get(SITE + 'desktop/app/' + names[i], true);
+      if (names[i] === 'main.js') {
+        var mm = /const UPDATE_PUBKEY = '([^']*)'/.exec(new TextDecoder().decode(buf));
+        if (!mm || mm[1] !== k.x) throw new Error(mm && /^[A-Za-z0-9_-]{43}$/.test(mm[1]) ? 'ключ в программе на сайте другой — этот файл ключа не подходит' : 'в программу на сайте ещё не вписан открытый ключ — сначала его должен вписать разработчик кода');
+      }
+      files.push({ name: names[i], sha256: hex(await crypto.subtle.digest('SHA-256', buf)), size: buf.byteLength });
+    }
+    var m = { version: ver, notes: notes || old.notes || '', minElectron: old.minElectron || '', installer: old.installer || '', files: files };
+    m.sig = b64(await crypto.subtle.sign({ name: 'Ed25519' }, k.key, new TextEncoder().encode(SIG_PREFIX + canon(m, true))));
+    var out = JSON.stringify(m, null, 1) + '\n';
+    $('signOut').innerHTML = '<p class="ok">Готово: версия ' + esc(ver) + ' подписана.</p>' +
+      '<p>Скопируйте текст ниже целиком и отправьте разработчику кода — он заменит им <code>desktop/version.json</code>. Подпись можно показывать: в ней нет ключа.</p>' +
+      '<textarea id="out" readonly>' + esc(out) + '</textarea><button id="copy">Скопировать</button>' +
+      '<p class="sub">Подписаны файлы, которые сейчас лежат на сайте:</p><table>' + files.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + x.sha256.slice(0, 16) + '…</td></tr>'; }).join('') + '</table>';
+    $('copy').onclick = function () { $('out').select(); navigator.clipboard.writeText(out).then(function () { $('copy').textContent = 'Скопировано'; }, function () { document.execCommand('copy'); $('copy').textContent = 'Скопировано'; }); };
+  } catch (e) { say('signOut', 'Не получилось: ' + esc(e.message || e), 'err'); }
+  $('sign').disabled = false;
+};
+</script>
+</body>
+</html>
