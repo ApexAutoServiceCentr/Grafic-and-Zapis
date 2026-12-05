@@ -329,7 +329,7 @@ ipcMain.on('menu', (e, cmd) => {
    внутри подписанного version.json, поэтому подменить можно только всё сразу, а это без ключа не пройдёт. */
 /* открытый ключ проверки (Ed25519, формат JWK «x»); закрытый — только у разработчика.
    Сменить ключ можно лишь обновлением, подписанным старым ключом, или новым установщиком. */
-const UPDATE_PUBKEY = 'REPLACE_WITH_PUBLIC_KEY';
+const UPDATE_PUBKEY = 'IrFQkGcuhscIRJtEV3gtjSntnvSpQBKinoI0C4U-1iU';
 const SIG_PREFIX = 'apex-desktop-update-v1\n';   /* та же строка и тот же порядок полей, что в desktop/sign-update.js */
 function canon(v, top) {
   if (Array.isArray(v)) return '[' + v.map(x => canon(x, false)).join(',') + ']';
