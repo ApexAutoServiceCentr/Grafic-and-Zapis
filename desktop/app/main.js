@@ -323,7 +323,26 @@ ipcMain.on('menu', (e, cmd) => {
 /* ---------- обновление программы ----------
    На сайте лежит desktop/version.json с номером последней версии и списком файлов (desktop/app/...).
    Если версия новее — спрашиваем, скачиваем файлы в %APPDATA%\ApexService\update\<версия>, проверяем контрольные суммы
-   и перезапускаем программу. Сайт (график, запись, обращения) обновляется отдельно и сам — это только оболочка. */
+   и перезапускаем программу. Сайт (график, запись, обращения) обновляется отдельно и сам — это только оболочка.
+   version.json должен быть подписан закрытым ключом разработчика (desktop/sign-update.js), иначе обновление не ставится:
+   токена GitHub с правом записи недостаточно, чтобы подсунуть свой код на компьютеры. Контрольные суммы файлов —
+   внутри подписанного version.json, поэтому подменить можно только всё сразу, а это без ключа не пройдёт. */
+/* открытый ключ проверки (Ed25519, формат JWK «x»); закрытый — только у разработчика.
+   Сменить ключ можно лишь обновлением, подписанным старым ключом, или новым установщиком. */
+const UPDATE_PUBKEY = 'REPLACE_WITH_PUBLIC_KEY';
+const SIG_PREFIX = 'apex-desktop-update-v1\n';   /* та же строка и тот же порядок полей, что в desktop/sign-update.js */
+function canon(v, top) {
+  if (Array.isArray(v)) return '[' + v.map(x => canon(x, false)).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => !(top && k === 'sig')).sort().map(k => JSON.stringify(k) + ':' + canon(v[k], false)).join(',') + '}';
+  return JSON.stringify(v);
+}
+function signedOk(m) {
+  try {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(UPDATE_PUBKEY) || !m || typeof m.sig !== 'string') return false;
+    const key = crypto.createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: UPDATE_PUBKEY }, format: 'jwk' });
+    return crypto.verify(null, Buffer.from(SIG_PREFIX + canon(m, true), 'utf8'), key, Buffer.from(m.sig, 'base64'));
+  } catch (e) { return false; }
+}
 const MANIFEST = SITE + 'desktop/version.json';
 const FILES_URL = SITE + 'desktop/app/';
 let updBusy = false, updLater = '';
@@ -340,6 +359,12 @@ async function checkUpdate(manual) {
     let m;
     try { m = await getJson(MANIFEST); } catch (e) { if (manual) dialog.showMessageBox(win, { type: 'warning', title: 'Обновление', message: 'Не удалось проверить обновления', detail: 'Нет связи с сайтом. Попробуйте позже.\n(' + e.message + ')' }); return; }
     if (!m || !m.version || !newer(m.version, VERSION)) { if (manual) dialog.showMessageBox(win, { type: 'info', title: 'Обновление', message: 'У вас последняя версия программы', detail: 'Версия ' + VERSION }); return; }
+    /* без верной подписи разработчика — не предлагаем и не ставим (и ссылке на установщик тоже не верим);
+       при автоматической проверке молчим, чтобы чужой version.json не показывал окна каждые 3 часа */
+    if (!signedOk(m)) {
+      if (manual) dialog.showMessageBox(win, { type: 'warning', title: 'Обновление', message: 'Обновление не установлено', detail: 'На сайте лежит версия ' + String(m.version).slice(0, 20) + ', но она не подписана ключом разработчика (или подпись не сходится). Такое обновление программа не ставит.\n\nПрограмма продолжит работать в версии ' + VERSION + '. Сообщите разработчику.' });
+      return;
+    }
     if (m.minElectron && newer(m.minElectron, process.versions.electron)) {
       const r = await dialog.showMessageBox(win, { type: 'info', title: 'Обновление', message: 'Вышла новая версия программы — ' + m.version, detail: 'Эту версию нужно установить заново: скачайте новый установщик и запустите «Установить» поверх старой версии. Данные и вход сохранятся.' + (m.notes ? '\n\nЧто нового:\n' + m.notes : ''), buttons: m.installer ? ['Скачать установщик', 'Позже'] : ['Понятно'], defaultId: 0, cancelId: m.installer ? 1 : 0 });
       if (m.installer && r.response === 0) shell.openExternal(m.installer);
@@ -364,13 +389,15 @@ async function checkUpdate(manual) {
 async function installUpdate(m) {
   const files = Array.isArray(m.files) ? m.files : [];
   if (!files.some(f => f.name === 'main.js')) throw new Error('В описании обновления нет main.js');
+  if (!signedOk(m)) throw new Error('Обновление не подписано ключом разработчика');
   const root = updRoot(), tmp = path.join(root, m.version + '.tmp'), dst = path.join(root, m.version);
   fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
   for (const f of files) {
     if (!/^[\w.-]+$/.test(f.name)) throw new Error('Недопустимое имя файла: ' + f.name);
+    if (!/^[0-9a-f]{64}$/i.test(String(f.sha256 || ''))) throw new Error('У файла ' + f.name + ' нет контрольной суммы в описании обновления');
     const buf = await getBuf(FILES_URL + f.name);
     const sum = crypto.createHash('sha256').update(buf).digest('hex');
-    if (f.sha256 && sum !== String(f.sha256).toLowerCase()) throw new Error('Файл ' + f.name + ' скачался с ошибкой (не совпала контрольная сумма). Возможно, на сайт загружены не все файлы обновления.');
+    if (sum !== String(f.sha256).toLowerCase()) throw new Error('Файл ' + f.name + ' скачался с ошибкой (не совпала контрольная сумма). Возможно, на сайт загружены не все файлы обновления.');
     fs.writeFileSync(path.join(tmp, f.name), buf);
   }
   fs.writeFileSync(path.join(tmp, 'version.json'), JSON.stringify({ version: m.version }));
