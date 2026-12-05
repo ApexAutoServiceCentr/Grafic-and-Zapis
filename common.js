@@ -115,6 +115,16 @@ function combo(id,opts,onPick){
    Данные лежат в приватном репозитории, а не на сайте: без токена с доступом к нему ничего не читается и не пишется.
    Нет файла — это «нет файла», только если сам репозиторий токену виден; иначе — «нет доступа»: тогда приложение
    не должно предлагать создать данные заново. */
+/* токен GitHub: в программе для ПК (новые версии) — в защищённом хранилище Windows, иначе в localStorage, как раньше.
+   Токен, сохранённый в localStorage до обновления программы, переносится в хранилище Windows и стирается из localStorage.
+   О смене токена другие вкладки узнают по метке shift-gh-tokchg (в ней нет самого токена). */
+function apexTS(){try{var d=parent.apexDesktop||window.apexDesktop;return d&&d.tokenStore||null}catch(e){return null}}
+async function apexTokenLoad(){var t='';try{t=localStorage.getItem('shift-gh-token')||''}catch(e){}var d=apexTS();if(!d)return t;
+  try{if(t){var r=await d.set(t);if(r&&r.ok)localStorage.removeItem('shift-gh-token');return t}var g=await d.get();return g&&g.ok?(g.v||''):''}catch(e){return t}}
+async function apexTokenSave(t){var d=apexTS();
+  if(d){try{var r=await d.set(t);if(r&&r.ok){try{localStorage.removeItem('shift-gh-token');localStorage.setItem('shift-gh-tokchg',String(Date.now()))}catch(e){}return}}catch(e){}}
+  try{localStorage.setItem('shift-gh-token',t)}catch(e){}}
+async function apexTokenDel(){var d=apexTS();if(d)try{await d.del()}catch(e){}try{localStorage.removeItem('shift-gh-token');localStorage.setItem('shift-gh-tokchg',String(Date.now()))}catch(e){}}
 var DATA_REPO={owner:'ApexAutoServiceCentr',repo:'Grafic-and-Zapis-data'};
 try{localStorage.removeItem('shift-gh-repo')}catch(e){}
 var repoOk=false;

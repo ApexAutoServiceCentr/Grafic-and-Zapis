@@ -244,26 +244,27 @@ function fixStartShortcut() {
   } catch (e) {}
 }
 ipcMain.on('user', (e, u) => { if (!appView || e.sender !== appView.webContents) return; USER = { role: String(u && u.role || ''), wa: !!(u && u.wa) }; });
-/* ключ данных этого компьютера — в защищённом хранилище Windows (DPAPI): файл key.bin в %APPDATA%\ApexService
-   зашифрован Windows и открывается только под той же учётной записью Windows на этом компьютере.
-   Копия файла или всей папки на другом компьютере (или под другим пользователем) ключ не откроет.
-   Просить ключ может только сайт программы в главном окне. */
-const keyFile = () => path.join(app.getPath('userData'), 'key.bin');
-function keyStoreOk() {
+/* ключ данных и токен GitHub этого компьютера — в защищённом хранилище Windows (DPAPI): файлы key.bin и token.bin
+   в %APPDATA%\ApexService зашифрованы Windows и открываются только под той же учётной записью Windows на этом компьютере.
+   Копия файлов или всей папки на другом компьютере (или под другим пользователем) их не откроет.
+   Просить их может только сайт программы в главном окне. */
+const SECRETS = { key: 'key.bin', token: 'token.bin' };
+const secretFile = (n) => path.join(app.getPath('userData'), SECRETS[n]);
+function secretStoreOk() {
   try { return safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'); } catch (e) { return false; }
 }
-ipcMain.handle('key', (e, cmd, val) => {
-  if (!appView || e.sender !== appView.webContents || !e.senderFrame || !isOwn(e.senderFrame.url) || !keyStoreOk()) return { ok: false };
+ipcMain.handle('secret', (e, cmd, name, val) => {
+  if (!appView || e.sender !== appView.webContents || !e.senderFrame || !isOwn(e.senderFrame.url) || !Object.prototype.hasOwnProperty.call(SECRETS, name) || !secretStoreOk()) return { ok: false };
+  const f = secretFile(name);
   try {
-    if (cmd === 'get') return { ok: true, v: fs.existsSync(keyFile()) ? safeStorage.decryptString(fs.readFileSync(keyFile())) : '' };
+    if (cmd === 'get') return { ok: true, v: fs.existsSync(f) ? safeStorage.decryptString(fs.readFileSync(f)) : '' };
     if (cmd === 'set') {
       if (typeof val !== 'string' || !val || val.length > 4096) return { ok: false };
-      const tmp = keyFile() + '.tmp';
-      fs.writeFileSync(tmp, safeStorage.encryptString(val));
-      fs.renameSync(tmp, keyFile());
+      fs.writeFileSync(f + '.tmp', safeStorage.encryptString(val));
+      fs.renameSync(f + '.tmp', f);
       return { ok: true };
     }
-    if (cmd === 'del') { try { fs.unlinkSync(keyFile()); } catch (x) {} return { ok: true }; }
+    if (cmd === 'del') { try { fs.unlinkSync(f); } catch (x) {} return { ok: true }; }
   } catch (x) {}
   return { ok: false };
 });

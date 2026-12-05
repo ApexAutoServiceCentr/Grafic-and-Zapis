@@ -1876,13 +1876,13 @@ function renderGh(box){
     document.getElementById('gbImp').onclick=function(){document.getElementById('gbFile').click()};
     document.getElementById('gbFile').onchange=function(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;gw.gBackup.imp(f,function(e){var er=document.getElementById('gbErr');if(er){er.style.color=e?'':'var(--ok)';er.textContent=e||'Копия графика загружена'}});ev.target.value=''}}
   if(me()&&me().role==='owner'&&token){box.insertAdjacentHTML('beforeend','<div class="set" style="margin-top:8px" id="bkBox"></div>');var bb=document.getElementById('bkBox');bkRender(bb);bb.addEventListener('click',function(e){bkClick(e,bb)})}
-  document.getElementById('ghSave').onclick=function(){
+  document.getElementById('ghSave').onclick=async function(){
     var t=fv('ghTok').replace(/[\s\u200B-\u200D\u2060\uFEFF"'«»`]/g,'');
-    if(t){token=t;try{localStorage.setItem('shift-gh-token',t)}catch(e){}}
+    if(t){token=t;await apexTokenSave(t)}
     tokBad=false;repoOk=false;canWrite=!!token;remoteSha=null;remoteReady=false;conn='connecting';stMsg='';setSt();renderGh(box);
     pull().then(function(){if(!KEY)showLock();if(tokBad&&box.isConnected)box.insertAdjacentHTML('afterbegin','<div class="err" style="margin:0 0 8px">GitHub не принял этот токен. Скопируйте его ещё раз целиком (начинается с github_pat_ или ghp_) — возможно, он истёк. Пока можно только смотреть.</div>')});
   };
-  document.getElementById('ghDel').onclick=function(){token='';tokBad=false;repoOk=false;canWrite=false;try{localStorage.removeItem('shift-gh-token')}catch(e){}conn='need';setSt();renderGh(box)};
+  document.getElementById('ghDel').onclick=function(){token='';tokBad=false;repoOk=false;canWrite=false;apexTokenDel();conn='need';setSt();renderGh(box)};
 }
 var ghOpen=false;
 document.getElementById('gToggle').onclick=function(){ghOpen=!ghOpen;var b=document.getElementById('ghBox');b.style.display=ghOpen?'':'none';this.textContent='Синхронизация GitHub '+(ghOpen?'▾':'▸');this.setAttribute('aria-expanded',ghOpen);if(ghOpen)renderGh(b)};
@@ -2088,6 +2088,7 @@ var rzT=null,rzN=innerWidth<600;addEventListener('resize',function(){clearTimeou
   if(!window.crypto||!crypto.subtle){document.getElementById('syncSt').textContent='Этот браузер не поддерживает шифрование. Откройте страницу по адресу https:// в современном браузере.';return}
   loadGraphCache();
   await loadKey();
+  var t0=await apexTokenLoad();if(t0!==token){token=t0;canWrite=!!token}
   if(KEY&&await loadCache()){openApp();render()}else showLock();
   setSt();
   await pull();

@@ -1006,8 +1006,8 @@ document.addEventListener('pointerdown',function(e){if(!e.target.closest('.uchip
 
 window.tabShown=function(){reToken();rpS=JSON.stringify(RP());applyRole();applyUI();render();pull()};
 /* токен и репозиторий вводятся во вкладке записи — подхватываем их без перезагрузки */
-function reToken(){var t='';try{t=localStorage.getItem('shift-gh-token')||''}catch(e){}if(t===token)return;token=t;tokBad=false;repoOk=false;canWrite=!!token;remoteReady=false;remoteSha=null;conn='connecting';stMsg='';setSt();renderSet();applyUI();render();pull()}
-addEventListener('storage',function(e){if(e.key==='shift-gh-token'||e.key===null)reToken()});
+async function reToken(){var t=await apexTokenLoad();if(t===token)return;token=t;tokBad=false;repoOk=false;canWrite=!!token;remoteReady=false;remoteSha=null;conn='connecting';stMsg='';setSt();renderSet();applyUI();render();pull()}
+addEventListener('storage',function(e){if(e.key==='shift-gh-token'||e.key==='shift-gh-tokchg'||e.key===null)reToken()});
 function roNote(){var r=RP(),n=document.getElementById('roNote');if(n)n.style.display=EMB&&(r.graf||r.set)&&!canWrite?'':'none'}
 var rpS='';setInterval(function(){if(!EMB)return;roNote();var x=JSON.stringify(RP());if(x!==rpS){rpS=x;applyRole();applyUI();render()}},1500);
 applyRole();
@@ -1018,7 +1018,8 @@ try{if(/edit/.test(location.hash))document.body.classList.add('ed')}catch(e){}
 setSt();
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pull()});
 setInterval(function(){if(document.visibilityState==='visible')pull()},90000);
-pull();
+/* в программе для ПК токен лежит в хранилище Windows — достаём его до первой загрузки */
+apexTokenLoad().then(function(t){if(t!==token)reToken();else pull()});
 
 
 /* кнопка «⋯» на телефоне: показать или спрятать «Вид», «Все отделы», пользователя и подсказку режима */
