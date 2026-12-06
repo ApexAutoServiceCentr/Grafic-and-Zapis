@@ -1,0 +1,7 @@
+{
+  "name": "apex-tests",
+  "private": true,
+  "description": "Тесты сайта и программы для ПК: node tests/run.js",
+  "scripts": { "test": "node run.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}

@@ -1,0 +1,39 @@
+# Тесты сайта и программы для ПК — при каждой отправке в любую ветку и в pull request.
+# Результат — зелёная галочка или красный крестик у коммита на GitHub. Те же тесты у себя: node tests/run.js
+name: Тесты
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # тестам перехода со старых версий нужны прежние версии сайта из истории
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      - name: Установка Playwright и браузера
+        working-directory: tests
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Тесты
+        run: node tests/run.js
