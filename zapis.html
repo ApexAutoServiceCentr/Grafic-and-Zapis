@@ -1056,7 +1056,7 @@ var lockMsg='';
 function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
   document.getElementById('app').style.display='none';document.getElementById('top').style.display='none';document.getElementById('menuB').style.display='none';document.getElementById('menu').style.display='none';document.getElementById('cnt').style.display='none';
   document.getElementById('days').innerHTML='';RS=null;needScroll=true;menuOpen=false;
-  var b=document.getElementById('lockBox'),h;b.style.display='';
+  var b=document.getElementById('lockBox'),h,was=b.style.display!=='none';b.style.display='';
   var gb=document.getElementById('ghBox');gb.innerHTML='';gb.style.display='none';ghOpen=false;document.getElementById('gToggle').textContent='Синхронизация GitHub ▸';
   var note=msg?'<div class="err" style="margin:0 0 8px">'+esc(msg)+'</div>':'';
   if(remoteFile&&remoteFile.u&&!remoteFile.plain){
@@ -1065,7 +1065,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
     who.sort(function(a,c){return a.n.localeCompare(c.n,'ru')});
     h='<h2 style="margin-top:0">Вход</h2>'+note+'<div class="sub">'+(byName?'Выберите себя и введите личный пароль.':'Введите ваш личный пароль.')+' Пароль выдаёт тот, кто управляет пользователями. На этом устройстве его нужно ввести один раз, до выхода.</div>'+
       (byName?'<select id="pwWho" aria-label="Кто входит"><option value="">— выберите себя —</option>'+who.map(function(e){return '<option value="'+esc(e.id)+'"'+(e.id===last?' selected':'')+'>'+esc(e.n)+'</option>'}).join('')+'</select>':'')+
-      '<input type="password" id="pw1" placeholder="Личный пароль" autocomplete="current-password"><div class="err" id="pwErr"></div><button class="pri" id="pwGo">Войти</button>';
+      '<input type="text" class="pwx" spellcheck="false" autocapitalize="off" autocomplete="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Личный пароль"><div class="err" id="pwErr"></div><button class="pri" id="pwGo">Войти</button>';
   }else if(!remoteReady){
     var why=conn==='need'?'На этом устройстве не введён токен GitHub. Без него данные не открываются: они хранятся в закрытом хранилище.':conn==='noacc'?'Токен на этом устройстве не даёт доступа к хранилищу данных '+DATA_REPO.owner+'/'+DATA_REPO.repo+'. Нужен новый токен с доступом к нему.':conn==='bad'?'GitHub не принял токен на этом устройстве.':conn==='rate'?'GitHub временно ограничил запросы.':(conn==='slow'||conn==='err')?'Нет связи с GitHub.':'';
     h=why&&(lockMsg===KILLED||lockMsg===TOKLOST)&&conn==='need'?'<h2 style="margin-top:0">'+(lockMsg===KILLED?'Доступ отключён':'Токен больше не действует')+'</h2>'+note+'<button class="pri" id="lkRetry" style="display:none">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':
@@ -1075,10 +1075,15 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
   }else{
     h='<h2 style="margin-top:0">Защита данных ещё не включена</h2>'+note+'<div class="sub">Откройте страницу на устройстве, где введён токен GitHub, или введите токен ниже: появится шаг включения защиты.</div><div id="ghLock"></div>';
   }
-  b.innerHTML=h;pwEye(b);
+  /* экран входа перерисовывается при каждой проверке связи (раз в минуту, при возврате в окно): если он не изменился —
+     не трогаем, иначе сохраняем выбранное имя и набранный пароль (раньше имя перескакивало на прошлого, а пароль стирался) */
+  if(was&&b._h===h)return;
+  var ow=document.getElementById('pwWho'),op=document.getElementById('pw1'),oa=document.activeElement,keep=was&&b._h?{w:ow&&ow.value,p:op&&op.value,f:oa&&b.contains(oa)?oa.id:''}:null;
+  b.innerHTML=h;b._h=h;pwEye(b);
+  if(keep){var nw0=document.getElementById('pwWho'),np=document.getElementById('pw1');if(nw0&&keep.w&&[].some.call(nw0.options,function(o){return o.value===keep.w}))nw0.value=keep.w;if(np&&keep.p)np.value=keep.p}
   var go=document.getElementById('pwGo'),nw=document.getElementById('pwNew'),p1=document.getElementById('pw1'),pn=document.getElementById('pwName');
   var pwh=document.getElementById('pwWho');
-  if(p1){(pn||(pwh&&!pwh.value?pwh:p1)).focus();p1.addEventListener('keydown',function(e){if(e.key==='Enter')(go||nw).click()})}
+  if(p1){var kf=keep&&keep.f&&document.getElementById(keep.f);(kf||pn||(pwh&&!pwh.value?pwh:p1)).focus();p1.addEventListener('keydown',function(e){if(e.key==='Enter')(go||nw).click()})}
   if(pwh)pwh.addEventListener('change',function(){if(pwh.value)p1.focus()});
   if(go)go.onclick=async function(){
     var pw=p1.value,err=document.getElementById('pwErr'),sel=document.getElementById('pwWho');
@@ -1092,7 +1097,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
         try{localStorage.setItem('zap-who',sel.value)}catch(x){}}
       else r=await unwrapWith(K,remoteFile.u);
       if(!r){err.textContent='Неверный пароль'+(remoteFile.kid?'. Если ключ данных недавно сменили, попросите разработчика задать вам новый пароль.':'');go.disabled=false;return}
-      await storeKey(r.key,remoteFile.salt,r.id,remoteFile.kid);state=emptyState();
+      p1.value='';await storeKey(r.key,remoteFile.salt,r.id,remoteFile.kid);state=emptyState();
       if(!(await absorb(remoteFile)))return;
       dirty=false;openApp();rerender();
       /* вошёл по старой защите — сразу переводим на новую (пароль как раз есть) */
@@ -1118,7 +1123,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
   if(document.getElementById('ghLock'))renderGh(document.getElementById('ghLock'));
   var lr=document.getElementById('lkRetry');if(lr)lr.onclick=function(){conn='connecting';setSt();showLock();pull().then(function(){if(!KEY)showLock()})};
 }
-function openApp(){var was=appVisible();applyPerm();setTimeout(setSt,0);document.getElementById('lockBox').style.display='none';document.getElementById('app').style.display='';document.getElementById('top').style.display='';document.getElementById('menuB').style.display='';applyMenu();if(!was)needScroll=true}
+function openApp(){var was=appVisible();applyPerm();setTimeout(setSt,0);var lb=document.getElementById('lockBox');lb.style.display='none';lb.innerHTML='';lb._h='';document.getElementById('app').style.display='';document.getElementById('top').style.display='';document.getElementById('menuB').style.display='';applyMenu();if(!was)needScroll=true}
 
 /* ---------- таблица дня ---------- */
 var cur=iso(new Date()),RS=null,RE=null,needScroll=true,nar=false,RH=36;
