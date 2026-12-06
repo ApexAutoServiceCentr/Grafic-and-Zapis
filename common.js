@@ -125,6 +125,18 @@ async function apexTokenSave(t){var d=apexTS();
   if(d){try{var r=await d.set(t);if(r&&r.ok){try{localStorage.removeItem('shift-gh-token');localStorage.setItem('shift-gh-tokchg',String(Date.now()))}catch(e){}return}}catch(e){}}
   try{localStorage.setItem('shift-gh-token',t)}catch(e){}}
 async function apexTokenDel(){var d=apexTS();if(d)try{await d.del()}catch(e){}try{localStorage.removeItem('shift-gh-token');localStorage.setItem('shift-gh-tokchg',String(Date.now()))}catch(e){}}
+/* ---------- точное время ----------
+   Правки с разных устройств сливаются по времени правки, поэтому оно не должно зависеть от часов устройства:
+   спешащие часы «выигрывали» бы любой спор, отстающие — молча проигрывали. Время берём с сайта (заголовок Date
+   ответа GitHub Pages) и храним поправку к часам устройства. Пока сайт не ответил — часы устройства как есть. */
+var CLK={off:0,known:false,at:0};
+async function apexClock(){
+  try{var t0=Date.now(),r=await fetch('manifest.webmanifest?clk='+t0,{method:'HEAD',cache:'no-store'}),t1=Date.now(),d=Date.parse(r.headers.get('Date')||'');
+    if(!d||t1-t0>8000)return CLK.known;
+    /* Date — с точностью до секунды (вниз), поэтому +500 мс; расхождение меньше 2 секунд не трогаем */
+    var off=Math.round(d+500-(t0+t1)/2);CLK.off=Math.abs(off)<2000?0:off;CLK.known=true;CLK.at=t1}catch(e){}
+  return CLK.known}
+function apexNow(){return Date.now()+CLK.off}
 var DATA_REPO={owner:'ApexAutoServiceCentr',repo:'Grafic-and-Zapis-data'};
 try{localStorage.removeItem('shift-gh-repo')}catch(e){}
 var repoOk=false;

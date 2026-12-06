@@ -644,7 +644,7 @@ function splitCar(b){if(b.brand!==undefined||b.model!==undefined)return{brand:b.
 function tName(b,short){return b.type==='to'&&b.ton!==undefined&&b.ton!==''?'ТО-'+b.ton:(short?(TS[b.type]||TN[b.type]):TN[b.type])}
 function fkm(k){return k?String(k).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' км':''}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
-function now(){return Date.now()}
+function now(){return apexNow()}
 
 /* ---------- данные ---------- */
 function defCfg(){return{posts:[{id:'p1',name:'Пост 1',kind:'me',emp:[3,6]},{id:'p2',name:'Пост 2',kind:'me',emp:[4,7]},{id:'p3',name:'Пост 3',kind:'me',emp:[5,8]},{id:'p4',name:'Пост 4',kind:'el',emp:[9,10]}],open:540,close:1140,step:30,cap:3,brk:[780,810],msg2:null,svc:null,acc:null,cu:0}}
@@ -708,6 +708,13 @@ function merge(a,b){
   r.cfg=normCfg(r.cfg);return r;
 }
 function canon(s){var ks=Object.keys(s.b).sort(),o={},i,us=s.users||{},uk=Object.keys(us).sort(),uo={};for(i=0;i<ks.length;i++)o[ks[i]]=s.b[ks[i]];for(i=0;i<uk.length;i++)uo[uk[i]]=us[uk[i]];var os=s.o||{},ok=Object.keys(os).sort(),oo={};for(i=0;i<ok.length;i++)oo[ok[i]]=os[ok[i]];var fs=s.fb||{},fo={};Object.keys(fs).sort().forEach(function(k){fo[k]=fs[k]});return JSON.stringify({cfg:s.cfg,b:o,users:uo,o:oo,arc:s.arc||null,fb:fo,keys:s.keys||null})}
+/* время правки из будущего (часы какого-то устройства спешили) — ставим текущее, иначе такую запись уже не исправить.
+   Только когда точное время известно: по часам самого устройства «будущее» может оказаться настоящим. Возвращает, сколько исправлено. */
+var FUT=10*60000;
+function fixFuture(s){if(!CLK.known||!s)return 0;var lim=now()+FUT,t=now(),n=0,k,i,x;
+  function fx(o,f){if(o&&(o[f]||0)>lim){o[f]=t;n++}}
+  ['b','o','users','fb'].forEach(function(g){var m=s[g]||{};for(k in m){x=m[k];fx(x,'u');if(x&&x.h)for(i=0;i<x.h.length;i++)fx(x.h[i],'t');if(x&&x.tries)for(i=0;i<x.tries.length;i++)fx(x.tries[i],'t')}});
+  fx(s.cfg,'cu');return n}
 function purge(s){var lim=now()-90*864e5,k;
   /* отзывы: закрытые старше 90 дней и ошибки старше 60 дней убираем */
   for(k in (s.fb||{})){var f=s.fb[k];if(f.del||((f.st==='done'||f.st==='no')&&(f.u||0)<lim)||(f.k==='err'&&(f.last||f.t)<now()-60*864e5))delete s.fb[k]}for(k in s.b)if(s.b[k].del&&(s.b[k].u||0)<lim)delete s.b[k];for(k in (s.o||{}))if(s.o[k].del&&(s.o[k].u||0)<lim)delete s.o[k]}
@@ -961,8 +968,9 @@ async function absorb(f){
   var rs;
   try{rs=await decryptObj(f,KEY)}catch(e){dropKey();showLock();return false}
   rs.cfg=normCfg(rs.cfg);rs.users=rs.users||{};
+  var fixed=fixFuture(rs)+fixFuture(state);
   var m=merge(state,rs);
-  dirty=canon(m)!==canon(rs);
+  dirty=fixed>0||canon(m)!==canon(rs);
   state=m;arcFix();REV++;
   if(!me()){var gone=state.users[UID];dropKey();state=emptyState();showLock(gone?'Ваш пользователь удалён. Обратитесь к разработчику.':'');return false}
   cacheLocal();applyPerm();
@@ -1806,6 +1814,8 @@ setInterval(async function(){var u=me();if(upAsked||!u||u.pk||!KEY||!canWrite||t
   if(p!==null)commit()},5000);
 
 /* программа для ПК с хранилищем Windows, а ключ ещё в IndexedDB (вход был до обновления программы) — один раз за сеанс просим пароль, чтобы перенести */
+setInterval(function(){if(appVisible())apexClock()},30*60000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&Date.now()-CLK.at>5*60000)apexClock()});
 var winAsked=false;
 setInterval(async function(){var u=me();if(winAsked||!u||!u.pk||!KEY||KSTORE!=='idb'||!DKS()||!appVisible()||!document.getElementById('pwM').hidden)return;winAsked=true;
   await pwDialog('Подтвердите свой пароль — ключ данных на этом компьютере будет защищён Windows. Это нужно один раз.',{ph:'Ваш пароль',check:async function(v){return await unlockRaw(v)?'':'Пароль неверный'}})},7000);
@@ -2085,9 +2095,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menuOpen&&!
 /* ---------- запуск ---------- */
 var rzT=null,rzN=innerWidth<600;addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(function(){var n=innerWidth<600;if(n!==rzN||(appVisible()&&!n&&calcRH()!==RH)){rzN=n;if(appVisible())render()}},150)});
 (async function(){
+  var clk=apexClock();
   if(!window.crypto||!crypto.subtle){document.getElementById('syncSt').textContent='Этот браузер не поддерживает шифрование. Откройте страницу по адресу https:// в современном браузере.';return}
   loadGraphCache();
   await loadKey();
+  await Promise.race([clk,new Promise(function(r){setTimeout(r,2500)})]);
   var t0=await apexTokenLoad();if(t0!==token){token=t0;canWrite=!!token}
   if(KEY&&await loadCache()){openApp();render()}else showLock();
   setSt();

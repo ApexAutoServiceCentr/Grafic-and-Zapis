@@ -71,6 +71,9 @@ iframe.off,.pg.off{visibility:hidden;pointer-events:none;z-index:-1}
 #upd[hidden]{display:none}
 #upd button{font:inherit;border:0;border-radius:9px;padding:7px 14px;background:var(--ac);color:#fff;cursor:pointer;white-space:nowrap}
 #upd button:disabled{opacity:.6;cursor:default}
+#clk{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:10px 12px 10px 16px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-left:4px solid #d97706;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#clk[hidden]{display:none}
+#clk button{font:inherit;border:1px solid var(--bd);border-radius:9px;padding:6px 12px;background:transparent;color:var(--tx);cursor:pointer;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -271,6 +274,19 @@ setInterval(updTry,15000);
 document.addEventListener('visibilitychange',function(){if(document.hidden)updTry();else if(UPD.base!==null)updCheck()});
 addEventListener('online',function(){if(UPD.base!==null)updCheck()});
 setTimeout(updCheck,4000);
+</script>
+<div id="clk" role="alert" hidden><span id="clkT"></span><button type="button" id="clkX">Понятно</button></div>
+<script>
+/* часы устройства сильно расходятся с точным временем (его узнаёт «Запись», см. CLK в common.js) — просим исправить.
+   Программа и так ставит правкам точное время, но неверные часы мешают другим программам и самому сотруднику. */
+var clkHide=false;
+function clkTick(){var c=null;try{c=cw('fz').CLK}catch(e){}var b=document.getElementById('clk');
+  if(clkHide||!c||!c.known||Math.abs(c.off)<5*60000){b.hidden=true;return}
+  var m=Math.round(Math.abs(c.off)/60000),t=m>=1440?Math.round(m/1440)+' дн.':m>=60?Math.floor(m/60)+' ч '+(m%60)+' мин':m+' мин';
+  document.getElementById('clkT').textContent='Часы на этом устройстве '+(c.off>0?'отстают':'спешат')+' на '+t+'. Записи сохраняются с точным временем, но лучше исправьте время в настройках устройства.';
+  b.hidden=false}
+document.getElementById('clkX').onclick=function(){clkHide=true;clkTick()};
+setInterval(clkTick,10000);setTimeout(clkTick,4000);
 </script>
 </body>
 </html>
