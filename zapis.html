@@ -227,6 +227,10 @@ body.no-edit .pe,body.no-del .pdl,body.no-set .pset,body.no-users .pu{display:no
 .ul .un{min-width:180px;font-weight:600}
 .ul .un small{display:block;font-weight:400;color:var(--mu)}
 .dvr .un{min-width:180px;font-weight:600;flex:1}.dvr .un small{display:block;font-weight:400;color:var(--mu)}.dvr label{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:8px}.dvr label.bad{color:var(--danger);font-weight:600}
+.dvc{position:relative;display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);font-size:12px;font-weight:600;color:var(--mu);cursor:help;vertical-align:1px}
+.dvc .tip{display:none;position:absolute;left:0;top:calc(100% + 4px);z-index:30;min-width:230px;max-width:320px;padding:6px 10px;border-radius:8px;background:#222;color:#fff;font-weight:400;font-size:12px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:normal}
+.dvc .tip span{display:block;padding:3px 0}.dvc .tip small{display:block;color:#bbb}
+.dvc:hover .tip,.dvc:focus .tip{display:block}
 .lock label{display:block;font-size:13px;color:var(--mu);margin-top:6px}
 .qw{position:relative;flex:1;min-width:200px;display:flex}
 .qw #q{flex:1;width:100%;padding-right:40px}
@@ -703,7 +707,7 @@ function merge(a,b){
   var ua=a.users||{},ub=b.users||{};
   for(k in ua)r.users[k]=ua[k];
   for(k in ub)if(!r.users[k]||(ub[k].u||0)>(r.users[k].u||0))r.users[k]=ub[k];
-  var da=a.dv||{},db=b.dv||{};r.dv={};for(k in da)r.dv[k]=da[k];for(k in db)if(!r.dv[k]||(db[k].u||0)>(r.dv[k].u||0))r.dv[k]=db[k];
+  var da=a.dv||{},db=b.dv||{};r.dv={};for(k in da)r.dv[k]=da[k];for(k in db){x=r.dv[k];y=db[k];if(!x||(y.kill&&!x.kill)||(!x.kill&&(y.u||0)>(x.u||0)))r.dv[k]=y}
   var fa=a.fb||{},fbb=b.fb||{};r.fb={};for(k in fa)r.fb[k]=fa[k];for(k in fbb)if(!r.fb[k]||(fbb[k].u||0)>(r.fb[k].u||0))r.fb[k]=fbb[k];
   r.arc=arcMax(a.arc,b.arc);if(r.arc)arcDrop(r,r.arc.to);
   if(a.keys||b.keys)r.keys=Object.assign({},a.keys||{},b.keys||{});
@@ -787,7 +791,9 @@ async function encryptObj(obj,key,salt,kid){
   var p=await gz(JSON.stringify(obj)),iv=crypto.getRandomValues(new Uint8Array(12));
   var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,p.b));
   var us=obj.users||{},ul=[],k,e;for(k in us)if(!us[k].del&&(e=entryOf(k,us[k])))ul.push(e);
-  var f={v:2,alg:'PBKDF2-SHA256/AES-GCM-256',it:ITER,z:p.z,salt:salt,u:ul,iv:b64(iv),ct:b64(ct)};kid=kid===undefined?KID:kid;if(kid)f.kid=kid;return f;
+  var f={v:2,alg:'PBKDF2-SHA256/AES-GCM-256',it:ITER,z:p.z,salt:salt,u:ul,iv:b64(iv),ct:b64(ct)};kid=kid===undefined?KID:kid;if(kid)f.kid=kid;
+  /* rv — устройства, у которых владелец удалил токен: открыто, чтобы устройство увидело это и без ключа данных */
+  var dv=obj.dv||{},rv=Object.keys(dv).filter(function(k){return dv[k].kill});if(rv.length)f.rv=rv;return f;
 }
 async function decryptObj(f,key){
   if(f&&f.plain)return JSON.parse(JSON.stringify(f.data));
@@ -807,8 +813,8 @@ async function aesKey(raw){return crypto.subtle.importKey('raw',raw,{name:'AES-G
 async function aesEnc(k,u8){var iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),ct:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,u8)))}}
 async function aesDec(k,iv,ct){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(iv)},k,unb64(ct)))}
 function pubImp(j){return crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:j.x,y:j.y,ext:true},EC,true,[])}
-async function kwKey(priv,pub){var bits=await crypto.subtle.deriveBits({name:'ECDH',public:pub},priv,256),h=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:enc.encode('apex-kw-v3')},h,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function kwKey(priv,pub,info){var bits=await crypto.subtle.deriveBits({name:'ECDH',public:pub},priv,256),h=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:enc.encode(info||'apex-kw-v3')},h,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 /* выдать ключ данных dk на открытый ключ сотрудника */
 async function grantKey(pubJ,dk){var e=await crypto.subtle.generateKey(EC,true,['deriveBits']),k=await kwKey(e.privateKey,await pubImp(pubJ)),ej=await crypto.subtle.exportKey('jwk',e.publicKey);
   var w=await aesEnc(k,await dkRaw(dk));return{eph:{x:ej.x,y:ej.y},kiv:w.iv,kw:w.ct}}
@@ -958,6 +964,7 @@ async function loadGraph(){
 }
 function handleErr(e){var c=e&&e.code;stMsg='';if(c==='auth'){conn='bad';canWrite=false}else if(c==='notoken'){conn='need';canWrite=false}else if(c==='noaccess'){conn='noacc';canWrite=false}else if(c==='ro'){conn='ro';canWrite=false}else if(c==='rate')conn='rate';else conn=remoteReady?'err':'slow'}
 async function absorb(f){
+  if(rvCheck(f))return false;
   if(f.plain||!f.u){
     /* в репозитории ещё открытый файл: пока защита не включена — экран включения, иначе вливаем его записи в зашифрованные */
     if(!KEY||!UID){showLock();return false}
@@ -983,6 +990,7 @@ async function pull(){
   if(syncing||syncTimer)return;
   try{
     var g=await ghGet();
+    if(g.exists&&rvCheck(g.data))return;
     if(!g.exists){remoteSha=null;remoteFile=null;remoteReady=true;if(!KEY||!UID)showLock();setSt();return}
     remoteReady=true;
     if(g.sha!==remoteSha||!KEY){
@@ -1051,7 +1059,8 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
       '<input type="password" id="pw1" placeholder="Личный пароль" autocomplete="current-password"><div class="err" id="pwErr"></div><button class="pri" id="pwGo">Войти</button>';
   }else if(!remoteReady){
     var why=conn==='need'?'На этом устройстве не введён токен GitHub. Без него данные не открываются: они хранятся в закрытом хранилище.':conn==='noacc'?'Токен на этом устройстве не даёт доступа к хранилищу данных '+DATA_REPO.owner+'/'+DATA_REPO.repo+'. Нужен новый токен с доступом к нему.':conn==='bad'?'GitHub не принял токен на этом устройстве.':conn==='rate'?'GitHub временно ограничил запросы.':(conn==='slow'||conn==='err')?'Нет связи с GitHub.':'';
-    h=why?'<h2 style="margin-top:0">Не удалось загрузить данные</h2><div class="err" style="margin:0 0 8px">'+why+'</div><div class="sub">Проверьте интернет и нажмите «Повторить». Если токен вводили на этом устройстве, его можно ввести заново или удалить ниже.</div><button class="pri" id="lkRetry">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':'<div class="sub" style="margin:0">Загрузка…</div>';
+    h=why&&lockMsg===KILLED&&conn==='need'?'<h2 style="margin-top:0">Доступ отключён</h2>'+note+'<button class="pri" id="lkRetry" style="display:none">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':
+      why?'<h2 style="margin-top:0">Не удалось загрузить данные</h2>'+note+'<div class="err" style="margin:0 0 8px">'+why+'</div><div class="sub">Проверьте интернет и нажмите «Повторить». Если токен вводили на этом устройстве, его можно ввести заново или удалить ниже.</div><button class="pri" id="lkRetry">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':'<div class="sub" style="margin:0">Загрузка…</div>';
   }else if(canWrite){
     h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете разработчиком — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль разработчика потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль разработчика, не короче 8 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
   }else{
@@ -1718,9 +1727,13 @@ function pwDialog(title,o){o=o||{};return new Promise(function(res){
 })}
 /* ---------- пользователи (только разработчик) ---------- */
 /* ---------- устройства и токены ----------
-   Каждое устройство с токеном записывает себя в данные (зашифрованно): название, кто на нём последний входил,
-   до какого числа действует его токен и когда оно последний раз синхронизировалось. Владелец видит список в
-   «Пользователях»: по названию находит токен в GitHub и отзывает его, если устройство потеряно или сотрудник ушёл.
+   Каждое устройство с токеном записывает себя в данные (зашифрованно): имя пользователя (по нему же назван токен в GitHub),
+   кто на нём последний входил, до какого числа действует токен и когда устройство последний раз синхронизировалось.
+   Владелец видит список в «Пользователях», по строке на пользователя (счётчик — сколько у него устройств).
+   Сам токен устройство кладёт в данные ещё и зашифрованным на открытые ключи владельцев (tk): прочитать его может
+   только владелец своим паролем — чтобы кнопкой «Удалить токен» отозвать его в GitHub (POST /credentials/revoke).
+   «Удалить токен» помечает устройства пользователя kill; их номера лежат в файле открыто (rv), и устройство, увидев
+   свой номер, стирает у себя токен и ключ данных и тоже просит GitHub отозвать токен.
    Срок токена браузер у GitHub узнать не может (GitHub не отдаёт его страницам) — его вводят вместе с токеном. */
 var DEV_ID=(function(){var i='';try{i=localStorage.getItem('apex-dev-id')||'';if(!i){i='d'+uid();localStorage.setItem('apex-dev-id',i)}}catch(e){}return i})();
 function devKind(){return devName().replace(/ · \d+px$/,'')}
@@ -1728,12 +1741,40 @@ function devKind(){return devName().replace(/ · \d+px$/,'')}
 function devPending(){try{return JSON.parse(localStorage.getItem('apex-dev')||'null')}catch(e){return null}}
 function devSetPending(o){try{localStorage.setItem('apex-dev',JSON.stringify(o))}catch(e){}}
 function devMine(){return (state.dv||{})[DEV_ID]}
-function devTick(){if(!DEV_ID||!KEY||!me()||!canWrite||!remoteReady||tokBad)return;
+/* токен — зашифрованно на открытый ключ каждого владельца; f — отпечаток токена (по нему видно, что токен тот же) */
+var TKF={};
+async function tokFp(t){if(!t)return '';if(!TKF[t])TKF[t]=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(t))).slice(0,9));return TKF[t]}
+function ownerPubs(){var r={},us=state.users||{},k;for(k in us)if(!us[k].del&&us[k].role==='owner'&&us[k].pub)r[k]=us[k].pub;return r}
+function tkFresh(w,o){var a=Object.keys(w||{}),b=Object.keys(o);return a.length===b.length&&b.every(function(k){return w[k]&&w[k].x===o[k].x.slice(0,10)})}
+async function tokSeal(t,o){var w={},k;for(k in o){var e=await crypto.subtle.generateKey(EC,true,['deriveBits']),kk=await kwKey(e.privateKey,await pubImp(o[k]),'apex-tok-v1'),ej=await crypto.subtle.exportKey('jwk',e.publicKey),c=await aesEnc(kk,enc.encode(t));
+  w[k]={x:o[k].x.slice(0,10),eph:{x:ej.x,y:ej.y},iv:c.iv,ct:c.ct}}return w}
+async function myPriv(pw){var u=me();if(!u||!u.pk)return null;try{return await crypto.subtle.importKey('pkcs8',await aesDec(await deriveKey(pw,SALT),u.piv,u.pk),EC,false,['deriveBits'])}catch(e){return null}}
+async function tokOpen(priv,tk){var m=tk&&tk.w&&tk.w[UID];if(!m)return '';try{return dec.decode(await aesDec(await kwKey(priv,await pubImp(m.eph),'apex-tok-v1'),m.iv,m.ct))}catch(e){return ''}}
+/* отозвать токены в GitHub. Запрос без авторизации (так требует GitHub), не больше 60 в час с одного адреса;
+   ok — GitHub принял (202), bad — не признал токен (422), err — нет связи. Владельцу токена GitHub пришлёт письмо. */
+async function ghRevoke(list){try{var r=await fetch('https://api.github.com/credentials/revoke',{method:'POST',headers:{Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({credentials:list}),cache:'no-store',credentials:'omit'});return r.status===202?'ok':r.status===422?'bad':'err'}catch(e){return 'err'}}
+var devBusy=false;
+async function devTick(){if(devBusy||!DEV_ID||!KEY||!me()||!canWrite||!remoteReady||tokBad||!token)return;
   /* имя в списке — имя вошедшего сотрудника (по нему же называют токен в GitHub); auto — имя не вводили вручную, следует за входом */
-  var dv=state.dv=state.dv||{},d=dv[DEV_ID]&&!dv[DEV_ID].del?dv[DEV_ID]:null,P=devPending(),auto=P&&P.n?P.n===me().name:!d||d.auto||d.n===d.k,n=auto?me().name:(P&&P.n)||d.n,exp=P&&P.exp!==undefined?P.exp:(d&&d.exp)||'';
-  if(d&&!P&&d.who===UID&&d.k===devKind()&&d.n===n&&now()-(d.seen||0)<6*36e5)return;
-  dv[DEV_ID]={n:String(n).slice(0,60),auto:auto,exp:devExpOk(exp)?exp:'',who:UID,wn:me().name,k:devKind(),seen:now(),u:now()};
-  try{localStorage.removeItem('apex-dev')}catch(e){}commit()}
+  var dv=state.dv=state.dv||{};if(dv[DEV_ID]&&dv[DEV_ID].kill)return;
+  var d=dv[DEV_ID]&&!dv[DEV_ID].del?dv[DEV_ID]:null,P=devPending(),auto=P&&P.n?P.n===me().name:!d||d.auto||d.n===d.k,n=auto?me().name:(P&&P.n)||d.n,exp=P&&P.exp!==undefined?P.exp:(d&&d.exp)||'';
+  devBusy=true;
+  try{var t=token,fp=await tokFp(t),o=ownerPubs(),ok=d&&d.tk&&d.tk.f===fp&&tkFresh(d.tk.w,o);
+    if(d&&!P&&ok&&d.who===UID&&d.k===devKind()&&d.n===n&&now()-(d.seen||0)<6*36e5)return;
+    var w=ok?d.tk.w:await tokSeal(t,o);
+    dv=state.dv=state.dv||{};if((dv[DEV_ID]&&dv[DEV_ID].kill)||t!==token||!KEY||!me())return;
+    dv[DEV_ID]={n:String(n).slice(0,60),auto:auto,exp:devExpOk(exp)?exp:'',who:UID,wn:me().name,k:devKind(),seen:now(),u:now(),tk:{f:fp,w:w}};
+    try{localStorage.removeItem('apex-dev')}catch(e){}commit()}
+  catch(e){}finally{devBusy=false}}
+/* владелец удалил токен этого устройства: стираем токен и ключ, просим GitHub отозвать токен, новое имя устройства */
+var KILLED='Владелец отключил это устройство: токен GitHub и ключ данных с него удалены. Если это ошибка — попросите владельца выдать новый токен и введите его ниже.';
+function rvCheck(f){if(!DEV_ID||!f||!Array.isArray(f.rv)||f.rv.indexOf(DEV_ID)<0)return false;devKill();return true}
+function devKill(){var t=token;
+  token='';tokBad=false;repoOk=false;canWrite=false;clearTimeout(syncTimer);syncTimer=null;dirty=false;
+  if(t)ghRevoke([t]);
+  apexTokenDel();dropKey();state=emptyState();REV++;remoteFile=null;remoteSha=null;remoteReady=false;conn='need';stMsg='';
+  try{localStorage.removeItem('apex-dev');DEV_ID='d'+uid();localStorage.setItem('apex-dev-id',DEV_ID)}catch(e){}
+  showLock(KILLED);setSt()}
 setInterval(devTick,30000);
 /* сколько дней осталось токену (по дате «до», включительно): null — срок не указан */
 /* дата срока: полная и правдоподобная (браузер считает «0002» годом, пока год вводят по цифре) */
@@ -1741,19 +1782,28 @@ function devExpOk(v){return /^\d{4}-\d\d-\d\d$/.test(v||'')&&+v.slice(0,4)>=2020
 function devDays(exp){if(!devExpOk(exp))return null;var e=new Date(exp+'T23:59:59').getTime();return Math.floor((e-now())/864e5)}
 function devExpTxt(exp){var d=devDays(exp);if(d===null)return 'срок не указан';var t=exp.slice(8,10)+'.'+exp.slice(5,7)+'.'+exp.slice(0,4);return d<0?'истёк '+t:d<=14?'до '+t+' · осталось '+(d+1)+' дн.':'до '+t}
 function devList(){var dv=state.dv||{};return Object.keys(dv).filter(function(k){return !dv[k].del}).map(function(k){return Object.assign({id:k},dv[k])}).sort(function(a,b){return (b.seen||0)-(a.seen||0)})}
-/* предупреждение для общей страницы (index.html): токен этого устройства скоро истечёт; владельцу — и о других устройствах */
+/* по строке на пользователя: устройства с одним именем (один токен на нескольких устройствах) — вместе */
+function devKey(x){return String(x.n||'').trim().toLowerCase()}
+function devGroups(){var g={},r=[];devList().forEach(function(x){var k=devKey(x);if(!g[k]){g[k]={k:k,n:x.n,L:[]};r.push(g[k])}g[k].L.push(x)});
+  r.forEach(function(G){var e=G.L.map(function(x){return x.exp}).filter(devExpOk).sort();G.exp=e[0]||'';G.me=G.L.some(function(x){return x.id===DEV_ID})});return r}
+function devWord(n){var a=n%10,b=n%100;return n+' '+(a===1&&b!==11?'устройство':a>=2&&a<=4&&(b<12||b>14)?'устройства':'устройств')}
+function devWhen(t){return new Date(t||0).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+/* предупреждение для общей страницы (index.html): токен этого устройства скоро истечёт; владельцу — и о других пользователях */
 window.tokNotice=function(){if(!KEY||!me())return '';var m=devMine(),d=m&&!m.del?devDays(m.exp):null,t=[];
   if(d!==null&&d<=14)t.push('Токен GitHub на этом устройстве '+(d<0?'истёк':'действует ещё '+(d+1)+' дн.')+'. '+(can('users')?'Выпустите новый в GitHub и введите его':'Попросите владельца выпустить новый и введите его')+' в меню → «Синхронизация GitHub».');
-  if(can('users')){var o=devList().filter(function(x){var k=devDays(x.exp);return x.id!==DEV_ID&&k!==null&&k<=14});
-    if(o.length)t.push('Скоро перестанут работать токены: '+o.map(function(x){return x.n+' ('+devExpTxt(x.exp)+')'}).join(', ')+'. Список — в «Пользователях».')}
+  if(can('users')){var o=devGroups().filter(function(G){var k=devDays(G.exp);return !(G.me&&G.L.length===1)&&k!==null&&k<=14});
+    if(o.length)t.push('Скоро перестанут работать токены: '+o.map(function(G){return G.n+' ('+devExpTxt(G.exp)+')'}).join(', ')+'. Список — в «Пользователях».')}
   return t.join(' ')};
-function devHtml(){var L=devList();if(!L.length)return '';
-  return '<details class="acc" id="dvD"'+(dvOpen?' open':'')+'><summary>Устройства и токены · '+L.length+'</summary><div class="sub" style="margin:4px 0 6px">По имени пользователя найдите токен в GitHub: Settings → Developer settings → <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Fine-grained tokens</a>. Потеряли устройство или сотрудник ушёл — отзовите его токен там и уберите устройство из списка.</div>'+
-    L.map(function(x){var d=devDays(x.exp),bad=d!==null&&d<=14,u=(state.users||{})[x.who];
-      return '<div class="row dvr"><span class="un">'+esc(x.n)+(x.id===DEV_ID?'<small>это устройство</small>':'')+'<small>'+esc(x.k||'')+' · входил'+(u&&!u.del?' ':' (удалён) ')+esc(x.wn||'?')+' · был '+new Date(x.seen||0).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</small></span>'+
-        '<label class="'+(bad?'bad':'')+'" style="white-space:nowrap">токен '+esc(devExpTxt(x.exp))+' <input type="date" data-dx="'+esc(x.id)+'" value="'+esc(x.exp||'')+'" title="До какого числа действует токен (видно в GitHub)"></label>'+
-        '<button data-dd="'+esc(x.id)+'" class="'+(uDelArm==='dv:'+x.id?'arm':'')+'">'+(uDelArm==='dv:'+x.id?'Точно убрать?':'Убрать')+'</button></div>'}).join('')+'</details>'}
-var uOpen=false,uDelArm=null,uMsg='';
+function devHtml(){var L=devGroups();if(!L.length)return '';
+  return '<details class="acc" id="dvD"'+(dvOpen?' open':'')+'><summary>Устройства и токены · '+L.length+'</summary><div class="sub" style="margin:4px 0 6px">Сотрудник ушёл или потерял телефон — нажмите «Удалить токен»: его устройства сразу отключатся от данных, а сам токен приложение отзовёт в GitHub (нужен ваш пароль). Токен, который приложению неизвестен, удалите в GitHub: Settings → Developer settings → <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Fine-grained tokens</a>.</div>'+
+    L.map(function(G){var d=devDays(G.exp),bad=d!==null&&d<=14,us=state.users||{},last=G.L[0],
+      wn=[];G.L.forEach(function(x){var u=us[x.who],t=(x.wn||'?')+(u&&!u.del?'':' (удалён)');if(wn.indexOf(t)<0)wn.push(t)});
+      var tip=G.L.map(function(x){return '<span>'+esc(x.k||'устройство')+(x.id===DEV_ID?' — это устройство':'')+'<small>входил '+esc(x.wn||'?')+' · был '+devWhen(x.seen)+'</small></span>'}).join('');
+      return '<div class="row dvr"><span class="un">'+esc(G.n)+' <span class="dvc" tabindex="0" aria-label="'+esc(G.L.map(function(x){return x.k||'устройство'}).join(', '))+'">'+devWord(G.L.length)+'<span class="tip" role="tooltip">'+tip+'</span></span>'+(G.me?'<small>в том числе это устройство</small>':'')+'<small>входил '+esc(wn.join(', '))+' · был '+devWhen(last.seen)+'</small></span>'+
+        '<label class="'+(bad?'bad':'')+'" style="white-space:nowrap">токен '+esc(devExpTxt(G.exp))+' <input type="date" data-dx="'+esc(G.k)+'" value="'+esc(G.exp)+'" title="До какого числа действует токен (видно в GitHub)"></label>'+
+        '<button data-dd="'+esc(G.k)+'" class="arm">Удалить токен</button></div>'}).join('')+'<div class="err" id="dvErr"'+(dvOk?' style="color:var(--ok)"':'')+'>'+esc(dvMsg)+'</div></details>'}
+function dvErr(t,ok){var e=document.getElementById('dvErr');if(e){e.style.color=ok?'var(--ok)':'';e.textContent=t}}
+var uOpen=false,uDelArm=null,uMsg='',dvMsg='',dvOk=false;
 function applyUBox(){var t=document.getElementById('uToggle');document.getElementById('uBox').style.display=uOpen?'':'none';t.textContent='Пользователи '+(uOpen?'▾':'▸');t.setAttribute('aria-expanded',uOpen);if(uOpen)renderUsers();fitMenu()}
 function closeU(){if(uOpen){uOpen=false;applyUBox()}}
 function roleSel(id,v){return '<select '+id+'>'+ROLE_ORDER.map(function(k){return '<option value="'+k+'"'+(k===v?' selected':'')+'>'+ROLES[k].n+'</option>'}).join('')+'</select>'}
@@ -1770,16 +1820,16 @@ function renderUsers(){
   h+='<div class="row" style="margin-top:10px"><button id="rotGo">Сменить ключ данных</button></div><div class="sub" style="margin:4px 0 0">Новый ключ получат все пользователи из списка, кроме тех, у кого «старая защита» (им потом нужно задать новый пароль). Удалённые сотрудники не смогут прочитать новые данные, даже если сохранили старый ключ или токен. После удаления пользователя предлагается автоматически. На остальных устройствах нужно будет войти заново.</div></details>';
   h+=accHtml();
   h+=devHtml();
-  document.getElementById('usr').innerHTML=h;uMsg='';pwEye(document.getElementById('usr'));
+  document.getElementById('usr').innerHTML=h;uMsg='';dvMsg='';dvOk=false;pwEye(document.getElementById('usr'));
 }
 function uErr(t,ok){var e=document.getElementById('uErr');if(e){e.style.color=ok?'var(--ok)':'';e.textContent=t}}
 async function setUserPw(id,pw){var w;try{w=await userKeys(pw,SALT,KEY)}catch(e){return 'Не получилось: '+(e&&e.message||'ошибка')}var u=state.users[id];Object.assign(u,w.f);delete u.iv;delete u.w;u.u=now();return ''}
 /* срок токена в списке устройств: сохраняем, когда из поля ушли (или нажали Enter); пока вводят — список не перерисовываем */
 var usrLater=false;
 document.getElementById('usr').addEventListener('focusout',function(e){var t=e.target;if(t.dataset.dx===undefined||!can('users'))return;
-  var x=(state.dv||{})[t.dataset.dx],v=t.value;
-  if(x&&v!==(x.exp||'')){if(v&&!devExpOk(v)){uErr('Проверьте дату: год — четыре цифры, например '+new Date().getFullYear()+'.');t.value=x.exp||'';return}
-    state.dv[t.dataset.dx]=Object.assign({},x,{exp:v,u:now()});commit();uMsg='Срок токена «'+x.n+'» сохранён'}
+  var G=devGroups().filter(function(g){return g.k===t.dataset.dx})[0],v=t.value;
+  if(G&&v!==G.exp){if(v&&!devExpOk(v)){dvErr('Проверьте дату: год — четыре цифры, например '+new Date().getFullYear()+'.');t.value=G.exp;return}
+    G.L.forEach(function(x){var id=x.id;delete x.id;state.dv[id]=Object.assign({},x,{exp:v,u:now()})});commit();dvMsg='Срок токена «'+G.n+'» сохранён';dvOk=true}
   setTimeout(function(){var a=document.activeElement;if(!(a&&a.dataset&&a.dataset.dx!==undefined)){usrLater=false;renderUsers()}},0)});
 document.getElementById('usr').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.dataset.dx!==undefined)e.target.blur()});
 document.getElementById('uToggle').onclick=function(){if(!uOpen&&!(canWrite&&KEY&&can('users')))return;var o=!uOpen;collapseMenuSections();uOpen=o;uDelArm=null;applyUBox()};
@@ -1804,12 +1854,32 @@ document.getElementById('usr').addEventListener('click',async function(e){var t=
     if(u2.role==='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');return}
     if(uDelArm!==id2){uDelArm=id2;renderUsers();return}
     state.users[id2]={id:id2,del:true,u:now(),name:u2.name};uDelArm=null;commit();var _m='Удалён: '+u2.name;renderUsers();uErr(_m,true);
-    var dvs=devList().filter(function(x){return x.who===id2}).map(function(x){return '«'+x.n+'»'});
-    rotateFlow('Удалён: '+u2.name+'. '+(dvs.length?'Отзовите в GitHub токены его устройств: '+dvs.join(', ')+'. ':''));return}
-  if(t.dataset.dd){var di=t.dataset.dd,dx=(state.dv||{})[di];if(!dx)return;if(uDelArm!=='dv:'+di){uDelArm='dv:'+di;renderUsers();return}
-    state.dv[di]={del:true,n:dx.n,u:now()};uDelArm=null;commit();uMsg='Устройство «'+dx.n+'» убрано из списка. Не забудьте отозвать его токен в GitHub.';renderUsers();return}
+    var dvs=devGroups().filter(function(G){return G.L.some(function(x){return x.who===id2})}).map(function(G){return '«'+G.n+'»'});
+    rotateFlow('Удалён: '+u2.name+'. '+(dvs.length?'Удалите и его токен: «Удалить токен» у '+dvs.join(', ')+' в «Устройства и токены». ':''));return}
+  if(t.dataset.dd){devDrop(t.dataset.dd);return}
   if(t.id==='rotGo'){rotateFlow('');return}
 });
+/* «Удалить токен»: устройства пользователя (и все, где введён тот же токен) отключаются, токен отзывается в GitHub */
+async function devDrop(key){var G=devGroups().filter(function(g){return g.k===key})[0];if(!G||!canWrite||!KEY)return;
+  var fps=G.L.map(function(x){return x.tk&&x.tk.f}).filter(Boolean),
+    also=devList().filter(function(x){return devKey(x)!==key&&x.tk&&fps.indexOf(x.tk.f)>=0}),all=G.L.concat(also),
+    sealed=all.filter(function(x){return x.tk&&x.tk.w&&x.tk.w[UID]}),blind=all.filter(function(x){return !(x.tk&&x.tk.w&&x.tk.w[UID])}),
+    self=all.some(function(x){return x.id===DEV_ID}),priv=null;
+  var q='Удалить токен «'+G.n+'»? '+devWord(G.L.length)+' сразу отключатся от данных'+(self?' — в том числе это, на котором вы сейчас':'')+'.'+
+    (also.length?' Тот же токен введён и у: '+also.map(function(x){return x.n}).filter(function(n,i,a){return a.indexOf(n)===i}).join(', ')+' — они тоже отключатся.':'');
+  if(sealed.length&&me().pk){
+    if((await pwDialog(q+' Введите свой пароль — приложение откроет токен и отзовёт его в GitHub.',{ph:'Ваш пароль',check:async function(v){priv=await myPriv(v);return priv?'':'Пароль неверный'}}))===null)return}
+  else if(!(await pwDialog(q+' Сам токен приложению неизвестен (устройства с прошлой версии приложения) — после этого удалите его в GitHub вручную.',{info:true})))return;
+  var toks=[],i,v;if(priv)for(i=0;i<sealed.length;i++){v=await tokOpen(priv,sealed[i].tk);if(v&&toks.indexOf(v)<0)toks.push(v)}
+  all.forEach(function(x){state.dv[x.id]={del:true,kill:true,n:x.n,who:x.who,u:now()}});
+  commit();dvErr('Отключаю устройства…',true);
+  /* сначала записываем отметку в данные (своим токеном — он может быть среди удаляемых), потом отзываем */
+  for(var w=0;(dirty||syncing||syncTimer)&&w<100;w++)await new Promise(function(r){setTimeout(r,150)});
+  var saved=!dirty,res=toks.length?await ghRevoke(toks):'',unk=blind.some(function(x){return !(x.tk&&sealed.some(function(y){return y.tk.f===x.tk.f}))});
+  var m=(saved?'Устройства «'+G.n+'» отключены.':'Отметка записана на этом устройстве и уйдёт в GitHub при следующей связи — тогда устройства «'+G.n+'» отключатся.')+' '+
+    (res==='ok'?'GitHub отзывает токен (на почту аккаунта придёт письмо об этом).':res==='bad'?'GitHub не узнал токен — возможно, он уже удалён. Проверьте список токенов в GitHub.':res==='err'?'Связаться с GitHub для отзыва не получилось — удалите токен «'+G.n+'» в GitHub вручную (устройства, выйдя на связь, тоже попробуют его отозвать).':'Удалите токен «'+G.n+'» в GitHub вручную.')+
+    (res==='ok'&&unk?' Токен с устройств прошлой версии приложению неизвестен — проверьте GitHub.':'');
+  if(self){devKill();return}dvMsg=m;dvOk=res==='ok'&&saved&&!unk;renderUsers()}
 /* ---------- смена ключа данных (только разработчик) ----------
    Новый ключ выдаётся на открытые ключи пользователей с новой защитой; удалённые и пользователи со старой защитой его не получают.
    Сначала записывается zapis.json (с прежними ключами внутри, state.keys), потом перешифровываются график и архив. */
@@ -1932,7 +2002,7 @@ function alertMsg(t){pwDialog(t,{info:true})}
 
 /* ---------- блок синхронизации ---------- */
 function renderGh(box){
-  box.innerHTML='<div class="set"><div class="row"><label style="min-width:90px">Хранилище</label><span>'+esc(GH.owner+'/'+GH.repo)+'</span></div><div class="row"><label style="min-width:90px">Токен</label><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="ghTok" placeholder="'+(token?'токен сохранён на этом устройстве':'github_pat_…')+'" autocomplete="off"><button id="ghSave" class="pri">Сохранить</button><button id="ghDel">Удалить токен</button></div><div class="row"><label style="min-width:90px" for="ghDevN">Пользователь</label><input type="text" id="ghDevN" maxlength="60" placeholder="Имя сотрудника" value="'+esc(((devPending()||{}).n)||(devMine()&&!devMine().del&&!devMine().auto&&devMine().n!==devMine().k&&devMine().n)||(me()&&me().name)||'')+'"></div><div class="row"><label style="min-width:90px" for="ghExp">Токен до</label><input type="date" id="ghExp" value="'+esc(((devPending()||{}).exp)||(devMine()&&!devMine().del&&devMine().exp)||'')+'"><small style="color:var(--mu)">срок действия — GitHub показывает его при создании токена</small></div></div><div class="sub" style="margin-top:8px">Данные хранятся в закрытом хранилище, поэтому токен GitHub нужен на каждом устройстве, даже чтобы смотреть. Токен: Settings → Developer settings → Personal access tokens → Fine-grained tokens, владелец '+esc(GH.owner)+', доступ только к репозиторию '+esc(GH.repo)+', право Contents: Read-only — только смотреть, Read and write — смотреть и записывать. Токен общий с графиком смен и хранится только на этом устройстве. Называйте токен в GitHub по имени пользователя, как здесь, — тогда его легко найти и отозвать.</div>';
+  box.innerHTML='<div class="set"><div class="row"><label style="min-width:90px">Хранилище</label><span>'+esc(GH.owner+'/'+GH.repo)+'</span></div><div class="row"><label style="min-width:90px">Токен</label><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="ghTok" placeholder="'+(token?'токен сохранён на этом устройстве':'github_pat_…')+'" autocomplete="off"><button id="ghSave" class="pri">Сохранить</button><button id="ghDel" title="Токен останется действовать в GitHub — его только сотрут на этом устройстве">Стереть с этого устройства</button></div><div class="row"><label style="min-width:90px" for="ghDevN">Пользователь</label><input type="text" id="ghDevN" maxlength="60" placeholder="Имя сотрудника" value="'+esc(((devPending()||{}).n)||(devMine()&&!devMine().del&&!devMine().auto&&devMine().n!==devMine().k&&devMine().n)||(me()&&me().name)||'')+'"></div><div class="row"><label style="min-width:90px" for="ghExp">Токен до</label><input type="date" id="ghExp" value="'+esc(((devPending()||{}).exp)||(devMine()&&!devMine().del&&devMine().exp)||'')+'"><small style="color:var(--mu)">срок действия — GitHub показывает его при создании токена</small></div></div><div class="sub" style="margin-top:8px">Данные хранятся в закрытом хранилище, поэтому токен GitHub нужен на каждом устройстве, даже чтобы смотреть. Токен: Settings → Developer settings → Personal access tokens → Fine-grained tokens, владелец '+esc(GH.owner)+', доступ только к репозиторию '+esc(GH.repo)+', право Contents: Read-only — только смотреть, Read and write — смотреть и записывать. Токен общий с графиком смен и хранится только на этом устройстве. Называйте токен в GitHub по имени пользователя, как здесь, — тогда его легко найти и отозвать.</div>';
   var gw=null;try{gw=parent.document.getElementById('fg').contentWindow}catch(e){}
   if(me()&&me().role==='owner'&&gw&&gw.gBackup){box.insertAdjacentHTML('beforeend','<div class="set" style="margin-top:8px"><div class="row"><b>Копия графика смен</b></div><div class="row"><button id="gbExp">Скачать копию графика</button><button id="gbImp">Загрузить копию графика…</button><input type="file" id="gbFile" accept="application/json,.json" style="display:none"></div><div class="err" id="gbErr"></div></div>');
     document.getElementById('gbExp').onclick=function(){gw.gBackup.exp()};
@@ -1944,7 +2014,7 @@ function renderGh(box){
     if(de&&!devExpOk(de)){box.insertAdjacentHTML('afterbegin','<div class="err" style="margin:0 0 8px">Проверьте дату «Токен до»: год — четыре цифры, например '+new Date().getFullYear()+'.</div>');return}
     if(dn||de)devSetPending({n:dn,exp:de});
     var t=fv('ghTok').replace(/[\s\u200B-\u200D\u2060\uFEFF"'«»`]/g,'');
-    if(t){token=t;await apexTokenSave(t)}
+    if(t){token=t;await apexTokenSave(t);if(lockMsg===KILLED)lockMsg=''}
     tokBad=false;repoOk=false;canWrite=!!token;remoteSha=null;remoteReady=false;conn='connecting';stMsg='';setSt();renderGh(box);
     pull().then(function(){if(!KEY)showLock();if(tokBad&&box.isConnected)box.insertAdjacentHTML('afterbegin','<div class="err" style="margin:0 0 8px">GitHub не принял этот токен. Скопируйте его ещё раз целиком (начинается с github_pat_ или ghp_) — возможно, он истёк. Пока можно только смотреть.</div>')});
   };

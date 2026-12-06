@@ -1,7 +1,9 @@
 'use strict';
-/* Список устройств и токенов: устройство записывает себя, срок токена, предупреждения, напоминание отозвать
-   токены удалённого сотрудника. Запуск: node tests/run.js 08 */
-const { chromium, ROOT, C, finish, noErrors, site, dev, zev, login, setup } = require('./lib');
+/* Список устройств и токенов: устройство записывает себя, срок токена, предупреждения, строка на пользователя
+   со счётчиком устройств, «Удалить токен» (устройства отключаются, токен отзывается в GitHub). Запуск: node tests/run.js 08 */
+const { chromium, ROOT, C, F, finish, noErrors, site, dev, zev, login, setup, dlg, revoked } = require('./lib');
+/* у устройства свой токен (по умолчанию у всех github_pat_x) */
+const tok = t => `if(!localStorage.getItem('__tk')){localStorage.setItem('__tk','1');localStorage.setItem('shift-gh-token','${t}')}`;
 const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const tick = p => zev(p, () => devTick());
 const pullAll = async (...ps) => { for (const p of ps) { await zev(p, () => pull()); await p.waitForTimeout(1500); } };
@@ -26,7 +28,7 @@ const openUsers = async p => { await p.evaluate(() => showTab('zapis')); await z
   C('при долгом сроке предупреждения нет', !(await banner(a)));
 
   // 2. телефон Петрова с токеном на 5 дней
-  const p = await dev(b, CUR.url);
+  const p = await dev(b, CUR.url, [tok('github_pat_petrov')]);
   await login(p, 'petrov-1'); await openGh(p);
   C('поле «Пользователь» сразу заполнено именем вошедшего', await zev(p, () => document.getElementById('ghDevN').value) === 'Петров');
   await zev(p, (e, d) => { document.getElementById('ghExp').value = d; document.getElementById('ghSave').click(); }, day(5));
@@ -36,21 +38,31 @@ const openUsers = async p => { await p.evaluate(() => showTab('zapis')); await z
   await pullAll(a);
   C('у владельца предупреждение о токене Петрова', /Скоро перестанут работать токены: Петров/.test(await banner(a)));
   await a.click('#clkX'); C('«Понятно» прячет его', !(await banner(a)));
+  C('токен устройства лежит в данных только зашифрованным на ключ владельца', await zev(a, () => { const t = devList().find(x => x.n === 'Петров').tk, o = Object.keys(state.users).find(k => state.users[k].role === 'owner'); return !!t && !!t.f && Object.keys(t.w).join() === o && !JSON.stringify(state).includes('github_pat_petrov'); }));
+
+  // второе устройство Петрова с тем же токеном — в списке одна строка со счётчиком
+  const p2 = await dev(b, CUR.url, [tok('github_pat_petrov')]);
+  await login(p2, 'petrov-1'); await tick(p2); await p2.waitForTimeout(3000);
+  await pullAll(a);
 
   // 3. список в «Пользователях»: свёрнутый раздел после «Доступа к функциям»
   await a.evaluate(() => showTab('zapis')); await zev(a, () => { if (!uOpen) zApi.open('u'); renderUsers(); }); await a.waitForTimeout(300);
   C('«Устройства и токены» — свёрнутый раздел после «Доступа к функциям»', await zev(a, () => { const d = document.getElementById('dvD'), c = document.getElementById('accD'); return !!d && !d.open && !!c && (c.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; }));
   await openUsers(a);
   const rows = await a.z.locator('.dvr').allInnerTexts();
-  C('в списке оба устройства, кто входил и срок', rows.length === 2 && rows.some(r => /ПК ресепшн/.test(r) && /Владелец/.test(r)) && rows.some(r => /Петров/.test(r) && /Петров/.test(r) && /осталось/.test(r)));
-  const pid = await zev(p, () => DEV_ID);
+  C('строка на пользователя: ПК владельца и Петров (одна, хотя устройств два)', rows.length === 2 && rows.some(r => /ПК ресепшн/.test(r) && /Владелец/.test(r) && /1 устройство/.test(r)) && rows.some(r => /Петров/.test(r) && /2 устройства/.test(r) && /осталось/.test(r)));
+  const cnt = a.z.locator('.dvr', { hasText: 'Петров' }).locator('.dvc');
+  C('подсказка счётчика скрыта, пока не навели', !(await cnt.locator('.tip').isVisible()));
+  await cnt.hover();
+  C('наведение на счётчик — подсказка с обоими устройствами', await cnt.locator('.tip').isVisible() && (await cnt.locator('.tip > span').count()) === 2);
+  const pid = await zev(p, () => DEV_ID), pid2 = await zev(p2, () => DEV_ID), pk = 'петров';
   // ввод даты с клавиатуры, год по цифре (так вводит человек; раньше после первой цифры год превращался в 0002)
-  const d90 = day(90), inp = a.z.locator(`[data-dx="${pid}"]`);
+  const d90 = day(90), inp = a.z.locator(`[data-dx="${pk}"]`);
   await inp.click(); await inp.press('ArrowLeft'); await inp.press('ArrowLeft'); await inp.press('ArrowLeft');
   await a.keyboard.type(d90.slice(5, 7) + d90.slice(8, 10) + d90.slice(0, 4), { delay: 120 });
-  C('пока вводят дату, ничего не сохраняется и поле не пропадает', await zev(a, (e, id) => document.activeElement && document.activeElement.dataset.dx === id && state.dv[id].exp !== document.activeElement.value, pid));
+  C('пока вводят дату, ничего не сохраняется и поле не пропадает', await zev(a, (e, [k, id]) => document.activeElement && document.activeElement.dataset.dx === k && state.dv[id].exp !== document.activeElement.value, [pk, pid]));
   await a.keyboard.press('Enter'); await a.waitForTimeout(3500);  // Enter — ввод закончен (как и уход из поля)
-  C('после ввода (Enter) сохранён полный год', await zev(a, (e, id) => state.dv[id].exp, pid) === d90);
+  C('после ввода (Enter) полный год сохранён на обоих устройствах Петрова', await zev(a, (e, ids) => ids.map(id => state.dv[id].exp).join(), [pid, pid2]) === d90 + ',' + d90);
   await pullAll(p);
   C('владелец продлил срок в списке — у Петрова предупреждения больше нет', !(await banner(p)) && (await zev(p, () => devMine().exp)).length === 10);
   await tick(p); await p.waitForTimeout(1000);
@@ -58,25 +70,54 @@ const openUsers = async p => { await p.evaluate(() => showTab('zapis')); await z
 
   // 4. истёкший токен
   await openUsers(a);
-  const bad = a.z.locator(`[data-dx="${pid}"]`); await bad.fill('0027-12-15'); await bad.blur(); await a.waitForTimeout(500);
-  C('год «0027» не принимается — подсказка и прежняя дата', /год — четыре цифры/.test(await zev(a, () => document.getElementById('uErr').textContent)) && await zev(a, (e, id) => state.dv[id].exp, pid) === d90);
+  const bad = a.z.locator(`[data-dx="${pk}"]`); await bad.fill('0027-12-15'); await bad.blur(); await a.waitForTimeout(500);
+  C('год «0027» не принимается — подсказка и прежняя дата', /год — четыре цифры/.test(await zev(a, () => document.getElementById('dvErr').textContent)) && await zev(a, (e, id) => state.dv[id].exp, pid) === d90);
   await openUsers(a);
-  await a.z.locator(`[data-dx="${pid}"]`).fill(day(-1)); await a.z.locator(`[data-dx="${pid}"]`).blur(); await a.waitForTimeout(500);
+  await a.z.locator(`[data-dx="${pk}"]`).fill(day(-1)); await a.z.locator(`[data-dx="${pk}"]`).blur(); await a.waitForTimeout(500);
   C('истёкший срок помечен', /истёк/.test(await a.z.locator('.dvr', { hasText: 'Петров' }).innerText()));
 
-  // 5. удаление сотрудника — напоминание отозвать токены его устройств
-  const uidP = await zev(a, () => Object.keys(state.users).find(k => state.users[k].name === 'Петров'));
+  // 5. «Удалить токен» у пользователя, чей токен приложению неизвестен (устройство прошлой версии)
+  await zev(a, () => { state.dv.dOld = { n: 'Сидоров', k: 'Android · Chrome', who: 'x', wn: 'Сидоров', seen: now(), u: now() }; commit(); });
+  await a.waitForTimeout(2000); await openUsers(a);
+  await a.z.locator('[data-dd="сидоров"]').click(); await a.waitForTimeout(300);
+  C('неизвестный токен: окно без пароля, «удалите его в GitHub вручную»', /Удалить токен «Сидоров»\? 1 устройство.*неизвестен.*вручную/.test(await a.z.locator('#pwT').innerText()) && !(await a.z.locator('#pwI').isVisible()));
+  await a.z.locator('#pwOk').click(); await a.waitForTimeout(4000);
+  C('устройство Сидорова отключено, в GitHub ничего не отправлялось', await zev(a, () => state.dv.dOld.kill === true) && !revoked.length && /Удалите токен «Сидоров» в GitHub вручную/.test(await zev(a, () => document.getElementById('dvErr').textContent)));
+  C('номер отключённого устройства в файле открыто (rv)', (F('zapis.json').rv || []).includes('dOld'));
+
+  // 6. «Удалить токен» Петрова: два устройства, токен отзывается в GitHub
   await openUsers(a);
-  const del = a.z.locator(`[data-ud="${uidP}"]`); await del.click(); await del.click(); await a.waitForTimeout(800);
-  const dt = await a.z.locator('#pwT').innerText();
-  C('при удалении — «отзовите токены его устройств: «Петров»»', /Отзовите в GitHub токены его устройств: «Петров»/.test(dt));
+  await a.z.locator('[data-dd="петров"]').click(); await a.waitForTimeout(300);
+  C('спрашивает пароль владельца, говорит про 2 устройства', /Удалить токен «Петров»\? 2 устройства сразу отключатся.*Введите свой пароль/.test(await a.z.locator('#pwT').innerText()));
+  await dlg(a, 'не-тот-пароль'); await a.waitForTimeout(1500);
+  C('неверный пароль — ничего не удалено', /Пароль неверный/.test(await a.z.locator('#pwE').innerText()) && await zev(a, (e, id) => !state.dv[id].kill, pid));
+  await dlg(a, 'owner-pass-1'); await a.waitForTimeout(5000);
+  C('GitHub получил токен Петрова на отзыв — один раз и без авторизации', revoked.length === 1 && revoked[0].list.join() === 'github_pat_petrov' && !revoked[0].auth);
+  C('строки Петрова больше нет, сообщение об отзыве', !(await a.z.locator('.dvr', { hasText: 'Петров' }).count()) && /Устройства «Петров» отключены\. GitHub отзывает токен/.test(await zev(a, () => document.getElementById('dvErr').textContent)));
+  C('оба устройства Петрова в rv', ['dOld', pid, pid2].every(x => (F('zapis.json').rv || []).includes(x)));
+  C('у владельца всё работает', await zev(a, () => canWrite && !!KEY && token === 'github_pat_x'));
+
+  // устройство Петрова при следующей связи стирает токен и ключ
+  await zev(p, () => pull()); await p.waitForTimeout(2500);
+  C('телефон Петрова: «Доступ отключён», токена и ключа нет', /Доступ отключён/.test(await p.z.locator('#lockBox').innerText()) && await zev(p, (e, id) => !token && !KEY && !canWrite && !localStorage.getItem('shift-gh-token') && DEV_ID !== id, pid));
+  C('устройство само тоже попросило GitHub отозвать свой токен', revoked.length === 2 && revoked[1].list.join() === 'github_pat_petrov' && !revoked[1].auth);
+  C('на экране можно ввести новый токен', await p.z.locator('#ghLock #ghTok').count() === 1);
+  // второе устройство не видело отметку и пытается обновить свою запись — отметка не затирается
+  await zev(p2, () => { state.dv[DEV_ID].seen = 0; devTick(); }); await p2.waitForTimeout(4000);
+  C('второе устройство Петрова тоже отключилось, отметка в файле осталась', await zev(p2, () => !token && !KEY) && (F('zapis.json').rv || []).includes(pid2));
+
+  C('отметку «токен удалён» не перебивает более поздняя запись устройства (например, старой версии)', await zev(a, () => { const m = (x, y) => merge(Object.assign(emptyState(), { dv: x }), Object.assign(emptyState(), { dv: y })).dv.q; return !!m({ q: { del: true, kill: true, u: 1 } }, { q: { n: 'x', u: 2 } }).kill && !!m({ q: { n: 'x', u: 2 } }, { q: { del: true, kill: true, u: 1 } }).kill; }));
+
+  // 7. удаление сотрудника — подсказка удалить и его токен
+  await zev(a, () => { const id = uid(); state.users[id] = { id, name: 'Козлов', role: 'sc', u: now() }; return setUserPw(id, 'kozlov-1').then(commit); });
+  await a.waitForTimeout(2500);
+  const k = await dev(b, CUR.url, [tok('github_pat_kozlov')]); await login(k, 'kozlov-1'); await tick(k); await k.waitForTimeout(3000); await pullAll(a);
+  const uidK = await zev(a, () => Object.keys(state.users).find(k => state.users[k].name === 'Козлов'));
+  await openUsers(a);
+  const del = a.z.locator(`[data-ud="${uidK}"]`); await del.click(); await del.click(); await a.waitForTimeout(800);
+  C('при удалении — «Удалите и его токен: «Удалить токен» у «Козлов»»', /Удалите и его токен: «Удалить токен» у «Козлов»/.test(await a.z.locator('#pwT').innerText()));
   await zev(a, () => document.getElementById('pwNo').click()); await a.waitForTimeout(500);
 
-  // 6. убрать устройство из списка
-  await openUsers(a);
-  const rm = a.z.locator(`[data-dd="${pid}"]`); await rm.click(); await a.z.locator(`[data-dd="${pid}"]`).click(); await a.waitForTimeout(500);
-  C('устройство убрано из списка', !(await a.z.locator('.dvr', { hasText: 'Петров' }).count()) && /отозвать его токен/.test(await zev(a, () => document.getElementById('uErr').textContent)));
-
-  noErrors([a, p]);
+  noErrors([a, p, p2, k]);
   await b.close(); finish();
 })();
