@@ -277,15 +277,17 @@ setTimeout(updCheck,4000);
 </script>
 <div id="clk" role="alert" hidden><span id="clkT"></span><button type="button" id="clkX">Понятно</button></div>
 <script>
-/* часы устройства сильно расходятся с точным временем (его узнаёт «Запись», см. CLK в common.js) — просим исправить.
-   Программа и так ставит правкам точное время, но неверные часы мешают другим программам и самому сотруднику. */
-var clkHide=false;
-function clkTick(){var c=null;try{c=cw('fz').CLK}catch(e){}var b=document.getElementById('clk');
-  if(clkHide||!c||!c.known||Math.abs(c.off)<5*60000){b.hidden=true;return}
-  var m=Math.round(Math.abs(c.off)/60000),t=m>=1440?Math.round(m/1440)+' дн.':m>=60?Math.floor(m/60)+' ч '+(m%60)+' мин':m+' мин';
-  document.getElementById('clkT').textContent='Часы на этом устройстве '+(c.off>0?'отстают':'спешат')+' на '+t+'. Записи сохраняются с точным временем, но лучше исправьте время в настройках устройства.';
-  b.hidden=false}
-document.getElementById('clkX').onclick=function(){clkHide=true;clkTick()};
+/* часы устройства сильно расходятся с точным временем (его узнаёт «Запись», см. CLK в common.js) — просим исправить:
+   программа и так ставит правкам точное время, но неверные часы мешают другим программам и самому сотруднику. */
+var clkHide={};
+/* предупреждения сверху: сбитые часы и скоро истекающий токен GitHub; «Понятно» прячет это сообщение до перезагрузки */
+function clkMsg(){var c=null,z=null,m=[];try{z=cw('fz');c=z.CLK}catch(e){}
+  if(c&&c.known&&Math.abs(c.off)>=5*60000){var n=Math.round(Math.abs(c.off)/60000),t=n>=1440?Math.round(n/1440)+' дн.':n>=60?Math.floor(n/60)+' ч '+(n%60)+' мин':n+' мин';
+    m.push('Часы на этом устройстве '+(c.off>0?'отстают':'спешат')+' на '+t+'. Записи сохраняются с точным временем, но лучше исправьте время в настройках устройства.')}
+  try{var k=z&&z.tokNotice&&z.tokNotice();if(k)m.push(k)}catch(e){}
+  return m.filter(function(x){return !clkHide[x.replace(/\d+ (дн|мин)\./g,'')]})[0]||''}
+function clkTick(){var b=document.getElementById('clk'),t=clkMsg();b.hidden=!t;if(t)document.getElementById('clkT').textContent=t}
+document.getElementById('clkX').onclick=function(){var t=clkMsg();if(t)clkHide[t.replace(/\d+ (дн|мин)\./g,'')]=1;clkTick()};
 setInterval(clkTick,10000);setTimeout(clkTick,4000);
 </script>
 </body>
