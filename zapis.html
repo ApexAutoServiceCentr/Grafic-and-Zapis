@@ -962,7 +962,15 @@ async function loadGraph(){
   }catch(e){}
   gLoading=false;
 }
-function handleErr(e){var c=e&&e.code;stMsg='';if(c==='auth'){conn='bad';canWrite=false}else if(c==='notoken'){conn='need';canWrite=false}else if(c==='noaccess'){conn='noacc';canWrite=false}else if(c==='ro'){conn='ro';canWrite=false}else if(c==='rate')conn='rate';else conn=remoteReady?'err':'slow'}
+/* GitHub перестал принимать токен, с которым устройство работало (токен удалили или истёк срок): данные на устройстве
+   закрываем — стираем ключ, сохранённую копию и токен, на экран входа. Не трогаем только что введённый токен, который
+   ещё ни разу не сработал (опечатка): tokNew. */
+var tokNew=false,TOKLOST='GitHub больше не принимает токен этого устройства — его удалили или закончился его срок. Данные на этом устройстве закрыты. Введите новый токен ниже и войдите заново.';
+function authLost(){if(!token||tokNew)return;
+  token='';tokBad=false;repoOk=false;canWrite=false;clearTimeout(syncTimer);syncTimer=null;clearTimeout(retryTimer);dirty=false;
+  apexTokenDel();dropKey();state=emptyState();REV++;remoteFile=null;remoteSha=null;remoteReady=false;conn='need';stMsg='';
+  showLock(TOKLOST);setSt()}
+function handleErr(e){var c=e&&e.code;stMsg='';if(c==='auth'){conn='bad';canWrite=false;if(token&&!tokNew)setTimeout(authLost,0)}else if(c==='notoken'){conn='need';canWrite=false}else if(c==='noaccess'){conn='noacc';canWrite=false}else if(c==='ro'){conn='ro';canWrite=false}else if(c==='rate')conn='rate';else conn=remoteReady?'err':'slow'}
 async function absorb(f){
   if(rvCheck(f))return false;
   if(f.plain||!f.u){
@@ -990,6 +998,7 @@ async function pull(){
   if(syncing||syncTimer)return;
   try{
     var g=await ghGet();
+    tokNew=false;
     if(g.exists&&rvCheck(g.data))return;
     if(!g.exists){remoteSha=null;remoteFile=null;remoteReady=true;if(!KEY||!UID)showLock();setSt();return}
     remoteReady=true;
@@ -1059,7 +1068,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
       '<input type="password" id="pw1" placeholder="Личный пароль" autocomplete="current-password"><div class="err" id="pwErr"></div><button class="pri" id="pwGo">Войти</button>';
   }else if(!remoteReady){
     var why=conn==='need'?'На этом устройстве не введён токен GitHub. Без него данные не открываются: они хранятся в закрытом хранилище.':conn==='noacc'?'Токен на этом устройстве не даёт доступа к хранилищу данных '+DATA_REPO.owner+'/'+DATA_REPO.repo+'. Нужен новый токен с доступом к нему.':conn==='bad'?'GitHub не принял токен на этом устройстве.':conn==='rate'?'GitHub временно ограничил запросы.':(conn==='slow'||conn==='err')?'Нет связи с GitHub.':'';
-    h=why&&lockMsg===KILLED&&conn==='need'?'<h2 style="margin-top:0">Доступ отключён</h2>'+note+'<button class="pri" id="lkRetry" style="display:none">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':
+    h=why&&(lockMsg===KILLED||lockMsg===TOKLOST)&&conn==='need'?'<h2 style="margin-top:0">'+(lockMsg===KILLED?'Доступ отключён':'Токен больше не действует')+'</h2>'+note+'<button class="pri" id="lkRetry" style="display:none">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':
       why?'<h2 style="margin-top:0">Не удалось загрузить данные</h2>'+note+'<div class="err" style="margin:0 0 8px">'+why+'</div><div class="sub">Проверьте интернет и нажмите «Повторить». Если токен вводили на этом устройстве, его можно ввести заново или удалить ниже.</div><button class="pri" id="lkRetry">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':'<div class="sub" style="margin:0">Загрузка…</div>';
   }else if(canWrite){
     h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете разработчиком — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль разработчика потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль разработчика, не короче 8 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
@@ -2014,7 +2023,7 @@ function renderGh(box){
     if(de&&!devExpOk(de)){box.insertAdjacentHTML('afterbegin','<div class="err" style="margin:0 0 8px">Проверьте дату «Токен до»: год — четыре цифры, например '+new Date().getFullYear()+'.</div>');return}
     if(dn||de)devSetPending({n:dn,exp:de});
     var t=fv('ghTok').replace(/[\s\u200B-\u200D\u2060\uFEFF"'«»`]/g,'');
-    if(t){token=t;await apexTokenSave(t);if(lockMsg===KILLED)lockMsg=''}
+    if(t){token=t;tokNew=true;await apexTokenSave(t);if(lockMsg===KILLED||lockMsg===TOKLOST)lockMsg=''}
     tokBad=false;repoOk=false;canWrite=!!token;remoteSha=null;remoteReady=false;conn='connecting';stMsg='';setSt();renderGh(box);
     pull().then(function(){if(!KEY)showLock();if(tokBad&&box.isConnected)box.insertAdjacentHTML('afterbegin','<div class="err" style="margin:0 0 8px">GitHub не принял этот токен. Скопируйте его ещё раз целиком (начинается с github_pat_ или ghp_) — возможно, он истёк. Пока можно только смотреть.</div>')});
   };

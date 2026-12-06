@@ -1,7 +1,7 @@
 'use strict';
 /* Список устройств и токенов: устройство записывает себя, срок токена, предупреждения, строка на пользователя
    со счётчиком устройств, «Удалить токен» (устройства отключаются, токен отзывается в GitHub). Запуск: node tests/run.js 08 */
-const { chromium, ROOT, C, F, finish, noErrors, site, dev, zev, login, setup, dlg, revoked } = require('./lib');
+const { chromium, ROOT, C, F, finish, noErrors, site, dev, zev, login, setup, dlg, revoked, dead } = require('./lib');
 /* у устройства свой токен (по умолчанию у всех github_pat_x) */
 const tok = t => `if(!localStorage.getItem('__tk')){localStorage.setItem('__tk','1');localStorage.setItem('shift-gh-token','${t}')}`;
 const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
@@ -117,6 +117,19 @@ const openUsers = async p => { await p.evaluate(() => showTab('zapis')); await z
   const del = a.z.locator(`[data-ud="${uidK}"]`); await del.click(); await del.click(); await a.waitForTimeout(800);
   C('при удалении — «Удалите и его токен: «Удалить токен» у «Козлов»»', /Удалите и его токен: «Удалить токен» у «Козлов»/.test(await a.z.locator('#pwT').innerText()));
   await zev(a, () => document.getElementById('pwNo').click()); await a.waitForTimeout(500);
+
+  // 8. токен Козлова удалили в GitHub (401) — его ПК сразу закрывает данные и уходит на вход
+  await k.evaluate(() => showTab('grafik')); await k.waitForTimeout(500);
+  C('до удаления токена Козлов работает', await zev(k, () => !!KEY && !!me() && canWrite) && await k.evaluate(() => cur) === 'grafik');
+  dead.add('github_pat_kozlov');
+  await zev(k, () => pull()); await k.waitForTimeout(2500);
+  C('ПК Козлова: «Токен больше не действует», ключ, копия данных и токен стёрты', /Токен больше не действует/.test(await k.z.locator('#lockBox').innerText()) && await zev(k, () => !KEY && !token && !Object.keys(state.b).length && !localStorage.getItem('zap-cache') && !localStorage.getItem('shift-gh-token')));
+  C('другие вкладки закрыты — открыт экран входа', await k.evaluate(() => cur) === 'zapis' && await zev(k, () => authState()) === 'out');
+  // опечатка в новом токене на рабочем устройстве не выкидывает из программы
+  await openGh(a);
+  await zev(a, () => { document.getElementById('ghTok').value = 'github_pat_typo'; document.getElementById('ghSave').click(); });
+  dead.add('github_pat_typo'); await a.waitForTimeout(3000);
+  C('ошибочный новый токен: вход и ключ остаются, подсказка про токен', await zev(a, () => !!KEY && !!me() && token === 'github_pat_typo') && /GitHub не принял этот токен/.test(await a.z.locator('#ghBox').innerText()));
 
   noErrors([a, p, p2, k]);
   await b.close(); finish();

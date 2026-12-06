@@ -8,13 +8,15 @@ const ROOT = path.resolve(__dirname, '..');
 const OWN = 'ApexAutoServiceCentr', REPO = 'Grafic-and-Zapis-data';
 
 /* ---------- подменённый GitHub: файлы приватного репозитория данных ---------- */
-const files = {}, log = [], revoked = [];
+const files = {}, log = [], revoked = [], dead = new Set();
 let n = 0;
 async function H(route) {
   const q = route.request(), u = new URL(q.url()), m = q.method(), base = '/repos/' + OWN + '/' + REPO;
   const j = (s, b) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(b) });
   /* отзыв токенов (POST /credentials/revoke): запоминаем, что прислали и был ли заголовок авторизации */
   if (u.pathname === '/credentials/revoke' && m === 'POST') { revoked.push({ auth: q.headers()['authorization'] || '', list: JSON.parse(q.postData()).credentials }); return j(202, {}); }
+  /* отозванные токены: GitHub отвечает 401 */
+  if (dead.has((q.headers()['authorization'] || '').replace(/^Bearer /, ''))) return j(401, { message: 'Bad credentials' });
   if (!u.pathname.startsWith(base)) return j(404, {});
   const p = decodeURIComponent(u.pathname.slice(base.length).replace(/^\/contents\/?/, ''));
   if (u.pathname === base) return j(200, {});
@@ -114,4 +116,4 @@ async function setup(p, name, pw) {
 /* ответить в окне ввода пароля */
 async function dlg(p, v) { await p.z.locator('#pwI').fill(v); await p.z.locator('#pwOk').click(); }
 
-module.exports = { chromium, ROOT, H, files, log, revoked, F, C, finish, noErrors, site, oldSite, copySite, dev, zev, gev, reload, login, setup, dlg };
+module.exports = { chromium, ROOT, H, files, log, revoked, dead, F, C, finish, noErrors, site, oldSite, copySite, dev, zev, gev, reload, login, setup, dlg };
