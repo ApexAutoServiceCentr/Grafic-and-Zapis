@@ -40,9 +40,9 @@ jobs:
       - name: Файлы как в репозитории, без замены переносов строк
         run: git config --global core.autocrlf false
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -115,7 +115,7 @@ jobs:
           cp "dist/ApexService-Setup-$APP_VERSION.exe" dist/ApexService-Setup.exe
           sha256sum dist/ApexService-Setup*.exe
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ApexService-Setup-${{ env.APP_VERSION }}
           path: ${{ runner.temp }}/build/dist/ApexService-Setup-${{ env.APP_VERSION }}.exe
