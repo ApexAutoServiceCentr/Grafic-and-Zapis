@@ -61,21 +61,14 @@ jobs:
             echo "::notice::Сайт выкладывает сам GitHub из ветки (Settings → Pages → Source: Deploy from a branch), не дожидаясь тестов. Чтобы сайт выкладывался только после тестов, выберите там «GitHub Actions»."
           fi
 
-  deploy:
+  # архив сайта — отдельным заданием: выкладка в том же задании иногда не видит только что загруженный архив
+  site:
     needs: pages-mode
     if: needs.pages-mode.outputs.mode == 'workflow'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.dep.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -90,5 +83,19 @@ jobs:
         with:
           path: _site/
 
+  deploy:
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
       - id: dep
         uses: actions/deploy-pages@v5
