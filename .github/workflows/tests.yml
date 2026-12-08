@@ -1,5 +1,8 @@
 # Тесты сайта и программы для ПК — при каждой отправке в любую ветку и в pull request.
 # Результат — зелёная галочка или красный крестик у коммита на GitHub. Те же тесты у себя: node tests/run.js
+# Отправка в main: сайт выкладывается на GitHub Pages ТОЛЬКО если тесты прошли.
+# Для этого в настройках репозитория: Settings → Pages → Build and deployment → Source: «GitHub Actions».
+# Пока там стоит «Deploy from a branch», GitHub выкладывает сайт сам, сразу после отправки, а шаг выкладки здесь пропускается.
 name: Тесты
 
 on:
@@ -37,3 +40,55 @@ jobs:
 
       - name: Тесты
         run: node tests/run.js
+
+  # как сейчас выкладывается сайт: workflow — этим файлом (после тестов), legacy — GitHub сам из ветки
+  pages-mode:
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+    outputs:
+      mode: ${{ steps.m.outputs.mode }}
+    steps:
+      - id: m
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || echo unknown)
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [ "$mode" != workflow ]; then
+            echo "::notice::Сайт выкладывает сам GitHub из ветки (Settings → Pages → Source: Deploy from a branch), не дожидаясь тестов. Чтобы сайт выкладывался только после тестов, выберите там «GitHub Actions»."
+          fi
+
+  deploy:
+    needs: pages-mode
+    if: needs.pages-mode.outputs.mode == 'workflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Файлы сайта (без тестов и служебных папок)
+        run: |
+          mkdir _site
+          git archive HEAD | tar -x -C _site
+          rm -rf _site/tests _site/.github _site/.claude
+          ls _site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site/
+
+      - id: dep
+        uses: actions/deploy-pages@v5
