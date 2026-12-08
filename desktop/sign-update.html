@@ -19,7 +19,14 @@
   textarea{width:100%;box-sizing:border-box;height:220px;margin-top:8px;border:1px solid #c5cbd4;border-radius:6px;padding:8px}
   .ok{color:#17803d}.err{color:#c62828}
   .warn{background:#fff6e0;border-color:#f0d58a}
-  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td{padding:3px 6px;border-top:1px solid #eef0f3}td:last-child{font-family:ui-monospace,Consolas,monospace;color:#5b6475}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{padding:4px 6px;border-top:1px solid #eef0f3;text-align:left;vertical-align:top}th{font-weight:600;color:#5b6475;border-top:0}
+  td.h{font-family:ui-monospace,Consolas,monospace;color:#5b6475}
+  .st-same{color:#8a93a3}.st-chg{color:#b45309;font-weight:600}.st-new{color:#1d4ed8;font-weight:600}.st-del{color:#c62828;font-weight:600}
+  details.df{margin:8px 0;border:1px solid #dde1e7;border-radius:8px;background:#fff}details.df summary{cursor:pointer;padding:6px 10px;font-weight:600}
+  pre.diff{margin:0;max-height:480px;overflow:auto;font:12px/1.45 ui-monospace,Consolas,monospace;border-top:1px solid #dde1e7}
+  pre.diff span{display:block;white-space:pre;padding:0 8px}pre.diff .a{background:#e6f6ea}pre.diff .d{background:#fde8e8}pre.diff .g{background:#eef1f5;color:#5b6475}
+  pre.diff i{display:inline-block;width:3.2em;color:#9aa1ab;font-style:normal;user-select:none}
+  label.chk{font-weight:400;display:flex;gap:8px;align-items:flex-start;margin-top:12px}
 </style>
 </head>
 <body>
@@ -37,14 +44,19 @@
 
 <section>
   <h2>2. Подписать новую версию</h2>
-  <div class="sub">Сначала новые файлы программы должны уже лежать на сайте (их выкладывает разработчик кода). Страница скачает их с сайта, посчитает контрольные суммы и подпишет.</div>
+  <div class="sub">Сначала новые файлы программы должны уже лежать на сайте (их выкладывает разработчик кода). Страница скачает их с сайта, сравнит с последней подписанной версией — вы увидите, какие файлы и какие строки в них изменились, — и подпишет ровно то, что вы посмотрели.</div>
   <label for="ver">Номер версии</label>
   <input type="text" id="ver" placeholder="например 1.7.0">
   <label for="notes">Что нового (это увидят сотрудники; подставляется само — можно исправить)</label>
   <input type="text" id="notes">
-  <label for="key">Файл закрытого ключа</label>
-  <input type="file" id="key" accept=".pem">
-  <button id="sign">Подписать</button>
+  <button id="check">Показать изменения</button>
+  <div id="checkOut"></div>
+  <div id="signBox" hidden>
+    <label class="chk"><input type="checkbox" id="seen"> Я посмотрел список изменений, они мне понятны</label>
+    <label for="key">Файл закрытого ключа</label>
+    <input type="file" id="key" accept=".pem">
+    <button id="sign" disabled>Подписать</button>
+  </div>
   <div id="signOut"></div>
 </section>
 
@@ -72,8 +84,8 @@ var local = location.protocol === 'file:';
 var webOk = !!(window.crypto && crypto.subtle);
 if (!local) { $('where').hidden=false; $('where').innerHTML='<b>Эта страница открыта с сайта.</b> Ключ здесь вводить нельзя. Скачайте файл <code>sign-update.html</code> к себе на компьютер и откройте его двойным щелчком.'; }
 async function edOk(){try{await crypto.subtle.generateKey({name:'Ed25519'},true,['sign','verify']);return true}catch(e){return false}}
-edOk().then(function(ok){if(!ok){$('where').hidden=false;$('where').innerHTML+=(local?'':'<br><br>')+'<b>Этот браузер не умеет подписи Ed25519.</b> Откройте страницу в свежем Google Chrome или Microsoft Edge.';$('gen').disabled=$('sign').disabled=true}});
-if (!local) { $('gen').disabled = $('sign').disabled = true; }
+edOk().then(function(ok){if(!ok){$('where').hidden=false;$('where').innerHTML+=(local?'':'<br><br>')+'<b>Этот браузер не умеет подписи Ed25519.</b> Откройте страницу в свежем Google Chrome или Microsoft Edge.';$('gen').disabled=$('sign').disabled=$('check').disabled=true}});
+if (!local) { $('gen').disabled = $('sign').disabled = $('check').disabled = true; }
 /* номер и описание следующей версии подставляет разработчик кода (desktop/next.json на сайте) — их можно исправить перед подписью */
 if (local) get(SITE + 'desktop/next.json').then(function (t) { var n = JSON.parse(t);
   if (!$('ver').value && /^\d+\.\d+\.\d+$/.test(n.version || '')) $('ver').value = n.version;
@@ -104,36 +116,125 @@ async function get(url, bin) {
   return bin ? r.arrayBuffer() : r.text();
 }
 
-$('sign').onclick = async function () {
-  var ver = $('ver').value.trim(), notes = $('notes').value.trim(), f = $('key').files[0];
-  if (!/^\d+\.\d+\.\d+$/.test(ver)) return say('signOut', 'Номер версии — три числа через точку, например 1.7.0', 'err');
-  if (!f) return say('signOut', 'Выберите файл закрытого ключа', 'err');
-  $('sign').disabled = true; say('signOut', 'Скачиваю файлы с сайта и подписываю…');
+/* ---------- что изменилось с последней подписанной версии ----------
+   Список файлов берётся из папки desktop/app в репозитории (GitHub API), прежние тексты файлов — из коммита,
+   в котором последний раз менялся desktop/version.json; их контрольные суммы сверяются с подписанными, так что
+   показывается именно то, что стоит сейчас на компьютерах. Не получилось (нет связи с GitHub) — только суммы. */
+var GH = { api: 'https://api.github.com/repos/ApexAutoServiceCentr/Grafic-and-Zapis', raw: 'https://raw.githubusercontent.com/ApexAutoServiceCentr/Grafic-and-Zapis/' };
+var TEXT = /\.(js|html|css|json|txt)$/i;
+function cmpStr(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+function verGt(a, b) { var x = a.split('.').map(Number), y = String(b || '0.0.0').split('.').map(Number); for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
+async function ghJson(url) { var r = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }); if (!r.ok) throw new Error('GitHub ответил ' + r.status); return r.json(); }
+async function sha(buf) { return hex(await crypto.subtle.digest('SHA-256', buf)); }
+/* построчное сравнение: общие начало и конец отбрасываем, середину — наибольшей общей подпоследовательностью */
+function diffLines(a, b) {
+  var s = 0, e = 0;
+  while (s < a.length && s < b.length && a[s] === b[s]) s++;
+  while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+  var A = a.slice(s, a.length - e), B = b.slice(s, b.length - e), n = A.length, m = B.length, mid = [], i, j;
+  if (n * m > 6e6) { A.forEach(function (x) { mid.push(['d', x]); }); B.forEach(function (x) { mid.push(['a', x]); }); }
+  else {
+    var L = new Uint32Array((n + 1) * (m + 1));
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i * (m + 1) + j] = A[i] === B[j] ? L[(i + 1) * (m + 1) + j + 1] + 1 : Math.max(L[(i + 1) * (m + 1) + j], L[i * (m + 1) + j + 1]);
+    i = 0; j = 0;
+    while (i < n && j < m) { if (A[i] === B[j]) { mid.push(['e', A[i]]); i++; j++; } else if (L[(i + 1) * (m + 1) + j] >= L[i * (m + 1) + j + 1]) mid.push(['d', A[i++]]); else mid.push(['a', B[j++]]); }
+    while (i < n) mid.push(['d', A[i++]]); while (j < m) mid.push(['a', B[j++]]);
+  }
+  return a.slice(0, s).map(function (x) { return ['e', x]; }).concat(mid, a.slice(a.length - e).map(function (x) { return ['e', x]; }));
+}
+/* изменения с тремя строками вокруг, номера строк — старый / новый файл */
+function diffHtml(ops) {
+  var keep = new Array(ops.length).fill(false), k, out = [], lo = 1, ln = 1, gap = false;
+  ops.forEach(function (o, i) { if (o[0] !== 'e') for (k = Math.max(0, i - 3); k <= Math.min(ops.length - 1, i + 3); k++) keep[k] = true; });
+  ops.forEach(function (o, i) {
+    if (keep[i]) {
+      if (gap) out.push('<span class="g">…</span>'); gap = false;
+      var c = o[0] === 'a' ? 'a' : o[0] === 'd' ? 'd' : '', sg = o[0] === 'a' ? '+' : o[0] === 'd' ? '−' : ' ';
+      out.push('<span class="' + c + '"><i>' + (o[0] !== 'a' ? lo : '') + '</i><i>' + (o[0] !== 'd' ? ln : '') + '</i>' + sg + ' ' + esc(o[1].length > 400 ? o[1].slice(0, 400) + ' …' : o[1]) + '</span>');
+    } else gap = true;
+    if (o[0] !== 'a') lo++; if (o[0] !== 'd') ln++;
+  });
+  return out.join('');
+}
+function lines(buf) { var t = new TextDecoder().decode(buf).replace(/\r\n/g, '\n'); return t ? t.replace(/\n$/, '').split('\n') : []; }
+var CHECKED = null;
+function resetSign() { CHECKED = null; $('signBox').hidden = true; $('seen').checked = false; $('sign').disabled = true; $('signOut').innerHTML = ''; }
+$('ver').oninput = function () { if (CHECKED) CHECKED.ver = null; };
+$('seen').onchange = function () { $('sign').disabled = !this.checked; };
+
+$('check').onclick = async function () {
+  var ver = $('ver').value.trim();
+  resetSign();
+  if (!/^\d+\.\d+\.\d+$/.test(ver)) return say('checkOut', 'Номер версии — три числа через точку, например 1.7.0', 'err');
+  $('check').disabled = true; say('checkOut', 'Скачиваю файлы с сайта и сравниваю…');
   try {
-    var k = await readKey(f);
     var old = JSON.parse(await get(SITE + 'desktop/version.json'));
     if (!Array.isArray(old.files) || !old.files.some(function (x) { return x.name === 'main.js'; })) throw new Error('в desktop/version.json на сайте нет списка файлов');
-    var cmp = function (a, b) { return a < b ? -1 : a > b ? 1 : 0; };
-    var names = old.files.map(function (x) { return x.name; }).sort(cmp), files = [];
+    if (!verGt(ver, old.version)) throw new Error('номер ' + ver + ' должен быть больше текущего ' + esc(old.version || '') + ' — иначе программы на компьютерах не обновятся');
+    var oldBy = {}; old.files.forEach(function (x) { oldBy[x.name] = x; });
+    /* список файлов из репозитория: так видны и новые файлы; нет связи с GitHub — список прежней версии */
+    var names, warn = [], base = '';
+    try { names = (await ghJson(GH.api + '/contents/desktop/app?ref=main')).filter(function (x) { return x.type === 'file'; }).map(function (x) { return x.name; }); }
+    catch (e) { names = old.files.map(function (x) { return x.name; }); warn.push('Не получилось узнать у GitHub список файлов (' + esc(e.message) + ') — проверены только файлы прежней версии, новые файлы не видны.'); }
+    try { var cm = await ghJson(GH.api + '/commits?path=desktop/version.json&per_page=1'); base = cm[0] && cm[0].sha || ''; } catch (e) { base = ''; }
+    if (!base) warn.push('Не получилось скачать прежнюю версию файлов из GitHub — видно, какие файлы изменились, но не какие строки.');
+    names.sort(cmpStr);
+    var files = [], rows = [], diffs = [], changed = 0;
     for (var i = 0; i < names.length; i++) {
-      if (!/^[\w.-]+$/.test(names[i])) throw new Error('недопустимое имя файла: ' + names[i]);
-      var buf = await get(SITE + 'desktop/app/' + names[i], true);
-      if (names[i] === 'main.js') {
+      var nm = names[i];
+      if (!/^[\w.-]+$/.test(nm)) throw new Error('недопустимое имя файла: ' + nm);
+      var buf = await get(SITE + 'desktop/app/' + nm, true), h = await sha(buf), o = oldBy[nm], st;
+      if (nm === 'main.js') {
         var mm = /const UPDATE_PUBKEY = '([^']*)'/.exec(new TextDecoder().decode(buf));
-        if (!mm || mm[1] !== k.x) throw new Error(mm && /^[A-Za-z0-9_-]{43}$/.test(mm[1]) ? 'ключ в программе на сайте другой — этот файл ключа не подходит' : 'в программу на сайте ещё не вписан открытый ключ — сначала его должен вписать разработчик кода');
+        if (!mm || !/^[A-Za-z0-9_-]{43}$/.test(mm[1])) throw new Error('в программу на сайте не вписан открытый ключ — сначала его должен вписать разработчик кода');
+        var pubSite = mm[1];
       }
-      files.push({ name: names[i], sha256: hex(await crypto.subtle.digest('SHA-256', buf)), size: buf.byteLength });
+      files.push({ name: nm, sha256: h, size: buf.byteLength });
+      if (!o) { st = '<span class="st-new">новый файл</span>'; changed++; }
+      else if (o.sha256 === h) st = '<span class="st-same">без изменений</span>';
+      else { st = '<span class="st-chg">изменён</span>'; changed++; }
+      if ((!o || o.sha256 !== h) && TEXT.test(nm)) {
+        var before = [];
+        if (o && base) { try { var ob = await (await fetch(GH.raw + base + '/desktop/app/' + nm, { cache: 'no-store' })).arrayBuffer(); before = (await sha(ob)) === o.sha256 ? lines(ob) : null; } catch (e) { before = null; } }
+        if (before) {
+          var ops = diffLines(before, lines(buf)), ad = ops.filter(function (x) { return x[0] === 'a'; }).length, dl = ops.filter(function (x) { return x[0] === 'd'; }).length;
+          st += ' <span class="sub">+' + ad + ' −' + dl + ' строк</span>';
+          diffs.push('<details class="df" open><summary>' + esc(nm) + ' · +' + ad + ' −' + dl + ' строк</summary><pre class="diff">' + diffHtml(ops) + '</pre></details>');
+        }
+      }
+      rows.push('<tr><td>' + esc(nm) + '</td><td>' + st + '</td><td class="h">' + h.slice(0, 12) + '…</td></tr>');
     }
+    old.files.forEach(function (x) { if (names.indexOf(x.name) < 0) { changed++; rows.push('<tr><td>' + esc(x.name) + '</td><td><span class="st-del">удалён</span> <span class="sub">(на компьютерах останется, но не будет обновляться)</span></td><td></td></tr>'); } });
+    var head = changed ? '<p>По сравнению с версией ' + esc(old.version || '') + ' изменено файлов: <b>' + changed + '</b>.</p>' : '<p class="err">Файлы программы не менялись с версии ' + esc(old.version || '') + ' — подписывать нечего.</p>';
+    $('checkOut').innerHTML = head + (warn.length ? '<p class="err">' + warn.join('<br>') + '</p>' : '') +
+      '<table><tr><th>Файл</th><th>Что с ним</th><th>Контрольная сумма</th></tr>' + rows.join('') + '</table>' + diffs.join('') +
+      (diffs.length ? '<p class="sub">Зелёным — добавленные строки, красным — удалённые. Непонятные изменения не подписывайте: спросите разработчика кода, зачем они.</p>' : '');
+    if (changed) { CHECKED = { ver: ver, old: old, files: files, pub: pubSite }; $('signBox').hidden = false; }
+  } catch (e) { say('checkOut', 'Не получилось: ' + esc(e.message || e), 'err'); }
+  $('check').disabled = false;
+};
+
+$('sign').onclick = async function () {
+  var notes = $('notes').value.trim(), f = $('key').files[0];
+  if (!CHECKED || CHECKED.ver !== $('ver').value.trim()) return say('signOut', 'Номер версии изменился — нажмите «Показать изменения» ещё раз', 'err');
+  if (!$('seen').checked) return say('signOut', 'Сначала посмотрите изменения и поставьте галочку', 'err');
+  if (!f) return say('signOut', 'Выберите файл закрытого ключа', 'err');
+  $('sign').disabled = true; say('signOut', 'Подписываю…');
+  try {
+    var k = await readKey(f);
+    if (CHECKED.pub !== k.x) throw new Error('ключ в программе на сайте другой — этот файл ключа не подходит');
+    /* подписываем ровно те файлы, что были показаны; если на сайте они успели поменяться — просим посмотреть заново */
+    for (var i = 0; i < CHECKED.files.length; i++) { var x = CHECKED.files[i]; if ((await sha(await get(SITE + 'desktop/app/' + x.name, true))) !== x.sha256) throw new Error('файл ' + x.name + ' на сайте изменился после просмотра — нажмите «Показать изменения» ещё раз'); }
+    var old = CHECKED.old, files = CHECKED.files, ver = CHECKED.ver;
     var m = { version: ver, notes: notes || old.notes || '', minElectron: old.minElectron || '', installer: old.installer || '', files: files };
     m.sig = b64(await crypto.subtle.sign({ name: 'Ed25519' }, k.key, new TextEncoder().encode(SIG_PREFIX + canon(m, true))));
     var out = JSON.stringify(m, null, 1) + '\n';
     $('signOut').innerHTML = '<p class="ok">Готово: версия ' + esc(ver) + ' подписана.</p>' +
       '<p>Скопируйте текст ниже целиком и отправьте разработчику кода — он заменит им <code>desktop/version.json</code>. Подпись можно показывать: в ней нет ключа.</p>' +
-      '<textarea id="out" readonly>' + esc(out) + '</textarea><button id="copy">Скопировать</button>' +
-      '<p class="sub">Подписаны файлы, которые сейчас лежат на сайте:</p><table>' + files.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + x.sha256.slice(0, 16) + '…</td></tr>'; }).join('') + '</table>';
+      '<textarea id="out" readonly>' + esc(out) + '</textarea><button id="copy">Скопировать</button>';
     $('copy').onclick = function () { $('out').select(); navigator.clipboard.writeText(out).then(function () { $('copy').textContent = 'Скопировано'; }, function () { document.execCommand('copy'); $('copy').textContent = 'Скопировано'; }); };
   } catch (e) { say('signOut', 'Не получилось: ' + esc(e.message || e), 'err'); }
-  $('sign').disabled = false;
+  $('sign').disabled = !$('seen').checked;
 };
 </script>
 </body>
