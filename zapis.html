@@ -402,6 +402,7 @@ body:not(.f-mday) .mdl{text-decoration:none;cursor:default;pointer-events:none}
 .obban button{padding:5px 10px;font-size:13px;flex:none}
 @media (max-width:700px){.obban .obh{display:none}}
 .gor[hidden],.gol[hidden],[data-mgo][hidden]{display:none!important}
+.pwmeter{font-size:12px;color:var(--mu);margin:2px 0 6px}.pwmeter .bar{height:5px;border-radius:3px;background:var(--bd);overflow:hidden;margin-bottom:3px}.pwmeter .bar i{display:block;height:100%;width:0;transition:width .2s}.row>.pwmeter{flex:1 0 100%;order:9;margin:0}
 .pwx{-webkit-text-security:disc;text-security:disc}.pwx.pwshow{-webkit-text-security:none;text-security:none}
 .uth{position:relative;display:flex;gap:2px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:3px;margin-bottom:2px}
 .uth button{position:relative;z-index:1;flex:1;border:0;background:transparent!important;padding:5px 6px;border-radius:7px;font-size:13px;color:var(--mu);text-align:center!important;white-space:nowrap;transition:color .25s}
@@ -1071,7 +1072,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
     h=why&&(lockMsg===KILLED||lockMsg===TOKLOST)&&conn==='need'?'<h2 style="margin-top:0">'+(lockMsg===KILLED?'Доступ отключён':'Токен больше не действует')+'</h2>'+note+'<button class="pri" id="lkRetry" style="display:none">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':
       why?'<h2 style="margin-top:0">Не удалось загрузить данные</h2>'+note+'<div class="err" style="margin:0 0 8px">'+why+'</div><div class="sub">Проверьте интернет и нажмите «Повторить». Если токен вводили на этом устройстве, его можно ввести заново или удалить ниже.</div><button class="pri" id="lkRetry">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':'<div class="sub" style="margin:0">Загрузка…</div>';
   }else if(canWrite){
-    h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете разработчиком — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль разработчика потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль разработчика, не короче 8 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
+    h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете разработчиком — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль разработчика потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль разработчика, не короче 7 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
   }else{
     h='<h2 style="margin-top:0">Защита данных ещё не включена</h2>'+note+'<div class="sub">Откройте страницу на устройстве, где введён токен GitHub, или введите токен ниже: появится шаг включения защиты.</div><div id="ghLock"></div>';
   }
@@ -1082,6 +1083,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
   b.innerHTML=h;b._h=h;pwEye(b);
   if(keep){var nw0=document.getElementById('pwWho'),np=document.getElementById('pw1');if(nw0&&keep.w&&[].some.call(nw0.options,function(o){return o.value===keep.w}))nw0.value=keep.w;if(np&&keep.p)np.value=keep.p}
   var go=document.getElementById('pwGo'),nw=document.getElementById('pwNew'),p1=document.getElementById('pw1'),pn=document.getElementById('pwName');
+  if(nw&&p1)pwMeter(p1);
   var pwh=document.getElementById('pwWho');
   if(p1){var kf=keep&&keep.f&&document.getElementById(keep.f);(kf||pn||(pwh&&!pwh.value?pwh:p1)).focus();p1.addEventListener('keydown',function(e){if(e.key==='Enter')(go||nw).click()})}
   if(pwh)pwh.addEventListener('change',function(){if(pwh.value)p1.focus()});
@@ -1107,7 +1109,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
   if(nw)nw.onclick=async function(){
     var name=(pn.value||'').trim(),a=p1.value,c=document.getElementById('pw2').value,err=document.getElementById('pwErr');
     if(!name){err.textContent='Укажите имя';pn.focus();return}
-    if(a.length<8){err.textContent='Пароль должен быть не короче 8 символов';return}
+    var wk=pwWeak(a);if(wk){err.textContent=wk;return}
     if(a!==c){err.textContent='Пароли не совпадают';return}
     nw.disabled=true;err.textContent='Включаю защиту…';
     try{
@@ -1725,12 +1727,41 @@ function pwEye(root){[].forEach.call((root||document).querySelectorAll('input[ty
 pwEye(document.getElementById('pwM'));
 function pwDisp(el,v){var w=el.parentNode&&el.parentNode.classList.contains('pww')?el.parentNode:el;if(w!==el)el.style.display='';w.style.display=v}
 function pwHide(el){if(el.classList.contains('pwx')&&el.classList.contains('pwshow')&&el.parentNode.classList.contains('pww')){el.classList.remove('pwshow');var b0=el.parentNode.querySelector('.eye');if(b0){b0.innerHTML=EYE;b0.title='Показать пароль'}return}if(el.type==='text'&&!el.classList.contains('pwx')&&el.parentNode.classList.contains('pww')){el.type='password';var b=el.parentNode.querySelector('.eye');if(b){b.innerHTML=EYE;b.title='Показать пароль'}}}
+/* ---------- требования к новому паролю и индикатор надёжности ----------
+   Не короче 7 символов; не один и тот же символ много раз; не из списка самых распространённых паролей,
+   не ряд клавиатуры или алфавита («1234567», «qwertyui», «йцукенг», «abcdefg») и не дата («01011990»). */
+var PW_MIN=7,PW_COMMON=('password password1 password12 password123 passw0rd p@ssw0rd p@ssword qwerty123 qwerty1234 qwerty12 qwe12345 qweasdzxc qazwsxedc '+
+  '1q2w3e4r 1q2w3e4r5t 1q2w3e4r5t6y q1w2e3r4 q1w2e3r4t5 1qaz2wsx zaq12wsx 1qazxsw2 zaq1xsw2 qwer1234 1234qwer asdf1234 1234asdf abc12345 abcd1234 '+
+  'a1b2c3d4 iloveyou princess sunshine football baseball welcome welcome1 letmein1 admin123 administrator monkey123 dragon123 master123 superman '+
+  'trustno1 starwars 123123123 1231234 12341234 123454321 1234554321 11223344 112233445566 147258369 159753456 789456123 741852963 123qwe123 '+
+  'пароль123 пароль1234 парольпароль привет123 любовь123 автосервис apex1234 apexauto').split(' '),
+  PW_ROWS=['01234567890','qwertyuiop','asdfghjkl','zxcvbnm','qazwsxedcrfvtgbyhnujmikolp','abcdefghijklmnopqrstuvwxyz','йцукенгшщзхъ','фывапролджэ','ячсмитьбю','абвгдеёжзийклмнопрстуфхцчшщъыьэюя'];
+function pwWeak(v){v=String(v||'');var l=v.toLowerCase();
+  if(v.length<PW_MIN)return 'Пароль должен быть не короче '+PW_MIN+' символов';
+  if(/^(.)\1+$/.test(v))return 'Пароль из одного повторяющегося символа слишком простой';
+  if(/^(.{1,3})\1+$/.test(v))return 'Пароль из повторяющегося кусочка («'+v.match(/^(.{1,3})\1+$/)[1]+'…») слишком простой';
+  if(PW_COMMON.indexOf(l)>=0)return 'Этот пароль слишком распространённый — его подбирают первым';
+  if(PW_ROWS.some(function(r){return r.indexOf(l)>=0||r.split('').reverse().join('').indexOf(l)>=0}))return 'Ряд клавиш или букв подряд подбирают первым — придумайте другой пароль';
+  if(/^(0[1-9]|[12]\d|3[01])[.\-\/]?(0[1-9]|1[0-2])[.\-\/]?(19|20)\d\d$/.test(v)||/^(19|20)\d\d[.\-\/]?(0[1-9]|1[0-2])[.\-\/]?(0[1-9]|[12]\d|3[01])$/.test(v))return 'Дату (например, день рождения) легко угадать — придумайте другой пароль';
+  return ''}
+/* 0 — не подходит, 1 слабый, 2 средний, 3 хороший, 4 надёжный */
+function pwScore(v){if(pwWeak(v))return 0;var c=[/[a-zа-яё]/,/[A-ZА-ЯЁ]/,/\d/,/[^a-zа-яёA-ZА-ЯЁ\d]/].filter(function(r){return r.test(v)}).length,L=v.length;
+  return Math.max(1,Math.min(4,(L>=10)+(L>=14)+(c>=2)+(c>=3)+(c>=4)))}
+var PW_LVL=[['не подходит','var(--danger)'],['слабый','var(--danger)'],['средний','var(--warn)'],['хороший','var(--ok)'],['надёжный','var(--ok)']];
+/* индикатор под полем нового пароля */
+function pwMeter(inp){if(!inp)return;var w=inp.parentNode&&inp.parentNode.classList.contains('pww')?inp.parentNode:inp,m=w.nextElementSibling;
+  if(!m||!m.classList.contains('pwmeter')){m=document.createElement('div');m.className='pwmeter';m.innerHTML='<div class="bar"><i></i></div><span></span>';w.parentNode.insertBefore(m,w.nextSibling)}
+  function upd(){var v=inp.value,k=pwScore(v),e=pwWeak(v);m.style.display=v?'':'none';var i=m.querySelector('i');i.style.width=(k?k*25:8)+'%';i.style.background=PW_LVL[k][1];
+    m.querySelector('span').textContent='Надёжность: '+PW_LVL[k][0]+(e?' — '+e.charAt(0).toLowerCase()+e.slice(1):k<3?' — добавьте длины, цифр, заглавных букв или знаков':'')}
+  inp.addEventListener('input',upd);upd();return m}
+function pwMeterOff(inp){var w=inp.parentNode&&inp.parentNode.classList.contains('pww')?inp.parentNode:inp,m=w.nextElementSibling;if(m&&m.classList.contains('pwmeter'))m.remove()}
 function pwDialog(title,o){o=o||{};return new Promise(function(res){
   var m=document.getElementById('pwM'),i0=document.getElementById('pwI0'),i1=document.getElementById('pwI'),i2=document.getElementById('pwI2'),er=document.getElementById('pwE'),ok=document.getElementById('pwOk'),no=document.getElementById('pwNo');
   document.getElementById('pwT').textContent=title;i0.value='';i1.value='';i2.value='';er.textContent='';
   i0.placeholder=o.old?'Текущий пароль':'Старый пароль';pwDisp(i0,o.old?'':'none');pwDisp(i2,o.two?'':'none');pwDisp(i1,o.info?'none':'');[i0,i1,i2].forEach(pwHide);i1.placeholder=o.ph||(o.old?'Новый пароль (пусто — убрать пароль)':'Пароль');no.style.display=o.info?'none':'';
+  if(o.meter)pwMeter(i1);else pwMeterOff(i1);
   m.hidden=false;setTimeout(function(){(o.info?ok:o.old?i0:i1).focus()},30);
-  function done(v){m.hidden=true;no.style.display='';pwDisp(i1,'');ok.onclick=no.onclick=m.onkeydown=null;res(v)}
+  function done(v){m.hidden=true;pwMeterOff(i1);no.style.display='';pwDisp(i1,'');ok.onclick=no.onclick=m.onkeydown=null;res(v)}
   async function submit(){var v=i1.value;er.textContent='';if(o.info){done(true);return}
     if(o.old&&!i0.value){er.textContent='Введите старый пароль';return}
     if(o.two&&v!==i2.value){er.textContent='Пароли не совпадают';return}
@@ -1829,12 +1860,12 @@ function renderUsers(){
   ids.forEach(function(k){var u=us[k],self=k===UID;
     var kb=u.pk?(u.kw?'':'<small class="err">нет доступа — задайте новый пароль</small>'):u.w?'<small title="Перейдёт на новую защиту при следующем вводе пароля">старая защита</small>':'<small class="err">нет доступа — задайте новый пароль</small>';
     h+='<div class="row"><span class="un">'+esc(u.name)+(self?'<small>это вы</small>':'')+kb+'</span>'+roleSel('data-ur="'+k+'"'+(self?' disabled':''),u.role)+'<button data-up="'+k+'">Новый пароль</button>'+(self?'':'<button data-ud="'+k+'" class="'+(uDelArm===k?'arm':'')+'">'+(uDelArm===k?'Точно удалить?':'Удалить')+'</button>')+'</div>'});
-  h+='</div><div class="row" style="margin-top:8px"><b>Добавить</b></div><div class="row"><input type="text" id="nuName" maxlength="40" placeholder="Имя, например Петров С." style="max-width:220px">'+roleSel('id="nuRole"','sc')+'<input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="nuPw" placeholder="Пароль, не короче 6 символов" autocomplete="off" style="max-width:240px"><button id="nuGo" class="pri">Добавить</button></div><div class="err" id="uErr">'+esc(uMsg)+'</div>';
+  h+='</div><div class="row" style="margin-top:8px"><b>Добавить</b></div><div class="row"><input type="text" id="nuName" maxlength="40" placeholder="Имя, например Петров С." style="max-width:220px">'+roleSel('id="nuRole"','sc')+'<input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="nuPw" placeholder="Пароль, не короче 7 символов" autocomplete="off" style="max-width:240px"><button id="nuGo" class="pri">Добавить</button></div><div class="err" id="uErr">'+esc(uMsg)+'</div>';
   h+='<div class="sub" style="margin:4px 0 0">Сообщите человеку пароль лично — сменить его он сможет сам через «Сменить мой пароль». Удалённый пользователь больше не войдёт, а на его устройствах произойдёт выход.</div>';
   h+='<div class="row" style="margin-top:10px"><button id="rotGo">Сменить ключ данных</button></div><div class="sub" style="margin:4px 0 0">Новый ключ получат все пользователи из списка, кроме тех, у кого «старая защита» (им потом нужно задать новый пароль). Удалённые сотрудники не смогут прочитать новые данные, даже если сохранили старый ключ или токен. После удаления пользователя предлагается автоматически. На остальных устройствах нужно будет войти заново.</div></details>';
   h+=accHtml();
   h+=devHtml();
-  document.getElementById('usr').innerHTML=h;uMsg='';dvMsg='';dvOk=false;pwEye(document.getElementById('usr'));
+  document.getElementById('usr').innerHTML=h;uMsg='';dvMsg='';dvOk=false;pwEye(document.getElementById('usr'));pwMeter(document.getElementById('nuPw'));
 }
 function uErr(t,ok){var e=document.getElementById('uErr');if(e){e.style.color=ok?'var(--ok)':'';e.textContent=t}}
 async function setUserPw(id,pw){var w;try{w=await userKeys(pw,SALT,KEY)}catch(e){return 'Не получилось: '+(e&&e.message||'ошибка')}var u=state.users[id];Object.assign(u,w.f);delete u.iv;delete u.w;u.u=now();return ''}
@@ -1856,13 +1887,13 @@ document.getElementById('usr').addEventListener('click',async function(e){var t=
   if(t.id==='nuGo'){var name=fv('nuName').trim(),role=fv('nuRole'),pw=fv('nuPw');
     if(!name){uErr('Укажите имя');return}
     if(Object.keys(state.users).some(function(k){var u=state.users[k];return !u.del&&u.name.toLowerCase()===name.toLowerCase()})){uErr('Пользователь с таким именем уже есть');return}
-    if(pw.length<6){uErr('Пароль должен быть не короче 6 символов');return}
+    var wk=pwWeak(pw);if(wk){uErr(wk);return}
     if(!(await needRaw()))return;t.disabled=true;uErr('Добавляю…',true);
     var id=uid();state.users[id]={id:id,name:name,role:role,u:now()};
     var er=await setUserPw(id,pw);if(er){delete state.users[id];uErr(er);t.disabled=false;return}
     commit();var _m='Добавлен: '+name+' · '+ROLES[role].n;renderUsers();uErr(_m,true);return}
   if(t.dataset.up){var u=state.users[t.dataset.up];if(!u||!(await needRaw()))return;
-    var p=await pwDialog('Новый пароль: '+u.name,{two:true,ph:'Новый пароль, не короче 6 символов',check:async function(v){if(v.length<6)return 'Пароль должен быть не короче 6 символов';return await setUserPw(u.id,v)}});
+    var p=await pwDialog('Новый пароль: '+u.name,{two:true,meter:true,ph:'Новый пароль, не короче 7 символов',check:async function(v){var wk=pwWeak(v);if(wk)return wk;return await setUserPw(u.id,v)}});
     if(p!==null){commit();var _m='Пароль для «'+u.name+'» изменён';renderUsers();uErr(_m,true)}return}
   if(t.dataset.ud){var id2=t.dataset.ud,u2=state.users[id2];if(!u2||id2===UID)return;
     if(u2.role==='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');return}
@@ -1993,9 +2024,9 @@ document.getElementById('gToggle').addEventListener('click',closeU,true);
 /* ---------- свой пароль и выход ---------- */
 async function openMyPw(){var u=me();if(!u||!KEY)return;
   if(!canWrite){alertMsg('Сменить пароль можно на устройстве, где введён токен GitHub: новый пароль сохраняется в репозитории.');return}
-  var p=await pwDialog('Сменить мой пароль',{old:true,two:true,ph:'Новый пароль, не короче 6 символов',check:async function(v,o){
+  var p=await pwDialog('Сменить мой пароль',{old:true,two:true,meter:true,ph:'Новый пароль, не короче 7 символов',check:async function(v,o){
     if(!(await unlockRaw(o)))return 'Текущий пароль неверный';
-    if(v.length<6)return 'Новый пароль должен быть не короче 6 символов';
+    var wk=pwWeak(v);if(wk)return wk;
     return await setUserPw(u.id,v)}});
   if(p!==null){commit();alertMsg('Пароль изменён. На других устройствах вы останетесь в системе; при следующем входе — новый пароль.')}}
 document.getElementById('myPw').onclick=openMyPw;
