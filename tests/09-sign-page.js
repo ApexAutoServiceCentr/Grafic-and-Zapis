@@ -85,7 +85,23 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
   ghDown = true; await open(); await check();
   C('без связи с GitHub: предупреждение, но изменённые файлы видны', /Не получилось узнать у GitHub список файлов/.test(await p.innerText('#checkOut')) && /изменён/.test(await row('main.js')));
 
-  // 7. страница с сайта (не с компьютера) — кнопки выключены
+  // 7. новая основа программы: файлы те же, но next.json требует новый Electron и даёт ссылку на установщик
+  ghDown = false;
+  for (const n of fs.readdirSync(APP)) if (!OLD[n]) fs.rmSync(path.join(APP, n)); else fs.writeFileSync(path.join(APP, n), OLD[n]);
+  const INST = 'https://github.com/ApexAutoServiceCentr/Grafic-and-Zapis/releases/latest/download/ApexService-Setup.exe';
+  fs.writeFileSync(path.join(D, 'desktop', 'next.json'), JSON.stringify({ version: '1.2.0', notes: 'Новая основа', minElectron: '45.0.0', installer: 'https://evil.example/setup.exe' }));
+  await open(); await check();
+  C('чужая ссылка на установщик — не подписываю', /не на страницу Releases этого репозитория/.test(await p.innerText('#checkOut')) && await p.locator('#signBox').isHidden());
+  fs.writeFileSync(path.join(D, 'desktop', 'next.json'), JSON.stringify({ version: '1.2.0', notes: 'Новая основа', minElectron: '45.0.0', installer: INST }));
+  await open(); await check();
+  const co = await p.innerText('#checkOut');
+  C('файлы те же, но нужен новый установщик — показано и можно подписать', /изменено файлов: 0, и нужен новый установщик/.test(co) && /Electron не ниже 45\.0\.0 \(было 39\.0\.0\)/.test(co) && co.includes(INST) && await p.locator('#signBox').isVisible());
+  await p.check('#seen'); await p.setInputFiles('#key', keyFile); await p.click('#sign');
+  await p.waitForFunction(() => /Готово|Не получилось/.test(document.getElementById('signOut').textContent), null, { timeout: 30000 });
+  const out2 = JSON.parse(await p.inputValue('#out'));
+  C('в подписанной версии новый Electron и ссылка, подпись верна', out2.minElectron === '45.0.0' && out2.installer === INST && out2.version === '1.2.0' && crypto.verify(null, Buffer.from(SIG_PREFIX + canon(out2, true)), publicKey, Buffer.from(out2.sig, 'base64')));
+
+  // 8. страница с сайта (не с компьютера) — кнопки выключены
   await p.goto(S.url + 'desktop/sign-update.html'); await p.waitForTimeout(800);
   C('открыта с сайта — кнопки выключены', await p.locator('#check').isDisabled() && await p.locator('#gen').isDisabled());
 

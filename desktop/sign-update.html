@@ -63,6 +63,8 @@
 <script>
 'use strict';
 var SITE = 'https://apexautoservicecentr.github.io/Grafic-and-Zapis/';
+/* ссылка на установщик — только страница Releases этого репозитория */
+var INST = /^https:\/\/github\.com\/ApexAutoServiceCentr\/Grafic-and-Zapis\/releases\/[\w.\/-]+\.exe$/;
 /* для проверки страницы: ?base=адрес — откуда брать desktop/ вместо сайта */
 (function(){var b=new URLSearchParams(location.search).get('base');if(b)SITE=b.replace(/\/?$/,'/')})();
 /* та же строка и тот же порядок полей, что в desktop/app/main.js и desktop/sign-update.js — менять только вместе */
@@ -180,6 +182,17 @@ $('check').onclick = async function () {
     if (!base) warn.push('Не получилось скачать прежнюю версию файлов из GitHub — видно, какие файлы изменились, но не какие строки.');
     names.sort(cmpStr);
     var files = [], rows = [], diffs = [], changed = 0;
+    /* новая основа программы (Electron): разработчик кода пишет в next.json, с какой версии Electron работает программа
+       и где взять новый установщик; программы на старом установщике предложат скачать его вместо обычного обновления */
+    var nx = {}; try { nx = JSON.parse(await get(SITE + 'desktop/next.json')); } catch (e) { nx = {}; }
+    var minEl = old.minElectron || '', inst = old.installer || '';
+    if (nx.minElectron != null) { if (!/^\d+\.\d+\.\d+$/.test(nx.minElectron)) throw new Error('в desktop/next.json неверная версия Electron: ' + esc(String(nx.minElectron).slice(0, 30))); minEl = nx.minElectron; }
+    if (nx.installer != null) { if (!INST.test(nx.installer)) throw new Error('в desktop/next.json ссылка на установщик не на страницу Releases этого репозитория — такую не подписываю'); inst = nx.installer; }
+    var elChg = minEl !== (old.minElectron || '') || inst !== (old.installer || '');
+    if (elChg) {
+      rows.push('<tr><td>Нужен новый установщик</td><td><span class="st-chg">изменено</span> Electron не ниже <b>' + esc(minEl || '—') + '</b> (было ' + esc(old.minElectron || '—') + ')' +
+        (inst ? '<br><span class="sub">программы на старом установщике предложат скачать новый: ' + esc(inst) + '</span>' : '<br><span class="err">ссылки на установщик нет — программы скажут только «установите заново»</span>') + '</td><td></td></tr>');
+    }
     for (var i = 0; i < names.length; i++) {
       var nm = names[i];
       if (!/^[\w.-]+$/.test(nm)) throw new Error('недопустимое имя файла: ' + nm);
@@ -205,11 +218,11 @@ $('check').onclick = async function () {
       rows.push('<tr><td>' + esc(nm) + '</td><td>' + st + '</td><td class="h">' + h.slice(0, 12) + '…</td></tr>');
     }
     old.files.forEach(function (x) { if (names.indexOf(x.name) < 0) { changed++; rows.push('<tr><td>' + esc(x.name) + '</td><td><span class="st-del">удалён</span> <span class="sub">(на компьютерах останется, но не будет обновляться)</span></td><td></td></tr>'); } });
-    var head = changed ? '<p>По сравнению с версией ' + esc(old.version || '') + ' изменено файлов: <b>' + changed + '</b>.</p>' : '<p class="err">Файлы программы не менялись с версии ' + esc(old.version || '') + ' — подписывать нечего.</p>';
+    var head = changed || elChg ? '<p>По сравнению с версией ' + esc(old.version || '') + ' изменено файлов: <b>' + changed + '</b>' + (elChg ? ', и нужен новый установщик' : '') + '.</p>' : '<p class="err">Файлы программы не менялись с версии ' + esc(old.version || '') + ' — подписывать нечего.</p>';
     $('checkOut').innerHTML = head + (warn.length ? '<p class="err">' + warn.join('<br>') + '</p>' : '') +
       '<table><tr><th>Файл</th><th>Что с ним</th><th>Контрольная сумма</th></tr>' + rows.join('') + '</table>' + diffs.join('') +
       (diffs.length ? '<p class="sub">Зелёным — добавленные строки, красным — удалённые. Непонятные изменения не подписывайте: спросите разработчика кода, зачем они.</p>' : '');
-    if (changed) { CHECKED = { ver: ver, old: old, files: files, pub: pubSite }; $('signBox').hidden = false; }
+    if (changed || elChg) { CHECKED = { ver: ver, old: old, files: files, pub: pubSite, minEl: minEl, inst: inst }; $('signBox').hidden = false; }
   } catch (e) { say('checkOut', 'Не получилось: ' + esc(e.message || e), 'err'); }
   $('check').disabled = false;
 };
@@ -226,7 +239,7 @@ $('sign').onclick = async function () {
     /* подписываем ровно те файлы, что были показаны; если на сайте они успели поменяться — просим посмотреть заново */
     for (var i = 0; i < CHECKED.files.length; i++) { var x = CHECKED.files[i]; if ((await sha(await get(SITE + 'desktop/app/' + x.name, true))) !== x.sha256) throw new Error('файл ' + x.name + ' на сайте изменился после просмотра — нажмите «Показать изменения» ещё раз'); }
     var old = CHECKED.old, files = CHECKED.files, ver = CHECKED.ver;
-    var m = { version: ver, notes: notes || old.notes || '', minElectron: old.minElectron || '', installer: old.installer || '', files: files };
+    var m = { version: ver, notes: notes || old.notes || '', minElectron: CHECKED.minEl, installer: CHECKED.inst, files: files };
     m.sig = b64(await crypto.subtle.sign({ name: 'Ed25519' }, k.key, new TextEncoder().encode(SIG_PREFIX + canon(m, true))));
     var out = JSON.stringify(m, null, 1) + '\n';
     $('signOut').innerHTML = '<p class="ok">Готово: версия ' + esc(ver) + ' подписана.</p>' +

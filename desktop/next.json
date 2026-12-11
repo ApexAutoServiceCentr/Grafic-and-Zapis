@@ -1,4 +1,6 @@
 {
- "version": "1.8.0",
- "notes": "Ключ данных и токен GitHub на этом компьютере теперь защищены Windows: их не открыть, даже скопировав папку программы на другой компьютер"
+ "version": "1.9.0",
+ "notes": "Программа переведена на новую основу (Electron 45) с актуальными исправлениями безопасности. Нужно один раз установить новый установщик поверх старой версии — данные и вход сохранятся",
+ "minElectron": "45.0.0",
+ "installer": "https://github.com/ApexAutoServiceCentr/Grafic-and-Zapis/releases/latest/download/ApexService-Setup.exe"
 }

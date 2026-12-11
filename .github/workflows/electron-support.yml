@@ -1,0 +1,35 @@
+# Сколько ещё поддерживается Electron, на котором собирается программа для ПК.
+# Раз в неделю (и при изменении сборки установщика). За 60 дней до конца поддержки открывает задачу
+# на вкладке Issues — GitHub пришлёт письмо. Когда Electron обновят, задача закроется сама.
+# Подробности — в .github/electron-support.js
+name: Поддержка Electron
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'   # понедельник, 04:17 UTC (09:17 по Астане)
+  push:
+    branches: [main]
+    paths: ['.github/workflows/desktop-installer.yml', '.github/electron-support.js', '.github/workflows/electron-support.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: electron-support
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Проверка срока поддержки
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/electron-support.js

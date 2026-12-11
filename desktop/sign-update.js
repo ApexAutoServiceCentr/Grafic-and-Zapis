@@ -75,7 +75,13 @@ if (cmd === 'keygen') {
     const buf = fs.readFileSync(path.join(APP_DIR, name));
     return { name, sha256: crypto.createHash('sha256').update(buf).digest('hex'), size: buf.length };
   });
-  const m = { version, notes: notes != null ? notes : (old.notes || ''), minElectron: old.minElectron || '', installer: old.installer || '', files };
+  /* новая основа программы (Electron) и ссылка на новый установщик — из desktop/next.json, как на странице подписи */
+  let nx = {}; try { nx = JSON.parse(fs.readFileSync(path.join(__dirname, 'next.json'), 'utf8')); } catch (e) {}
+  let minElectron = old.minElectron || '', installer = old.installer || '';
+  if (nx.minElectron != null) { if (!/^\d+\.\d+\.\d+$/.test(nx.minElectron)) die('в desktop/next.json неверная версия Electron'); minElectron = nx.minElectron; }
+  if (nx.installer != null) { if (!/^https:\/\/github\.com\/ApexAutoServiceCentr\/Grafic-and-Zapis\/releases\/[\w./-]+\.exe$/.test(nx.installer)) die('в desktop/next.json ссылка на установщик не на страницу Releases этого репозитория'); installer = nx.installer; }
+  if (minElectron !== (old.minElectron || '')) console.log('Нужен новый установщик: Electron не ниже ' + minElectron + (installer ? ', ссылка ' + installer : ', ссылки на установщик нет'));
+  const m = { version, notes: notes != null ? notes : (old.notes || ''), minElectron, installer, files };
   m.sig = crypto.sign(null, Buffer.from(SIG_PREFIX + canon(m, true), 'utf8'), priv).toString('base64');
   if (!verify(m, x)) die('подпись не прошла проверку — version.json не записан');
   fs.writeFileSync(MANIFEST, JSON.stringify(m, null, 1) + '\n');

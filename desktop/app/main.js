@@ -250,17 +250,20 @@ ipcMain.on('user', (e, u) => { if (!appView || e.sender !== appView.webContents)
    Просить их может только сайт программы в главном окне. */
 const SECRETS = { key: 'key.bin', token: 'token.bin' };
 const secretFile = (n) => path.join(app.getPath('userData'), SECRETS[n]);
-function secretStoreOk() {
-  try { return safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'); } catch (e) { return false; }
+/* асинхронные функции safeStorage (с Electron 45; прежние синхронные убирают в Electron 46).
+   Файлы, зашифрованные прежней версией программы, они читают так же. */
+async function secretStoreOk() {
+  try { return (await safeStorage.isAsyncEncryptionAvailable()) && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'); } catch (e) { return false; }
 }
-ipcMain.handle('secret', (e, cmd, name, val) => {
-  if (!appView || e.sender !== appView.webContents || !e.senderFrame || !isOwn(e.senderFrame.url) || !Object.prototype.hasOwnProperty.call(SECRETS, name) || !secretStoreOk()) return { ok: false };
+ipcMain.handle('secret', async (e, cmd, name, val) => {
+  if (!appView || e.sender !== appView.webContents || !e.senderFrame || !isOwn(e.senderFrame.url) || !Object.prototype.hasOwnProperty.call(SECRETS, name)) return { ok: false };
+  if (!(await secretStoreOk())) return { ok: false };
   const f = secretFile(name);
   try {
-    if (cmd === 'get') return { ok: true, v: fs.existsSync(f) ? safeStorage.decryptString(fs.readFileSync(f)) : '' };
+    if (cmd === 'get') return { ok: true, v: fs.existsSync(f) ? (await safeStorage.decryptStringAsync(fs.readFileSync(f))).result : '' };
     if (cmd === 'set') {
       if (typeof val !== 'string' || !val || val.length > 4096) return { ok: false };
-      fs.writeFileSync(f + '.tmp', safeStorage.encryptString(val));
+      fs.writeFileSync(f + '.tmp', await safeStorage.encryptStringAsync(val));
       fs.renameSync(f + '.tmp', f);
       return { ok: true };
     }
