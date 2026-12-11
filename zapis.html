@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-QtyQ/SHrS9r3nbsIFDQ7nNphFIZNIBxUU9voKtKDVBo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -2165,11 +2166,13 @@ function fbWhen(t){var d=new Date(t);return d.getDate()+' '+MN[d.getMonth()]+' '
 function renderFb(){var L=fbShown(),h='';
   if(!L.length)h='<div class="sub">'+(fbList().length?'Здесь ничего нет — смените фильтр.':'Пока пусто. Сотрудники пишут через меню пользователя → «Сообщить о проблеме или идее», ошибки приложения попадают сюда сами.')+'</div>';
   else{h='<div class="fbl">';L.forEach(function(f){var cl=f.st==='done'||f.st==='no';
-    h+='<div class="fbi'+(cl?' closed':'')+'"><div class="fbh"><span class="fbk '+f.k+'">'+FBK[f.k]+'</span><span>'+fbWhen(f.t)+(f.k==='err'&&f.n>1?' · повторялась '+f.n+' раз, последний — '+fbWhen(f.last):'')+'</span><span>'+esc(f.k==='err'?(f.who||[f.by]).join(', '):f.by||'')+'</span>'+(f.tab?'<span>вкладка «'+esc(f.tab)+'»</span>':'')+'<span>'+esc(f.dev||'')+'</span></div>';
+    /* данные пишут все сотрудники — в разметку только известные виды, числа и экранированный текст */
+    var fk=Object.prototype.hasOwnProperty.call(FBK,f.k)?f.k:'bug',fn=Math.max(1,Math.floor(+f.n)||1);
+    h+='<div class="fbi'+(cl?' closed':'')+'"><div class="fbh"><span class="fbk '+fk+'">'+FBK[fk]+'</span><span>'+fbWhen(f.t)+(fk==='err'&&fn>1?' · повторялась '+fn+' раз, последний — '+fbWhen(f.last):'')+'</span><span>'+esc(f.k==='err'?(f.who||[f.by]).join(', '):f.by||'')+'</span>'+(f.tab?'<span>вкладка «'+esc(f.tab)+'»</span>':'')+'<span>'+esc(f.dev||'')+'</span></div>';
     h+='<div class="fbt">'+esc(f.txt)+'</div>';
     if(f.k==='err'&&(f.src||f.stack))h+='<div class="fbe">'+esc((f.src?f.src+'\n':'')+(f.stack||''))+'</div>';
     if(f.note)h+='<div class="sub" style="margin:0 0 8px">Ответ: '+esc(f.note)+'</div>';
-    h+='<div class="fbst" data-id="'+f.id+'">'+Object.keys(FBS).map(function(s){return '<button type="button" data-st="'+s+'"'+(f.st===s?' class="on"':'')+(canWrite?'':' disabled')+'>'+FBS[s]+'</button>'}).join('')+'</div></div>'});h+='</div>'}
+    h+='<div class="fbst" data-id="'+esc(f.id)+'">'+Object.keys(FBS).map(function(s){return '<button type="button" data-st="'+s+'"'+(f.st===s?' class="on"':'')+(canWrite?'':' disabled')+'>'+FBS[s]+'</button>'}).join('')+'</div></div>'});h+='</div>'}
   document.getElementById('fbBody').innerHTML=h;
   document.querySelectorAll('#fbK button').forEach(function(b){b.classList.toggle('on',b.dataset.k===fbF.k)});document.querySelectorAll('#fbS button').forEach(function(b){b.classList.toggle('on',b.dataset.s===fbF.s)})}
 function openFb(){if(!feat('fb'))return;fbOpen=true;menuOpen=false;applyMenu();document.getElementById('fbRep').hidden=false;renderFb();document.getElementById('fbX').focus()}

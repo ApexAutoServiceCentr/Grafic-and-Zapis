@@ -91,6 +91,8 @@ async function dev(b, url, init) {
   await c.addInitScript(() => { if (!localStorage.getItem('shift-gh-token') && !localStorage.getItem('__wintok') && !localStorage.getItem('__notok')) localStorage.setItem('shift-gh-token', 'github_pat_x'); });
   for (const s of init || []) await c.addInitScript(s);
   const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+  /* политика безопасности что-то заблокировала (скрипт, запрос) — тоже ошибка */
+  p.on('console', m => { if (/Content Security Policy/i.test(m.text())) p.errs.push('CSP: ' + m.text().slice(0, 300)); });
   await p.goto(url + 'index.html'); await p.waitForTimeout(2500); p.z = p.frameLocator('#fz');
   return p;
 }

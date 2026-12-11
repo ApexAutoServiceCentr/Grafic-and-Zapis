@@ -11,6 +11,11 @@ for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).sort()) {
   [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m, i) => { try { new Function(m[1]); } catch (e) { bad.push('скрипт ' + (i + 1) + ': ' + e.message); } });
   C(f + (bad.length ? ' — ' + bad.join('; ') : ''), !bad.length);
 }
+/* политика безопасности страниц: суммы встроенных скриптов совпадают (иначе пересчитать: node tests/csp-update.js) */
+const CSP = require('./csp-update.js');
+for (const f of CSP.PAGES) { const s = fs.readFileSync(path.join(ROOT, f), 'utf8'), cur = CSP.current(s);
+  C(f + ': политика безопасности ' + (cur ? (cur === CSP.tag(s) ? 'актуальна' : 'устарела — запустите node tests/csp-update.js') : 'отсутствует'), cur && cur === CSP.tag(s) && s.indexOf(cur) < s.indexOf('<script'));
+  C(f + ': нет встроенных обработчиков вида on…= в разметке', !/<[a-z][^>]*\son[a-z]+=/i.test(s.replace(/<script[\s\S]*?<\/script>/g, ''))); }
 for (const f of ['common.js', 'sw.js', 'desktop/app/main.js', 'desktop/app/preload.js', 'desktop/app/menu-preload.js', 'desktop/app/title-preload.js', 'desktop/installer/loader.js', 'desktop/sign-update.js']) {
   let e = '';
   try { new Function(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^#!.*\n/, '')); } catch (x) { e = x.message; }

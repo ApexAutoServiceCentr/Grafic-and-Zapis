@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-Xg8UnuGh9ph03sO/yPSAhvI6eTkilR1Y1zfmWDSFl0o=' 'sha256-DWaeo/eZLQU1cjavYefrZ8L2P7s1VJQM3aizjWsYz+Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Обращения</title>
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
@@ -237,7 +238,7 @@ td a.tel{color:inherit;text-decoration:none}
 
 <dialog id="nd" aria-labelledby="ndT"><div class="dlg">
 <div class="mh"><div class="t" id="ndT">Новое обращение</div><button type="button" id="ndX" aria-label="Закрыть">✕</button></div>
-<form class="og" id="nF" autocomplete="off" onsubmit="return false">
+<form class="og" id="nF" autocomplete="off">
 <div class="f"><label for="nWay">Способ</label><select id="nWay"></select></div>
 <div class="f"><label for="nCl">Клиент</label><input type="text" id="nCl" name="ob-cl-x" maxlength="60" placeholder="Имя" autocomplete="off"></div>
 <div class="f"><label for="nPh">Телефон</label><div class="ph"><span class="pre">+7</span><input type="tel" id="nPh" name="ob-ph-x" inputmode="numeric" maxlength="18" placeholder="701 123 45 67" autocomplete="off"></div></div>
@@ -453,6 +454,8 @@ function newDlg(){var z=Z();if(!z||!z.ok()||!z.f().add)return;editId=null;var L=
 window.obNew=function(){if(Z()&&Z().ok())newDlg();else setTimeout(window.obNew,300)};
 $('nB').onclick=newDlg;
 $('ndX').onclick=function(){$('nd').close()};
+/* Enter в поле формы не отправляет её (раньше — onsubmit в разметке; встроенные обработчики запрещены политикой безопасности) */
+$('nF').addEventListener('submit',function(e){e.preventDefault()});
 /* окно закрывается только крестиком или после сохранения: ни клик мимо, ни Esc его не закрывают */
 $('nd').addEventListener('cancel',function(e){e.preventDefault()});
 $('nTy').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;setTy(nTy===b.dataset.ty?'':b.dataset.ty)});
