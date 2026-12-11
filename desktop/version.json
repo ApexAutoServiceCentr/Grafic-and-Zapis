@@ -1,8 +1,8 @@
 {
- "version": "1.8.0",
- "notes": "Ключ данных и токен GitHub на этом компьютере теперь защищены Windows: их не открыть, даже скопировав папку программы на другой компьютер",
- "minElectron": "39.0.0",
- "installer": "",
+ "version": "1.9.0",
+ "notes": "Программа переведена на новую основу (Electron 45) с актуальными исправлениями безопасности. Нужно один раз установить новый установщик поверх старой версии — данные и вход сохранятся",
+ "minElectron": "45.0.0",
+ "installer": "https://github.com/ApexAutoServiceCentr/Grafic-and-Zapis/releases/latest/download/ApexService-Setup.exe",
  "files": [
   {
    "name": "icon.ico",
@@ -11,8 +11,8 @@
   },
   {
    "name": "main.js",
-   "sha256": "dc4245be50d5f498809b6c01d99796c0ec236d3d8cd04f280ae71adb2be6a560",
-   "size": 32491
+   "sha256": "9e58f7220a3e9dea50ccc430d23e7d7fdce03f7cc2690edfe81fc43209d6102b",
+   "size": 32847
   },
   {
    "name": "menu-preload.js",
@@ -50,5 +50,5 @@
    "size": 1041
   }
  ],
- "sig": "DKt/XrtfSQ1tvdAhdbVcDttptNloNWF6lKuufk/UEtX1s2GcIG27DTmi0q1rYzzw2ky3Pbj2ikNmMDw7v6BMCg=="
+ "sig": "1mrSXVY1xVfpFP0y6rj16naqxHW90k7QUlAOtBznXanImdXw34cgEtEYxzhczGWhKabiqv31sOWCZq01uThmCg=="
 }
