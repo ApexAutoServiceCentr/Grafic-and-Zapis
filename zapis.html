@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-g21oxChYoSvA6VJkiMheG9qhdnxt7mpf8eZ3ehoeBYw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-5D/R/OxwsWAKxptI6LBTevq79acgmIOug4t6gozvjmM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -301,6 +301,10 @@ body.no-load .ldr{display:none!important}
 /* отзывы и ошибки */
 .fbl{display:flex;flex-direction:column;gap:10px;max-width:980px}
 #fbRep .lrh{position:relative;padding-right:46px}#fbX{position:absolute;top:0;right:0}
+#jrRep .lrh{position:relative;padding-right:46px}#jrX{position:absolute;top:0;right:0}#jrW{max-width:220px}
+.jrd{margin:14px 0 4px}.jri{display:flex;gap:10px;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--bd,#e5e7eb)}.jrt{min-width:44px;color:var(--mu);font-variant-numeric:tabular-nums}.jr-bad{color:var(--warn)}.jrw{min-width:200px}.jra{flex:1;min-width:220px}.jr-del{color:var(--danger,#dc2626)}.jr-acc{color:var(--ac)}
+body:not(.f-jr) #jrToggle{display:none}
+@media (max-width:600px){#jrG{max-width:100%;overflow-x:auto;scrollbar-width:none}#jrG button{white-space:nowrap}#jrRep h2{width:100%}}
 @media (max-width:600px){#fbK{max-width:100%;overflow-x:auto;scrollbar-width:none}#fbK button{white-space:nowrap}#fbRep h2{width:100%}}
 .fbi{border:1px solid var(--bd);border-radius:10px;background:var(--card);padding:10px 12px}
 .fbi.closed{opacity:.6}
@@ -450,7 +454,7 @@ body:not(.f-card) #fCard{display:none!important}
 <div id="qRes"></div>
 <div id="menu" class="menu" style="display:none">
 <div id="roNote" class="sub" style="display:none;margin:4px 0 8px;color:var(--warn,#b45309)">На этом устройстве не введён токен GitHub, поэтому правки недоступны. Введите токен в разделе «Синхронизация GitHub».</div>
-<div class="mlbl">Общее</div><div class="tools"><button id="goStaff" class="pset">Сотрудники и посты ↗</button><button id="goMode" class="pset">Режим работы ↗</button><button id="uToggle" class="pu" aria-expanded="false">Пользователи ▸</button><button id="gToggle" aria-expanded="false" style="display:none">Синхронизация GitHub ▸</button><button id="fbToggle" type="button">Отзывы и ошибки</button></div>
+<div class="mlbl">Общее</div><div class="tools"><button id="goStaff" class="pset">Сотрудники и посты ↗</button><button id="goMode" class="pset">Режим работы ↗</button><button id="uToggle" class="pu" aria-expanded="false">Пользователи ▸</button><button id="gToggle" aria-expanded="false" style="display:none">Синхронизация GitHub ▸</button><button id="fbToggle" type="button">Отзывы и ошибки</button><button id="jrToggle" type="button">Журнал действий</button></div>
 <div class="mlbl gol">График смен</div><div class="tools gor"><button type="button" data-mgo="grafik:b" data-need="graf">Режимы корректировки ↗</button><button type="button" data-mgo="grafik:exp" data-need="exp">Скачать график ↗</button></div><div class="mlbl gol">Обращения</div><div class="tools gor"><button type="button" data-mgo="obr:rep" data-need="rep">Отчёт по обращениям ↗</button></div>
 <div class="mlbl ldr">Запись на сервис</div><div class="tools ldr"><button id="msToggle" class="pset" aria-expanded="false">Шаблоны сообщений ▸</button><button id="ldToggle" class="ldr" aria-expanded="false">Отчёт загрузки цеха ▸</button><button id="zrToggle" type="button">Отчёт по записям</button><span id="meInfo" hidden></span><button id="myPw" hidden></button><button id="outB" hidden></button></div>
 <div id="uBox" class="pu" style="display:none;margin-bottom:12px"><div class="set" id="usr"></div></div>
@@ -535,6 +539,11 @@ body:not(.f-card) #fCard{display:none!important}
 <div class="zseg" id="fbS" role="group" aria-label="Статус"><button type="button" data-s="open" class="on">Не закрытые</button><button type="button" data-s="all">Все</button></div>
 <span style="flex:1"></span><button type="button" id="fbCopy" title="Скопировать не закрытые — чтобы вставить в чат с Claude">Скопировать для Claude</button><button type="button" id="fbX" aria-label="Закрыть">✕</button></div>
 <div id="fbBody"></div></div>
+<div id="jrRep" class="lrep" role="dialog" aria-modal="true" aria-labelledby="jrTi" hidden>
+<div class="lrh"><h2 id="jrTi">Журнал действий</h2><div class="zseg" id="jrG" role="group" aria-label="Что показать"><button type="button" data-g="" class="on">Всё</button><button type="button" data-g="in">Входы</button><button type="button" data-g="acc">Пользователи и доступ</button><button type="button" data-g="del">Удаления</button><button type="button" data-g="oth">Остальное</button></div>
+<select id="jrW" aria-label="Сотрудник"></select><span style="flex:1"></span><button type="button" id="jrX" aria-label="Закрыть">✕</button></div>
+<div class="sub" style="margin:0 0 8px">Видит только разработчик. Входы хранятся 60 дней, остальное — год.</div>
+<div id="jrBody"></div></div>
 
 
 <script src="common.js?v=4"></script>
@@ -581,12 +590,12 @@ window.zApi={
   posts:function(){return JSON.parse(JSON.stringify(state.cfg.posts))},
   cap:function(){return state.cfg.cap},
   kinds:function(){return KINDS},
-  setEmpPost:function(eid,pid){if(!this.can('set'))return 'Нет прав';var ch=false;state.cfg.posts.forEach(function(p){var b=(p.emp||[]).length;p.emp=(p.emp||[]).filter(function(x){return x!==eid});if(p.id===pid)p.emp.push(eid);if(p.emp.length!==b||p.id===pid)ch=true});if(ch)cfgTouch();return ''},
-  rename:function(i,n){if(!this.can('set'))return 'Нет прав';var p=state.cfg.posts[i];if(!p)return '';p.name=String(n||'').trim().slice(0,20)||'Пост';cfgTouch();return ''},
-  kind:function(i,k){if(!this.can('set'))return 'Нет прав';var p=state.cfg.posts[i];if(!p||!KINDS[k])return '';p.kind=k;cfgTouch();return ''},
-  add:function(k){if(!this.can('set'))return 'Нет прав';var c=state.cfg;c.posts.push({id:'p'+uid(),name:'Пост '+(c.posts.length+1),kind:KINDS[k]?k:'me',emp:[]});cfgTouch();return ''},
-  up:function(i){if(!this.can('set'))return 'Нет прав';var c=state.cfg;if(i<1||i>=c.posts.length)return '';var x=c.posts[i];c.posts[i]=c.posts[i-1];c.posts[i-1]=x;cfgTouch();return ''},
-  del:function(i){if(!this.can('set'))return 'Нет прав';var c=state.cfg,p=c.posts[i];if(!p)return '';if(futureOn(p.id))return 'На «'+p.name+'» есть записи на сегодня или позже. Сначала перенесите их на другие посты.';if(c.posts.length<=1)return 'Должен остаться хотя бы один пост';c.posts.splice(i,1);cfgTouch();return ''},
+  setEmpPost:function(eid,pid){if(!this.can('set'))return 'Нет прав';var ch=false;state.cfg.posts.forEach(function(p){var b=(p.emp||[]).length;p.emp=(p.emp||[]).filter(function(x){return x!==eid});if(p.id===pid)p.emp.push(eid);if(p.emp.length!==b||p.id===pid)ch=true});if(ch)cfgTouch('посты и сотрудники');return ''},
+  rename:function(i,n){if(!this.can('set'))return 'Нет прав';var p=state.cfg.posts[i];if(!p)return '';p.name=String(n||'').trim().slice(0,20)||'Пост';cfgTouch('посты и сотрудники');return ''},
+  kind:function(i,k){if(!this.can('set'))return 'Нет прав';var p=state.cfg.posts[i];if(!p||!KINDS[k])return '';p.kind=k;cfgTouch('посты и сотрудники');return ''},
+  add:function(k){if(!this.can('set'))return 'Нет прав';var c=state.cfg;c.posts.push({id:'p'+uid(),name:'Пост '+(c.posts.length+1),kind:KINDS[k]?k:'me',emp:[]});cfgTouch('посты и сотрудники');return ''},
+  up:function(i){if(!this.can('set'))return 'Нет прав';var c=state.cfg;if(i<1||i>=c.posts.length)return '';var x=c.posts[i];c.posts[i]=c.posts[i-1];c.posts[i-1]=x;cfgTouch('посты и сотрудники');return ''},
+  del:function(i){if(!this.can('set'))return 'Нет прав';var c=state.cfg,p=c.posts[i];if(!p)return '';if(futureOn(p.id))return 'На «'+p.name+'» есть записи на сегодня или позже. Сначала перенесите их на другие посты.';if(c.posts.length<=1)return 'Должен остаться хотя бы один пост';c.posts.splice(i,1);cfgTouch('посты и сотрудники');return ''},
   open:function(k,a){if(k==='card'){ccOpen(a||'');return}if(k==='rem'){try{parent.tabGo('rem')}catch(e){}return}menuOpen=true;applyMenu();collapseMenuSections();if(k==='fb'){openFb();return}var b=document.getElementById({u:'uToggle',g:'gToggle',ms:'msToggle',ld:'ldToggle',zr:'zrToggle'}[k]||'gToggle');if(b&&(k==='g'||getComputedStyle(b).display!=='none'))b.click()},
   masterDay:function(id,d){openMD(id,d)},
   logout:function(){doLogout()},
@@ -716,20 +725,23 @@ function merge(a,b){
   var fa=a.fb||{},fbb=b.fb||{};r.fb={};for(k in fa)r.fb[k]=fa[k];for(k in fbb)if(!r.fb[k]||(fbb[k].u||0)>(r.fb[k].u||0))r.fb[k]=fbb[k];
   r.arc=arcMax(a.arc,b.arc);if(r.arc)arcDrop(r,r.arc.to);
   if(a.keys||b.keys)r.keys=Object.assign({},a.keys||{},b.keys||{});
+  if(a.jr||b.jr){var ja=a.jr||{},jb=b.jr||{};r.jr={};for(k in ja)r.jr[k]=ja[k];for(k in jb)if(!r.jr[k]||(jb[k].t||0)>(r.jr[k].t||0))r.jr[k]=jb[k]}
   r.cfg=normCfg(r.cfg);return r;
 }
-function canon(s){var ks=Object.keys(s.b).sort(),o={},i,us=s.users||{},uk=Object.keys(us).sort(),uo={};for(i=0;i<ks.length;i++)o[ks[i]]=s.b[ks[i]];for(i=0;i<uk.length;i++)uo[uk[i]]=us[uk[i]];var os=s.o||{},ok=Object.keys(os).sort(),oo={};for(i=0;i<ok.length;i++)oo[ok[i]]=os[ok[i]];var fs=s.fb||{},fo={};Object.keys(fs).sort().forEach(function(k){fo[k]=fs[k]});var dv=s.dv||{},dvo={};Object.keys(dv).sort().forEach(function(k){dvo[k]=dv[k]});return JSON.stringify({cfg:s.cfg,b:o,users:uo,o:oo,arc:s.arc||null,fb:fo,keys:s.keys||null,dv:dvo})}
+function canon(s){var ks=Object.keys(s.b).sort(),o={},i,us=s.users||{},uk=Object.keys(us).sort(),uo={};for(i=0;i<ks.length;i++)o[ks[i]]=s.b[ks[i]];for(i=0;i<uk.length;i++)uo[uk[i]]=us[uk[i]];var os=s.o||{},ok=Object.keys(os).sort(),oo={};for(i=0;i<ok.length;i++)oo[ok[i]]=os[ok[i]];var fs=s.fb||{},fo={};Object.keys(fs).sort().forEach(function(k){fo[k]=fs[k]});var dv=s.dv||{},dvo={};Object.keys(dv).sort().forEach(function(k){dvo[k]=dv[k]});var jo=null;if(s.jr){jo={};Object.keys(s.jr).sort().forEach(function(k){jo[k]=s.jr[k]})}return JSON.stringify({cfg:s.cfg,b:o,users:uo,o:oo,arc:s.arc||null,fb:fo,keys:s.keys||null,dv:dvo,jr:jo})}
 /* время правки из будущего (часы какого-то устройства спешили) — ставим текущее, иначе такую запись уже не исправить.
    Только когда точное время известно: по часам самого устройства «будущее» может оказаться настоящим. Возвращает, сколько исправлено. */
 var FUT=10*60000;
 function fixFuture(s){if(!CLK.known||!s)return 0;var lim=now()+FUT,t=now(),n=0,k,i,x;
   function fx(o,f){if(o&&(o[f]||0)>lim){o[f]=t;n++}}
   ['b','o','users','fb','dv'].forEach(function(g){var m=s[g]||{};for(k in m){x=m[k];fx(x,'u');fx(x,'seen');if(x&&x.h)for(i=0;i<x.h.length;i++)fx(x.h[i],'t');if(x&&x.tries)for(i=0;i<x.tries.length;i++)fx(x.tries[i],'t')}});
+  for(k in (s.jr||{})){fx(s.jr[k],'t');fx(s.jr[k],'t0')}
   fx(s.cfg,'cu');return n}
 function purge(s){var lim=now()-90*864e5,k;
   /* отзывы: закрытые старше 90 дней и ошибки старше 60 дней убираем */
   for(k in (s.fb||{})){var f=s.fb[k];if(f.del||((f.st==='done'||f.st==='no')&&(f.u||0)<lim)||(f.k==='err'&&(f.last||f.t)<now()-60*864e5))delete s.fb[k]}for(k in s.b)if(s.b[k].del&&(s.b[k].u||0)<lim)delete s.b[k];for(k in (s.o||{}))if(s.o[k].del&&(s.o[k].u||0)<lim)delete s.o[k];/* отключённые устройства («Удалить токен») помним год: устройство, пролежавшее выключенным дольше 90 дней, при выходе на связь всё равно увидит отметку */
-  for(k in (s.dv||{}))if(s.dv[k].del&&(s.dv[k].u||0)<(s.dv[k].kill?now()-365*864e5:lim))delete s.dv[k]}
+  for(k in (s.dv||{}))if(s.dv[k].del&&(s.dv[k].u||0)<(s.dv[k].kill?now()-365*864e5:lim))delete s.dv[k];
+  jrPurge(s)}
 /* ================= архив =================
    Записи (по дате визита) и закрытые обращения старше года раз в день переносятся из zapis.json в archive/zapis-ГГГГ.json
    (зашифрованы тем же ключом). Так основной файл не растёт и приложение не тормозит на телефонах.
@@ -1048,7 +1060,7 @@ async function syncNow(){
 var REV=0;
 function commit(){REV++;dirty=true;cacheLocal();schedSync();rerender()}
 function applyPerm(){var B=document.body.classList,w=canWrite&&KEY;
-  ['wa','tpl','load','mday','move','zrep','card','rem','fb'].forEach(function(k){B.toggle('f-'+k,feat(k))});B.toggle('f-card',feat('card')&&!noCli());if(typeof renderCnt==='function'&&appVisible())renderCnt();B.toggle('f-row',feat('load')||feat('zrep')||(feat('card')&&!noCli())||feat('rem')||(feat('tpl')&&w&&can('set')));
+  ['wa','tpl','load','mday','move','zrep','card','rem','fb'].forEach(function(k){B.toggle('f-'+k,feat(k))});B.toggle('f-jr',!!(me()&&me().role==='owner'));if(typeof jrOpen!=='undefined'&&jrOpen&&!B.contains('f-jr'))closeJr();B.toggle('f-card',feat('card')&&!noCli());if(typeof renderCnt==='function'&&appVisible())renderCnt();B.toggle('f-row',feat('load')||feat('zrep')||(feat('card')&&!noCli())||feat('rem')||(feat('tpl')&&w&&can('set')));
   B.toggle('no-load',!can('edit'));if(typeof ldOpen!=='undefined'&&ldOpen&&!can('edit')){ldOpen=false;applyLdBox()}
   B.toggle('no-edit',!(w&&can('edit')));B.toggle('no-del',!(w&&can('del')));B.toggle('no-set',!(w&&can('set')));B.toggle('no-users',!(w&&can('users')));
   var rn=document.getElementById('roNote');if(rn)rn.style.display=KEY&&!canWrite&&(can('edit')||can('set')||can('users'))?'':'none';
@@ -1103,10 +1115,10 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
         r=o1&&o1.key?{id:e1.id,key:o1.key,legacy:!!o1.legacy}:null;
         try{localStorage.setItem('zap-who',sel.value)}catch(x){}}
       else r=await unwrapWith(K,remoteFile.u);
-      if(!r){err.textContent='Неверный пароль'+(remoteFile.kid?'. Если ключ данных недавно сменили, попросите разработчика задать вам новый пароль.':'');go.disabled=false;return}
+      if(!r){jrBad(sel?(sel.options[sel.selectedIndex]||{}).text:'');err.textContent='Неверный пароль'+(remoteFile.kid?'. Если ключ данных недавно сменили, попросите разработчика задать вам новый пароль.':'');go.disabled=false;return}
       p1.value='';await storeKey(r.key,remoteFile.salt,r.id,remoteFile.kid);state=emptyState();
       if(!(await absorb(remoteFile)))return;
-      dirty=false;openApp();rerender();
+      dirty=false;openApp();rerender();jrLogin();
       /* вошёл по старой защите — сразу переводим на новую (пароль как раз есть) */
       if(r.legacy&&canWrite&&!tokBad&&me()){upAsked=true;if(!(await setUserPw(UID,pw)))commit()}if(tokBad){canWrite=false;conn='bad'}else conn=canWrite?'ok':'ro';setSt()}
     catch(e){err.textContent='Не получилось войти: '+(e&&e.message||'ошибка');go.disabled=false}
@@ -1137,7 +1149,7 @@ var cur=iso(new Date()),RS=null,RE=null,needScroll=true,nar=false,RH=36;
 /* высота строки подбирается так, чтобы день целиком помещался на экране (от 30 до 44 пикселей) */
 function calcRH(){var h=document.getElementById('hdr'),mn=document.getElementById('menu'),qr=document.getElementById('qRes'),hh=h?h.offsetHeight-mn.offsetHeight-qr.offsetHeight:120,g=document.querySelector('#days .gh'),gh=g?g.offsetHeight:72,d=document.querySelector('#days .dh'),dh=d?d.offsetHeight+16:44,n=slots().length||20;
   return Math.max(28,Math.min(44,Math.floor((innerHeight-hh-dh-gh-10)/n)))}
-function rerender(){render();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(fbOpen)renderFb();doSearch();fbCnt()}
+function rerender(){render();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(fbOpen)renderFb();if(jrOpen)renderJr();doSearch();fbCnt()}
 function appVisible(){return document.getElementById('app').style.display!=='none'}
 function secOf(d){return document.querySelector('#days .day[data-d="'+d+'"]')}
 function headRng(){var dd=parseIso(cur);document.getElementById('rng').textContent=DN[dd.getDay()]+', '+dd.getDate()+' '+MN[dd.getMonth()].slice(0,3)+' '+dd.getFullYear()+(cur===iso(new Date())?' · сегодня':'');document.getElementById('dPick').value=cur}
@@ -1488,7 +1500,7 @@ document.getElementById('fSave').onclick=function(){
 document.getElementById('fDel').onclick=function(){
   if(!delArm){delArm=true;this.textContent='Точно удалить запись?';this.className='eo arm';return}
   if(!(canWrite&&KEY&&can('del')))return;
-  var b=state.b[edId];if(b){state.b[edId]={id:edId,del:true,u:now(),ub:me().name,ui:UID}}
+  var b=state.b[edId];if(b){if(!b.del)jr('bdel',bkTxtB(b));state.b[edId]={id:edId,del:true,u:now(),ub:me().name,ui:UID}}
   dlg.close();commit();
 };
 document.getElementById('fX').onclick=function(){dlg.close()};
@@ -1544,7 +1556,7 @@ function renderMs(){var sv=svcCfg(),h='<div class="row"><b>Шаблоны соо
   document.getElementById('msgS').innerHTML=h;msPrev()}
 function msPrev(){var now=new Date();now.setHours(10,0,0,0);[].forEach.call(document.querySelectorAll('#msgS [data-mp]'),function(p){p.textContent=msgFor(msSample(),p.dataset.mp,now)})}
 function msSaved(){var s2=document.getElementById('msgSt');if(s2)s2.textContent='Сохранено'}
-function msSaveSoon(){clearTimeout(msTm);var s2=document.getElementById('msgSt');if(s2)s2.textContent='';msTm=setTimeout(function(){cfgTouch();msSaved()},700)}
+function msSaveSoon(){clearTimeout(msTm);var s2=document.getElementById('msgSt');if(s2)s2.textContent='';msTm=setTimeout(function(){cfgTouch('шаблоны сообщений');msSaved()},700)}
 function svcEdit(f){var c=JSON.parse(JSON.stringify(svcCfg()));f(c);state.cfg.svc=c}
 var lastTA=null;
 document.getElementById('msgS').addEventListener('focusin',function(e){if(e.target.classList.contains('msgT'))lastTA=e.target});
@@ -1555,9 +1567,9 @@ document.getElementById('msgS').addEventListener('input',function(e){var t=e.tar
   if(t.id==='svO'){svcEdit(function(c){c.other=t.value});msPrev();msSaveSoon()}});
 document.getElementById('msgS').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
   if(b.dataset.mk){var ta=lastTA||document.querySelector('#msgS .msgT'),s0=ta.selectionStart,e0=ta.selectionEnd,ins='{'+b.dataset.mk+'}';ta.value=ta.value.slice(0,s0)+ins+ta.value.slice(e0);ta.focus();ta.selectionStart=ta.selectionEnd=s0+ins.length;ta.dispatchEvent(new Event('input',{bubbles:true}));return}
-  if(b.dataset.svx!==undefined){svcEdit(function(c){c.list.splice(+b.dataset.svx,1)});cfgTouch();renderMs();msSaved();return}
+  if(b.dataset.svx!==undefined){svcEdit(function(c){c.list.splice(+b.dataset.svx,1)});cfgTouch('шаблоны сообщений');renderMs();msSaved();return}
   if(b.id==='svAdd'){svcEdit(function(c){c.list.push({b:'',n:'Сервис '})});renderMs();var ins2=document.querySelectorAll('#msgS [data-svb]');if(ins2.length)ins2[ins2.length-1].focus();return}
-  if(b.id==='msgR'){state.cfg.msg2=null;state.cfg.svc=null;cfgTouch();renderMs();msSaved()}});
+  if(b.id==='msgR'){state.cfg.msg2=null;state.cfg.svc=null;cfgTouch('шаблоны сообщений — сброшены');renderMs();msSaved()}});
 
 /* ---------- обращения клиентов (вместо таблицы «Обзвон сервис») ---------- */
 var OB_WAY=['Звонок','WhatsApp','Визит','Instagram','Почта','Другое'];
@@ -1598,7 +1610,7 @@ function obEdit(id,f){var o=state.o&&state.o[id],u=me();if(!obCanEdit(o))return 
   var ch={};OB_EF.forEach(function(k){var x=o[k]==null?'':String(o[k]),y=n[k]==null?'':String(n[k]);if(x!==y)ch[k]=[x,y]});
   if(!Object.keys(ch).length)return '';
   for(var k in n)o[k]=n[k];o.h=(o.h||[]).concat([{t:now(),n:u.name,a:'e',ch:ch}]);obSave(o);return ''}
-function obDel(id){var u=me(),o=state.o&&state.o[id];if(!u||u.role!=='owner'||!canWrite)return 'Удалять может только разработчик';if(!o)return '';o=JSON.parse(JSON.stringify(o));o.del=true;obSave(o);return ''}
+function obDel(id){var u=me(),o=state.o&&state.o[id];if(!u||u.role!=='owner'||!canWrite)return 'Удалять может только разработчик';if(!o)return '';if(!o.del)jr('odel',bkTxtO(o));o=JSON.parse(JSON.stringify(o));o.del=true;obSave(o);return ''}
 function obShell(k){try{if(window.parent!==window&&parent.showTab&&parent.document.getElementById('fo')){parent.showTab(k);return true}}catch(e){}return false}
 /* «Записать» из обращения: переходим в таблицу записи, внизу — плашка с клиентом; карточка открывается, когда выберут время */
 function obBook(id){var o=state.o&&state.o[id];if(!obCanAct(o)||!can('edit'))return 'Нет прав записывать';  obPending=o.id;obBanUpd();obShell('zapis');return ''}
@@ -1719,7 +1731,7 @@ function renderHist(b){var box=document.getElementById('fHist'),l=document.getEl
   l.innerHTML=h.slice().reverse().map(function(e){return '<li>'+hLine(e)+'</li>'}).join('')}
 document.getElementById('frm').addEventListener('submit',function(e){e.preventDefault()});
 
-function cfgTouch(){state.cfg.cu=now();commit()}
+function cfgTouch(w){if(w!==false)jr('cfg',w||'настройки',30*60000);state.cfg.cu=now();commit()}
 function futureOn(pid){var t=iso(new Date()),k,b;for(k in state.b){b=state.b[k];if(occupies(b)&&b.post===pid&&b.date>=t)return true}return false}
 /* кнопка «показать пароль» у полей пароля */
 var EYE='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -1896,7 +1908,7 @@ document.getElementById('usr').addEventListener('change',function(e){var t=e.tar
   if(t.dataset.dx!==undefined)return;
   if(t.dataset.ur===undefined||!can('users'))return;var u=state.users[t.dataset.ur];if(!u)return;
   if(u.role==='owner'&&t.value!=='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');t.value='owner';return}
-  u.role=t.value;u.u=now();commit();uMsg='Роль «'+u.name+'» изменена'+(pwMin(u.role)>PW_MIN?'. Новый пароль для этой роли — не короче '+pwMin(u.role)+' символов (нынешний продолжает работать)':'');renderUsers();var e2=document.getElementById('uErr');if(e2)e2.style.color='var(--ok)'});
+  jr('urole',u.name+': '+((ROLES[u.role]||{}).n||u.role)+' → '+((ROLES[t.value]||{}).n||t.value));u.role=t.value;u.u=now();commit();uMsg='Роль «'+u.name+'» изменена'+(pwMin(u.role)>PW_MIN?'. Новый пароль для этой роли — не короче '+pwMin(u.role)+' символов (нынешний продолжает работать)':'');renderUsers();var e2=document.getElementById('uErr');if(e2)e2.style.color='var(--ok)'});
 document.getElementById('usr').addEventListener('click',async function(e){var t=e.target.closest('button');if(!t||!can('users'))return;
   if(t.id==='nuGo'){var name=fv('nuName').trim(),role=fv('nuRole'),pw=fv('nuPw');
     if(!name){uErr('Укажите имя');return}
@@ -1905,14 +1917,14 @@ document.getElementById('usr').addEventListener('click',async function(e){var t=
     if(!(await needRaw()))return;t.disabled=true;uErr('Добавляю…',true);
     var id=uid();state.users[id]={id:id,name:name,role:role,u:now()};
     var er=await setUserPw(id,pw);if(er){delete state.users[id];uErr(er);t.disabled=false;return}
-    commit();var _m='Добавлен: '+name+' · '+ROLES[role].n;renderUsers();uErr(_m,true);return}
+    jr('uadd',name+' · '+ROLES[role].n);commit();var _m='Добавлен: '+name+' · '+ROLES[role].n;renderUsers();uErr(_m,true);return}
   if(t.dataset.up){var u=state.users[t.dataset.up];if(!u||!(await needRaw()))return;
     var p=await pwDialog('Новый пароль: '+u.name,{two:true,meter:true,role:u.role,ph:'Новый пароль, не короче '+pwMin(u.role)+' символов',check:async function(v){var wk=pwWeak(v,u.role);if(wk)return wk;return await setUserPw(u.id,v)}});
-    if(p!==null){commit();var _m='Пароль для «'+u.name+'» изменён';renderUsers();uErr(_m,true)}return}
+    if(p!==null){jr('upw',u.name);commit();var _m='Пароль для «'+u.name+'» изменён';renderUsers();uErr(_m,true)}return}
   if(t.dataset.ud){var id2=t.dataset.ud,u2=state.users[id2];if(!u2||id2===UID)return;
     if(u2.role==='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');return}
     if(uDelArm!==id2){uDelArm=id2;renderUsers();return}
-    state.users[id2]={id:id2,del:true,u:now(),name:u2.name};uDelArm=null;commit();var _m='Удалён: '+u2.name;renderUsers();uErr(_m,true);
+    jr('udel',u2.name+' · '+((ROLES[u2.role]||{}).n||''));state.users[id2]={id:id2,del:true,u:now(),name:u2.name};uDelArm=null;commit();var _m='Удалён: '+u2.name;renderUsers();uErr(_m,true);
     var dvs=devGroups().filter(function(G){return G.L.some(function(x){return x.who===id2})}).map(function(G){return '«'+G.n+'»'});
     rotateFlow('Удалён: '+u2.name+'. '+(dvs.length?'Удалите и его токен: «Удалить токен» у '+dvs.join(', ')+' в «Устройства и токены». ':''));return}
   if(t.dataset.dd){devDrop(t.dataset.dd);return}
@@ -1930,6 +1942,7 @@ async function devDrop(key){var G=devGroups().filter(function(g){return g.k===ke
     if((await pwDialog(q+' Введите свой пароль — приложение откроет токен и отзовёт его в GitHub.',{ph:'Ваш пароль',check:async function(v){priv=await myPriv(v);return priv?'':'Пароль неверный'}}))===null)return}
   else if(!(await pwDialog(q+' Сам токен приложению неизвестен (устройства с прошлой версии приложения) — после этого удалите его в GitHub вручную.',{info:true})))return;
   var toks=[],i,v;if(priv)for(i=0;i<sealed.length;i++){v=await tokOpen(priv,sealed[i].tk);if(v&&toks.indexOf(v)<0)toks.push(v)}
+  jr('tok','«'+G.n+'» — '+devWord(all.length)+(toks.length?', отозван в GitHub':''));
   all.forEach(function(x){state.dv[x.id]={del:true,kill:true,n:x.n,who:x.who,u:now()}});
   commit();dvErr('Отключаю устройства…',true);
   /* сначала записываем отметку в данные (своим токеном — он может быть среди удаляемых), потом отзываем */
@@ -1950,7 +1963,7 @@ async function rotateFlow(pre){
   if(pw===null){uMsg=pre+'Ключ данных не менялся.';renderUsers();return}
   uErr('Меняю ключ данных…',true);
   try{if(!me().pk){var e0=await setUserPw(UID,pw);if(e0)throw new Error(e0)}
-    var r=await rotateKey();
+    var r=await rotateKey();jr('rot',r.lost.length?'новый ключ не получили: '+r.lost.join(', '):'');commit();
     uMsg=pre+'Ключ данных сменён.'+(r.lost.length?' Нет доступа, пока не зададите новый пароль: '+r.lost.join(', ')+'.':'')+(r.left?' График или архив перешифруются позже — данные при этом читаются.':'');
     renderUsers();var e2=document.getElementById('uErr');if(e2)e2.style.color=r.lost.length?'':'var(--ok)'}
   catch(e){uErr('Не получилось сменить ключ: '+(e&&e.message||e&&e.code||'ошибка')+'. Данные не пострадали, попробуйте ещё раз.')}}
@@ -2023,16 +2036,17 @@ function accHtml(){var a=accGet(),hd='<tr><th class="f">'+'%s'+'</th>'+ACC_R.map
   FEAT_L.forEach(function(f){if(TAB_F.indexOf(f[0])<0)frow(f)});
   h+='</table></div><div class="row" style="margin-top:8px"><button type="button" id="accAll">Открыть все функции всем</button><button type="button" id="accNone">Закрыть все функции</button><button type="button" id="accDef">Вернуть как было</button></div></details>';
   return h}
-function accSave(a){state.cfg.acc=a;cfgTouch();applyPerm();setSt();rerender();renderUsers()}
+function accTxt(r,k,on){var f=FEAT_L.concat(TAB_L,BASE_P).filter(function(x){return x[0]===k})[0];return ((ROLES[r]||{}).n||r)+': «'+(f?f[1]:k)+'» — '+(on?'включено':'выключено')}
+function accSave(a,x){state.cfg.acc=a;jr('acc',x||'изменён');cfgTouch(false);applyPerm();setSt();rerender();renderUsers()}
 document.getElementById('usr').addEventListener('toggle',function(e){if(e.target.id==='accD')accOpen=e.target.open;if(e.target.id==='dvD')dvOpen=e.target.open;if(e.target.id==='usrD')usrOpen=e.target.open},true);
 document.getElementById('usr').addEventListener('change',function(e){var t=e.target;if(!can('users'))return;
-  if(t.dataset.ab){var a=accGet(),l=a.base[t.dataset.r],p=t.dataset.ab;a.base[t.dataset.r]=t.checked?l.concat(l.indexOf(p)<0?[p]:[]):l.filter(function(x){return x!==p});accSave(a);return}
-  if(t.dataset.ao){var a3=accGet(),k3=t.dataset.ao;a3.off=t.checked?a3.off.filter(function(x){return x!==k3}):a3.off.concat(a3.off.indexOf(k3)<0?[k3]:[]);accSave(a3);return}
-  if(t.dataset.af){var a2=accGet(),l2=a2.feat[t.dataset.af],r=t.dataset.r;a2.feat[t.dataset.af]=t.checked?l2.concat(l2.indexOf(r)<0?[r]:[]):l2.filter(function(x){return x!==r});accSave(a2)}},true);
+  if(t.dataset.ab){var a=accGet(),l=a.base[t.dataset.r],p=t.dataset.ab;a.base[t.dataset.r]=t.checked?l.concat(l.indexOf(p)<0?[p]:[]):l.filter(function(x){return x!==p});accSave(a,accTxt(t.dataset.r,p,t.checked));return}
+  if(t.dataset.ao){var a3=accGet(),k3=t.dataset.ao;a3.off=t.checked?a3.off.filter(function(x){return x!==k3}):a3.off.concat(a3.off.indexOf(k3)<0?[k3]:[]);accSave(a3,accTxt('owner',k3,t.checked));return}
+  if(t.dataset.af){var a2=accGet(),l2=a2.feat[t.dataset.af],r=t.dataset.r;a2.feat[t.dataset.af]=t.checked?l2.concat(l2.indexOf(r)<0?[r]:[]):l2.filter(function(x){return x!==r});accSave(a2,accTxt(r,t.dataset.af,t.checked))}},true);
 document.getElementById('usr').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!can('users'))return;
-  if(b.id==='accAll'){var a=accGet();FEAT_L.forEach(function(f){a.feat[f[0]]=ACC_R.slice()});a.off=a.off.filter(function(k){return TAB_L.some(function(t){return t[0]===k})});accSave(a)}
-  else if(b.id==='accNone'){var a2=accGet();FEAT_L.forEach(function(f){a2.feat[f[0]]=[]});accSave(a2)}
-  else if(b.id==='accDef'){state.cfg.acc=null;cfgTouch();applyPerm();setSt();rerender();renderUsers()}},true);
+  if(b.id==='accAll'){var a=accGet();FEAT_L.forEach(function(f){a.feat[f[0]]=ACC_R.slice()});a.off=a.off.filter(function(k){return TAB_L.some(function(t){return t[0]===k})});accSave(a,'все функции открыты всем')}
+  else if(b.id==='accNone'){var a2=accGet();FEAT_L.forEach(function(f){a2.feat[f[0]]=[]});accSave(a2,'все функции закрыты')}
+  else if(b.id==='accDef'){state.cfg.acc=null;jr('acc','всё как было по умолчанию');cfgTouch(false);applyPerm();setSt();rerender();renderUsers()}},true);
 /* закрывать «Пользователей», когда открывают другой раздел меню */
 document.getElementById('gToggle').addEventListener('click',closeU,true);
 /* ---------- свой пароль и выход ---------- */
@@ -2042,7 +2056,7 @@ async function openMyPw(){var u=me();if(!u||!KEY)return;
     if(!(await unlockRaw(o)))return 'Текущий пароль неверный';
     var wk=pwWeak(v,u.role);if(wk)return wk;
     return await setUserPw(u.id,v)}});
-  if(p!==null){commit();alertMsg('Пароль изменён. На других устройствах вы останетесь в системе; при следующем входе — новый пароль.')}}
+  if(p!==null){jr('mypw','');commit();alertMsg('Пароль изменён. На других устройствах вы останетесь в системе; при следующем входе — новый пароль.')}}
 document.getElementById('myPw').onclick=openMyPw;
 function doLogout(){menuOpen=false;applyMenu();uMenuSet(false);dropKey();state=emptyState();ARC.d={};ARC.ld={};CC={k:'',m:null};showLock()}
 document.getElementById('outB').onclick=doLogout;
@@ -2066,7 +2080,7 @@ function renderGh(box){
   if(me()&&me().role==='owner'&&gw&&gw.gBackup){box.insertAdjacentHTML('beforeend','<div class="set" style="margin-top:8px"><div class="row"><b>Копия графика смен</b></div><div class="row"><button id="gbExp">Скачать копию графика</button><button id="gbImp">Загрузить копию графика…</button><input type="file" id="gbFile" accept="application/json,.json" style="display:none"></div><div class="err" id="gbErr"></div></div>');
     document.getElementById('gbExp').onclick=function(){gw.gBackup.exp()};
     document.getElementById('gbImp').onclick=function(){document.getElementById('gbFile').click()};
-    document.getElementById('gbFile').onchange=function(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;gw.gBackup.imp(f,function(e){var er=document.getElementById('gbErr');if(er){er.style.color=e?'':'var(--ok)';er.textContent=e||'Копия графика загружена'}});ev.target.value=''}}
+    document.getElementById('gbFile').onchange=function(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;gw.gBackup.imp(f,function(e){if(!e){jr('gimp',f.name);commit()}var er=document.getElementById('gbErr');if(er){er.style.color=e?'':'var(--ok)';er.textContent=e||'Копия графика загружена'}});ev.target.value=''}}
   if(me()&&me().role==='owner'&&token){box.insertAdjacentHTML('beforeend','<div class="set" style="margin-top:8px" id="bkBox"></div>');var bb=document.getElementById('bkBox');bkRender(bb);bb.addEventListener('click',function(e){bkClick(e,bb)})}
   document.getElementById('ghSave').onclick=async function(){
     var dn=fv('ghDevN').trim(),de=fv('ghExp');
@@ -2201,6 +2215,47 @@ document.getElementById('fbCopy').onclick=function(){var L=fbList().filter(funct
   var b=this,done=function(){b.textContent='Скопировано ✓';setTimeout(function(){b.textContent='Скопировать для Claude'},1800)};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){prompt('Скопируйте текст:',t)});else prompt('Скопируйте текст:',t)};
 document.addEventListener('keydown',function(e){if(fbOpen&&e.key==='Escape'&&!document.querySelector('dialog[open]'))closeFb()});
+/* ===== журнал важных действий (смотрит только разработчик) =====
+   Кто, когда и с какого устройства: входы и неверные пароли, пользователи, роли, пароли и доступ, токены и ключ данных,
+   удаления записей и обращений, возвраты из резервных копий, загрузка копии графика, изменения настроек.
+   Лежит в state.jr (зашифрован вместе с записями), строки только добавляются. Входы хранятся 60 дней, остальное — год,
+   не больше 2000 строк. Повторы (входы за день на том же устройстве, правки одних настроек за полчаса) — одной строкой со счётчиком.
+   Это журнал для порядка, а не защита от взлома: сотрудник с токеном на запись технически может его подправить. */
+var JR_A={'in':['in','вход'],bad:['in','неверный пароль на экране входа'],uadd:['acc','добавил(а) пользователя'],udel:['acc','удалил(а) пользователя'],urole:['acc','сменил(а) роль'],upw:['acc','задал(а) новый пароль'],mypw:['acc','сменил(а) свой пароль'],acc:['acc','доступ к функциям'],tok:['acc','удалил(а) токен'],rot:['acc','сменил(а) ключ данных'],bdel:['del','удалил(а) запись'],odel:['del','удалил(а) обращение'],bk:['oth','вернул(а) из резервной копии'],gimp:['oth','загрузил(а) копию графика'],cfg:['oth','изменил(а) настройки']};
+var JR_IN=60,JR_DAYS=365,JR_MAX=2000,jrOpen=false,jrF={g:'',w:''};
+function jrDev(){var m=devMine();return String(m&&!m.del&&m.n||devName().replace(/ · \d+px$/,'')).slice(0,60)}
+/* записать строку; win — окно (мс), в котором такая же строка того же человека с того же устройства не повторяется, а считается */
+function jr(a,x,win){var u=me();if(!KEY||!u||!JR_A[a])return;var t=now(),d=jrDev(),k,e;x=String(x||'').slice(0,300);state.jr=state.jr||{};
+  if(win)for(k in state.jr){e=state.jr[k];if(e.w===UID&&e.a===a&&e.x===x&&e.d===d&&t-(e.t0||e.t)<win){state.jr[k]=Object.assign({},e,{t:t,c:(e.c||1)+1});return}}
+  var id='j'+uid();state.jr[id]={id:id,t:t,t0:t,w:UID,n:u.name,a:a,x:x,d:d}}
+function jrPurge(s){var J=s.jr;if(!J)return;var t=now(),k,e;
+  for(k in J){e=J[k];if(!e||(e.t||0)<t-(JR_A[e.a]&&JR_A[e.a][0]==='in'?JR_IN:JR_DAYS)*864e5)delete J[k]}
+  var L=Object.keys(J);if(L.length>JR_MAX)L.sort(function(a,b){return (J[a].t||0)-(J[b].t||0)}).slice(0,L.length-JR_MAX).forEach(function(k){delete J[k]})}
+/* неверные пароли на экране входа: ключа ещё нет, поэтому копим на устройстве и пишем в журнал при ближайшем входе */
+function jrBad(who){var q;try{q=JSON.parse(localStorage.getItem('apex-jr-bad')||'[]')}catch(e){q=[]}q.push({t:now(),n:String(who||'').slice(0,60)});try{localStorage.setItem('apex-jr-bad',JSON.stringify(q.slice(-200)))}catch(e){}}
+function jrLogin(){if(!KEY||!me()||!canWrite)return;var q;try{q=JSON.parse(localStorage.getItem('apex-jr-bad')||'[]')}catch(e){q=[]}
+  var by={};q.forEach(function(x){var g=by[x.n]=by[x.n]||{c:0,t:x.t};g.c++;if(x.t<g.t)g.t=x.t});
+  Object.keys(by).forEach(function(n){jr('bad',(n?'за «'+n+'»':'без выбора имени')+' — '+jrTimes(by[n].c)+', первый '+fbWhen(by[n].t))});
+  try{localStorage.removeItem('apex-jr-bad')}catch(e){}
+  jr('in','',12*3600000);commit()}
+function jrTimes(c){var m=c%10,h=c%100;return c+(m>=2&&m<=4&&(h<12||h>14)?' раза':' раз')}
+function jrHM(t){var d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function jrList(){var L=[],k;for(k in (state.jr||{})){var e=state.jr[k];if(e&&JR_A[e.a])L.push(e)}return L.sort(function(a,b){return b.t-a.t})}
+function jrLine(e){var A=JR_A[e.a],c=Math.max(1,Math.floor(+e.c)||1);
+  return '<div class="jri"><span class="jrt">'+jrHM(e.t)+'</span><span class="jrw"><b>'+esc(e.n||'?')+'</b>'+(e.d?' · '+esc(e.d):'')+'</span><span class="jra jr-'+(e.a==='bad'?'bad':A[0])+'">'+A[1]+(e.x?': '+esc(e.x):'')+(c>1?' <span class="sub" style="margin:0">('+jrTimes(c)+', с '+((e.t0||e.t)<e.t-864e5||new Date(e.t0||e.t).getDate()!==new Date(e.t).getDate()?fbWhen(e.t0||e.t):jrHM(e.t0||e.t))+')</span>':'')+'</span></div>'}
+function renderJr(){var L=jrList(),W={},h='';L.forEach(function(e){if(e.w&&!W[e.w])W[e.w]=e.n||'?'});
+  var sel=document.getElementById('jrW'),cur=jrF.w;sel.innerHTML='<option value="">Все сотрудники</option>'+Object.keys(W).sort(function(a,b){return W[a].localeCompare(W[b],'ru')}).map(function(k){return '<option value="'+esc(k)+'"'+(k===cur?' selected':'')+'>'+esc(W[k])+'</option>'}).join('');
+  var F=L.filter(function(e){return (!jrF.g||JR_A[e.a][0]===jrF.g)&&(!jrF.w||e.w===jrF.w)}),day='';
+  if(!F.length)h='<div class="sub">'+(L.length?'Здесь ничего нет — смените фильтр.':'Пока пусто. Сюда попадают входы, неверные пароли, изменения пользователей и доступа, удаления записей, возвраты из копий и изменения настроек.')+'</div>';
+  F.slice(0,500).forEach(function(e){var d=new Date(e.t),dk=d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear();if(dk!==day){day=dk;h+='<h4 class="jrd">'+dk+'</h4>'}h+=jrLine(e)});
+  if(F.length>500)h+='<div class="sub">Показаны последние 500 из '+F.length+' — уточните фильтр.</div>';
+  document.getElementById('jrBody').innerHTML=h;document.querySelectorAll('#jrG button').forEach(function(b){b.classList.toggle('on',b.dataset.g===jrF.g)})}
+function openJr(){var u=me();if(!u||u.role!=='owner')return;jrOpen=true;menuOpen=false;applyMenu();document.getElementById('jrRep').hidden=false;renderJr();document.getElementById('jrX').focus()}
+function closeJr(){jrOpen=false;document.getElementById('jrRep').hidden=true}
+document.getElementById('jrToggle').onclick=openJr;document.getElementById('jrX').onclick=closeJr;
+document.getElementById('jrG').onclick=function(e){var b=e.target.closest('button');if(b){jrF.g=b.dataset.g;renderJr()}};
+document.getElementById('jrW').onchange=function(){jrF.w=this.value;renderJr()};
+document.addEventListener('keydown',function(e){if(jrOpen&&e.key==='Escape'&&!document.querySelector('dialog[open]'))closeJr()});
 
 document.getElementById('zrPer').addEventListener('click',function(e){var b=e.target.closest('button[data-p]');if(!b)return;var r=zrRange();zr.per=b.dataset.p;if(zr.per==='cust'){zr.a=r[0];zr.b=r[1]}else zr.a=iso(new Date());renderZr()});
 document.getElementById('zrBy').addEventListener('click',function(e){var b=e.target.closest('button[data-b]');if(!b)return;zr.by=b.dataset.b;renderZr()});
@@ -2449,11 +2504,11 @@ async function bkClick(e,box){var c=e.target.closest('[data-bks]');if(c&&BKV){BK
     bkRender(box);return}
   if(t.dataset.bkd){var d=t.dataset.bkd;for(var f of ['zapis.json','data.json']){var s=await ghRaw('backups/'+d+'/'+f);if(!s)continue;var a=document.createElement('a');a.href='data:application/json;base64,'+s.content;a.download=d+'-'+f;document.body.appendChild(a);a.click();a.remove()}return}
   if(t.dataset.bkgo!==undefined&&BKV){if(!(canWrite&&KEY&&can('users'))){alertMsg('Вернуть данные можно на устройстве, где введён токен GitHub с правом записи.');return}
-    var u=me(),n=0,tm=now();
+    var u=me(),n=0,tm=now(),R=[];
     BKV.L.forEach(function(r){if(!BKV.sel[r.g+'|'+r.id])return;var cur=r.g==='b'?state.b[r.id]:(state.o||{})[r.id],x=JSON.parse(JSON.stringify(r.x));
       delete x.del;x.u=tm;x.ub=u.name;x.ui=UID;x.h=mergeH(x.h,cur&&cur.h||[]);x.h=(x.h||[]).concat([{t:tm,u:UID,n:u.name,a:'r',d:BKV.d}]).slice(-60);
-      if(r.g==='b')state.b[r.id]=x;else{state.o=state.o||{};state.o[r.id]=x}n++});
-    commit();rerender();bkMsg='Возвращено из копии за '+BKV.d+': '+n+'. Изменения уже отправляются на остальные устройства.';BKV=null;bkRender(box)}}
+      if(r.g==='b')state.b[r.id]=x;else{state.o=state.o||{};state.o[r.id]=x}n++;R.push(r.t)});
+    jr('bk','копия за '+fshort(BKV.d)+' — '+R.join('; '));commit();rerender();bkMsg='Возвращено из копии за '+BKV.d+': '+n+'. Изменения уже отправляются на остальные устройства.';BKV=null;bkRender(box)}}
 /* ---------- копии перестали делаться: предупреждение владельцу ----------
    Копию делает любое устройство с токеном на запись. Если самой свежей копии больше 2 дней (например, у всех истёк токен
    или токены только на чтение), владелец видит предупреждение вверху. Проверяем при запуске и раз в 6 часов. */
