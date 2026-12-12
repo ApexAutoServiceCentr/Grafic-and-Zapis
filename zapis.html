@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-gEavt0urJgLRvkyW/n5xb7ew2kCkCGOyfH8+rlDlk1M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-7GuyEaalQ4WmIRPyTOlbTRibLEK/FVte6LBGv72j94U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -1074,7 +1074,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
     h=why&&(lockMsg===KILLED||lockMsg===TOKLOST)&&conn==='need'?'<h2 style="margin-top:0">'+(lockMsg===KILLED?'Доступ отключён':'Токен больше не действует')+'</h2>'+note+'<button class="pri" id="lkRetry" style="display:none">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':
       why?'<h2 style="margin-top:0">Не удалось загрузить данные</h2>'+note+'<div class="err" style="margin:0 0 8px">'+why+'</div><div class="sub">Проверьте интернет и нажмите «Повторить». Если токен вводили на этом устройстве, его можно ввести заново или удалить ниже.</div><button class="pri" id="lkRetry">Повторить</button><div id="ghLock" style="margin-top:12px"></div>':'<div class="sub" style="margin:0">Загрузка…</div>';
   }else if(canWrite){
-    h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете разработчиком — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль разработчика потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль разработчика, не короче 7 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
+    h='<h2 style="margin-top:0">Включаем защиту данных</h2>'+note+'<div class="sub">'+(remoteFile?'Сейчас записи клиентов хранятся в репозитории открыто. ':'Записей пока нет. ')+'Укажите своё имя и придумайте пароль: вы станете разработчиком — будете добавлять сотрудников, выдавать им роли и личные пароли. После этого записи будут зашифрованы. Если пароль разработчика потерять, восстановить его нельзя.</div><label for="pwName">Ваше имя, как будет видно в записях</label><input type="text" id="pwName" maxlength="40" placeholder="Например, Иванов А." autocomplete="name"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw1" placeholder="Пароль разработчика, не короче 12 символов" autocomplete="off"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pw2" placeholder="Повторите пароль" autocomplete="off"><div class="err" id="pwErr"></div><button class="pri" id="pwNew">Включить защиту</button>';
   }else{
     h='<h2 style="margin-top:0">Защита данных ещё не включена</h2>'+note+'<div class="sub">Откройте страницу на устройстве, где введён токен GitHub, или введите токен ниже: появится шаг включения защиты.</div><div id="ghLock"></div>';
   }
@@ -1085,7 +1085,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
   b.innerHTML=h;b._h=h;pwEye(b);
   if(keep){var nw0=document.getElementById('pwWho'),np=document.getElementById('pw1');if(nw0&&keep.w&&[].some.call(nw0.options,function(o){return o.value===keep.w}))nw0.value=keep.w;if(np&&keep.p)np.value=keep.p}
   var go=document.getElementById('pwGo'),nw=document.getElementById('pwNew'),p1=document.getElementById('pw1'),pn=document.getElementById('pwName');
-  if(nw&&p1)pwMeter(p1);
+  if(nw&&p1)pwMeter(p1,function(){return 'owner'});
   var pwh=document.getElementById('pwWho');
   if(p1){var kf=keep&&keep.f&&document.getElementById(keep.f);(kf||pn||(pwh&&!pwh.value?pwh:p1)).focus();p1.addEventListener('keydown',function(e){if(e.key==='Enter')(go||nw).click()})}
   if(pwh)pwh.addEventListener('change',function(){if(pwh.value)p1.focus()});
@@ -1111,7 +1111,7 @@ function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
   if(nw)nw.onclick=async function(){
     var name=(pn.value||'').trim(),a=p1.value,c=document.getElementById('pw2').value,err=document.getElementById('pwErr');
     if(!name){err.textContent='Укажите имя';pn.focus();return}
-    var wk=pwWeak(a);if(wk){err.textContent=wk;return}
+    var wk=pwWeak(a,'owner');if(wk){err.textContent=wk;return}
     if(a!==c){err.textContent='Пароли не совпадают';return}
     nw.disabled=true;err.textContent='Включаю защиту…';
     try{
@@ -1738,8 +1738,12 @@ var PW_MIN=7,PW_COMMON=('password password1 password12 password123 passw0rd p@ss
   'trustno1 starwars 123123123 1231234 12341234 123454321 1234554321 11223344 112233445566 147258369 159753456 789456123 741852963 123qwe123 '+
   'пароль123 пароль1234 парольпароль привет123 любовь123 автосервис apex1234 apexauto').split(' '),
   PW_ROWS=['01234567890','qwertyuiop','asdfghjkl','zxcvbnm','qazwsxedcrfvtgbyhnujmikolp','abcdefghijklmnopqrstuvwxyz','йцукенгшщзхъ','фывапролджэ','ячсмитьбю','абвгдеёжзийклмнопрстуфхцчшщъыьэюя'];
-function pwWeak(v){v=String(v||'');var l=v.toLowerCase();
-  if(v.length<PW_MIN)return 'Пароль должен быть не короче '+PW_MIN+' символов';
+/* разработчик, директор и руководитель сервиса управляют пользователями и настройками — им пароль длиннее.
+   Требование к новым паролям; действующие продолжают работать */
+var PW_STRONG=['owner','dir','head'],PW_MIN_STRONG=12;
+function pwMin(role){return PW_STRONG.indexOf(role)>=0?PW_MIN_STRONG:PW_MIN}
+function pwWeak(v,role){v=String(v||'');var l=v.toLowerCase(),mn=pwMin(role);
+  if(v.length<mn)return mn>PW_MIN?'Для роли «'+(ROLES[role]||{}).n+'» пароль должен быть не короче '+mn+' символов':'Пароль должен быть не короче '+mn+' символов';
   if(/^(.)\1+$/.test(v))return 'Пароль из одного повторяющегося символа слишком простой';
   if(/^(.{1,3})\1+$/.test(v))return 'Пароль из повторяющегося кусочка («'+v.match(/^(.{1,3})\1+$/)[1]+'…») слишком простой';
   if(PW_COMMON.indexOf(l)>=0)return 'Этот пароль слишком распространённый — его подбирают первым';
@@ -1747,21 +1751,21 @@ function pwWeak(v){v=String(v||'');var l=v.toLowerCase();
   if(/^(0[1-9]|[12]\d|3[01])[.\-\/]?(0[1-9]|1[0-2])[.\-\/]?(19|20)\d\d$/.test(v)||/^(19|20)\d\d[.\-\/]?(0[1-9]|1[0-2])[.\-\/]?(0[1-9]|[12]\d|3[01])$/.test(v))return 'Дату (например, день рождения) легко угадать — придумайте другой пароль';
   return ''}
 /* 0 — не подходит, 1 слабый, 2 средний, 3 хороший, 4 надёжный */
-function pwScore(v){if(pwWeak(v))return 0;var c=[/[a-zа-яё]/,/[A-ZА-ЯЁ]/,/\d/,/[^a-zа-яёA-ZА-ЯЁ\d]/].filter(function(r){return r.test(v)}).length,L=v.length;
+function pwScore(v,role){if(pwWeak(v,role))return 0;var c=[/[a-zа-яё]/,/[A-ZА-ЯЁ]/,/\d/,/[^a-zа-яёA-ZА-ЯЁ\d]/].filter(function(r){return r.test(v)}).length,L=v.length;
   return Math.max(1,Math.min(4,(L>=10)+(L>=14)+(c>=2)+(c>=3)+(c>=4)))}
 var PW_LVL=[['не подходит','var(--danger)'],['слабый','var(--danger)'],['средний','var(--warn)'],['хороший','var(--ok)'],['надёжный','var(--ok)']];
 /* индикатор под полем нового пароля */
-function pwMeter(inp){if(!inp)return;var w=inp.parentNode&&inp.parentNode.classList.contains('pww')?inp.parentNode:inp,m=w.nextElementSibling;
+function pwMeter(inp,roleFn){if(!inp)return;var w=inp.parentNode&&inp.parentNode.classList.contains('pww')?inp.parentNode:inp,m=w.nextElementSibling;
   if(!m||!m.classList.contains('pwmeter')){m=document.createElement('div');m.className='pwmeter';m.innerHTML='<div class="bar"><i></i></div><span></span>';w.parentNode.insertBefore(m,w.nextSibling)}
-  function upd(){var v=inp.value,k=pwScore(v),e=pwWeak(v);m.style.display=v?'':'none';var i=m.querySelector('i');i.style.width=(k?k*25:8)+'%';i.style.background=PW_LVL[k][1];
+  function upd(){var v=inp.value,r=roleFn?roleFn():'',k=pwScore(v,r),e=pwWeak(v,r);m.style.display=v?'':'none';var i=m.querySelector('i');i.style.width=(k?k*25:8)+'%';i.style.background=PW_LVL[k][1];
     m.querySelector('span').textContent='Надёжность: '+PW_LVL[k][0]+(e?' — '+e.charAt(0).toLowerCase()+e.slice(1):k<3?' — добавьте длины, цифр, заглавных букв или знаков':'')}
-  inp.addEventListener('input',upd);upd();return m}
+  inp.addEventListener('input',upd);m._upd=upd;upd();return m}
 function pwMeterOff(inp){var w=inp.parentNode&&inp.parentNode.classList.contains('pww')?inp.parentNode:inp,m=w.nextElementSibling;if(m&&m.classList.contains('pwmeter'))m.remove()}
 function pwDialog(title,o){o=o||{};return new Promise(function(res){
   var m=document.getElementById('pwM'),i0=document.getElementById('pwI0'),i1=document.getElementById('pwI'),i2=document.getElementById('pwI2'),er=document.getElementById('pwE'),ok=document.getElementById('pwOk'),no=document.getElementById('pwNo');
   document.getElementById('pwT').textContent=title;i0.value='';i1.value='';i2.value='';er.textContent='';
   i0.placeholder=o.old?'Текущий пароль':'Старый пароль';pwDisp(i0,o.old?'':'none');pwDisp(i2,o.two?'':'none');pwDisp(i1,o.info?'none':'');[i0,i1,i2].forEach(pwHide);i1.placeholder=o.ph||(o.old?'Новый пароль (пусто — убрать пароль)':'Пароль');no.style.display=o.info?'none':'';
-  if(o.meter)pwMeter(i1);else pwMeterOff(i1);
+  if(o.meter)pwMeter(i1,o.role?function(){return o.role}:null);else pwMeterOff(i1);
   m.hidden=false;setTimeout(function(){(o.info?ok:o.old?i0:i1).focus()},30);
   function done(v){m.hidden=true;pwMeterOff(i1);no.style.display='';pwDisp(i1,'');ok.onclick=no.onclick=m.onkeydown=null;res(v)}
   async function submit(){var v=i1.value;er.textContent='';if(o.info){done(true);return}
@@ -1867,7 +1871,7 @@ function renderUsers(){
   h+='<div class="row" style="margin-top:10px"><button id="rotGo">Сменить ключ данных</button></div><div class="sub" style="margin:4px 0 0">Новый ключ получат все пользователи из списка, кроме тех, у кого «старая защита» (им потом нужно задать новый пароль). Удалённые сотрудники не смогут прочитать новые данные, даже если сохранили старый ключ или токен. После удаления пользователя предлагается автоматически. На остальных устройствах нужно будет войти заново.</div></details>';
   h+=accHtml();
   h+=devHtml();
-  document.getElementById('usr').innerHTML=h;uMsg='';dvMsg='';dvOk=false;pwEye(document.getElementById('usr'));pwMeter(document.getElementById('nuPw'));
+  document.getElementById('usr').innerHTML=h;uMsg='';dvMsg='';dvOk=false;pwEye(document.getElementById('usr'));pwMeter(document.getElementById('nuPw'),function(){return fv('nuRole')});
 }
 function uErr(t,ok){var e=document.getElementById('uErr');if(e){e.style.color=ok?'var(--ok)':'';e.textContent=t}}
 async function setUserPw(id,pw){var w;try{w=await userKeys(pw,SALT,KEY)}catch(e){return 'Не получилось: '+(e&&e.message||'ошибка')}var u=state.users[id];Object.assign(u,w.f);delete u.iv;delete u.w;u.u=now();return ''}
@@ -1881,21 +1885,23 @@ document.getElementById('usr').addEventListener('focusout',function(e){var t=e.t
 document.getElementById('usr').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.dataset.dx!==undefined)e.target.blur()});
 document.getElementById('uToggle').onclick=function(){if(!uOpen&&!(canWrite&&KEY&&can('users')))return;var o=!uOpen;collapseMenuSections();uOpen=o;uDelArm=null;applyUBox()};
 document.getElementById('usr').addEventListener('change',function(e){var t=e.target;
+  /* роль нового пользователя сменили — пересчитать требования к паролю */
+  if(t.id==='nuRole'){var np=document.getElementById('nuPw');if(np){np.placeholder='Пароль, не короче '+pwMin(t.value)+' символов';var w=np.parentNode&&np.parentNode.classList.contains('pww')?np.parentNode:np,mm=w.nextElementSibling;if(mm&&mm._upd)mm._upd()}return}
   if(t.dataset.dx!==undefined)return;
   if(t.dataset.ur===undefined||!can('users'))return;var u=state.users[t.dataset.ur];if(!u)return;
   if(u.role==='owner'&&t.value!=='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');t.value='owner';return}
-  u.role=t.value;u.u=now();commit();uMsg='Роль «'+u.name+'» изменена';renderUsers();var e2=document.getElementById('uErr');if(e2)e2.style.color='var(--ok)'});
+  u.role=t.value;u.u=now();commit();uMsg='Роль «'+u.name+'» изменена'+(pwMin(u.role)>PW_MIN?'. Новый пароль для этой роли — не короче '+pwMin(u.role)+' символов (нынешний продолжает работать)':'');renderUsers();var e2=document.getElementById('uErr');if(e2)e2.style.color='var(--ok)'});
 document.getElementById('usr').addEventListener('click',async function(e){var t=e.target.closest('button');if(!t||!can('users'))return;
   if(t.id==='nuGo'){var name=fv('nuName').trim(),role=fv('nuRole'),pw=fv('nuPw');
     if(!name){uErr('Укажите имя');return}
     if(Object.keys(state.users).some(function(k){var u=state.users[k];return !u.del&&u.name.toLowerCase()===name.toLowerCase()})){uErr('Пользователь с таким именем уже есть');return}
-    var wk=pwWeak(pw);if(wk){uErr(wk);return}
+    var wk=pwWeak(pw,role);if(wk){uErr(wk);return}
     if(!(await needRaw()))return;t.disabled=true;uErr('Добавляю…',true);
     var id=uid();state.users[id]={id:id,name:name,role:role,u:now()};
     var er=await setUserPw(id,pw);if(er){delete state.users[id];uErr(er);t.disabled=false;return}
     commit();var _m='Добавлен: '+name+' · '+ROLES[role].n;renderUsers();uErr(_m,true);return}
   if(t.dataset.up){var u=state.users[t.dataset.up];if(!u||!(await needRaw()))return;
-    var p=await pwDialog('Новый пароль: '+u.name,{two:true,meter:true,ph:'Новый пароль, не короче 7 символов',check:async function(v){var wk=pwWeak(v);if(wk)return wk;return await setUserPw(u.id,v)}});
+    var p=await pwDialog('Новый пароль: '+u.name,{two:true,meter:true,role:u.role,ph:'Новый пароль, не короче '+pwMin(u.role)+' символов',check:async function(v){var wk=pwWeak(v,u.role);if(wk)return wk;return await setUserPw(u.id,v)}});
     if(p!==null){commit();var _m='Пароль для «'+u.name+'» изменён';renderUsers();uErr(_m,true)}return}
   if(t.dataset.ud){var id2=t.dataset.ud,u2=state.users[id2];if(!u2||id2===UID)return;
     if(u2.role==='owner'&&owners()<=1){uErr('Должен остаться хотя бы один разработчик');return}
@@ -2026,9 +2032,9 @@ document.getElementById('gToggle').addEventListener('click',closeU,true);
 /* ---------- свой пароль и выход ---------- */
 async function openMyPw(){var u=me();if(!u||!KEY)return;
   if(!canWrite){alertMsg('Сменить пароль можно на устройстве, где введён токен GitHub: новый пароль сохраняется в репозитории.');return}
-  var p=await pwDialog('Сменить мой пароль',{old:true,two:true,meter:true,ph:'Новый пароль, не короче 7 символов',check:async function(v,o){
+  var p=await pwDialog('Сменить мой пароль',{old:true,two:true,meter:true,role:u.role,ph:'Новый пароль, не короче '+pwMin(u.role)+' символов',check:async function(v,o){
     if(!(await unlockRaw(o)))return 'Текущий пароль неверный';
-    var wk=pwWeak(v);if(wk)return wk;
+    var wk=pwWeak(v,u.role);if(wk)return wk;
     return await setUserPw(u.id,v)}});
   if(p!==null){commit();alertMsg('Пароль изменён. На других устройствах вы останетесь в системе; при следующем входе — новый пароль.')}}
 document.getElementById('myPw').onclick=openMyPw;
