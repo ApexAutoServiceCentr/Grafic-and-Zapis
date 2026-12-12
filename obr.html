@@ -2,11 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-Xg8UnuGh9ph03sO/yPSAhvI6eTkilR1Y1zfmWDSFl0o=' 'sha256-DWaeo/eZLQU1cjavYefrZ8L2P7s1VJQM3aizjWsYz+Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-Xg8UnuGh9ph03sO/yPSAhvI6eTkilR1Y1zfmWDSFl0o=' 'sha256-DWaeo/eZLQU1cjavYefrZ8L2P7s1VJQM3aizjWsYz+Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Обращения</title>
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
 try{var _t=localStorage.getItem('app-theme');if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
+<script>/* сайт не открывается внутри чужих страниц (защита от подмены нажатий): только сам по себе или вкладкой своей общей страницы */
+(function(){var ok=window.top===window;if(!ok)try{ok=window.top===window.parent&&window.parent.location.origin===location.origin}catch(e){ok=false}
+if(!ok){document.documentElement.style.display='none';try{window.top.location.replace(location.href)}catch(e){}}})()</script>
 <script>/* страница работает только внутри общей страницы (index.html) — там вход и данные */
 try{if(window.parent===window)location.replace('index.html#obr')}catch(e){}</script>
 <style>

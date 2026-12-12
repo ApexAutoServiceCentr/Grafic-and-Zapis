@@ -2,11 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-ujJ/J+f61CWAni/jrJU4YE1iEZv1jDbkxTz09DvZeKk=' 'sha256-5BS+D3zaqUtIW8IsothtvLOtlBTQSuqfWFF+WQVMjHk=' 'sha256-m7777aBUZq9GRSrTrvHlZa2VTLMYX05cRGr2cHJjTH0=' 'sha256-fqhd3RfM7yLMNrss5jxUKr2UX4W0PXwa6LSPcA5LeiQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-ujJ/J+f61CWAni/jrJU4YE1iEZv1jDbkxTz09DvZeKk=' 'sha256-5BS+D3zaqUtIW8IsothtvLOtlBTQSuqfWFF+WQVMjHk=' 'sha256-m7777aBUZq9GRSrTrvHlZa2VTLMYX05cRGr2cHJjTH0=' 'sha256-fqhd3RfM7yLMNrss5jxUKr2UX4W0PXwa6LSPcA5LeiQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>График смен</title>
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
 try{var _t=localStorage.getItem('app-theme');if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
+<script>/* сайт не открывается внутри чужих страниц (защита от подмены нажатий): только сам по себе или вкладкой своей общей страницы */
+(function(){var ok=window.top===window;if(!ok)try{ok=window.top===window.parent&&window.parent.location.origin===location.origin}catch(e){ok=false}
+if(!ok){document.documentElement.style.display='none';try{window.top.location.replace(location.href)}catch(e){}}})()</script>
 <link rel="icon" id="ico" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTIiIGZpbGw9IiMyMTJhMzkiLz48ZyBmaWxsPSIjMmIzNDQ2Ij48cmVjdCB4PSI4IiB5PSI5IiB3aWR0aD0iMTAiIGhlaWdodD0iNDQiIHJ4PSIzIi8+PHJlY3QgeD0iMjEiIHk9IjkiIHdpZHRoPSIxMCIgaGVpZ2h0PSI0NCIgcng9IjMiLz48cmVjdCB4PSIzNCIgeT0iOSIgd2lkdGg9IjEwIiBoZWlnaHQ9IjQ0IiByeD0iMyIvPjxyZWN0IHg9IjQ3IiB5PSI5IiB3aWR0aD0iMTAiIGhlaWdodD0iNDQiIHJ4PSIzIi8+PC9nPjxyZWN0IHg9IjgiIHk9IjExIiB3aWR0aD0iMTAiIGhlaWdodD0iMTYiIHJ4PSIzIiBmaWxsPSIjNjBhNWZhIi8+PHJlY3QgeD0iMjEiIHk9IjIxIiB3aWR0aD0iMTAiIGhlaWdodD0iMjIiIHJ4PSIzIiBmaWxsPSIjZmI5MjNjIi8+PHJlY3QgeD0iMzQiIHk9IjExIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiIHJ4PSIzIiBmaWxsPSIjMzRkMzk5Ii8+PHJlY3QgeD0iMzQiIHk9IjI5IiB3aWR0aD0iMTAiIGhlaWdodD0iMTgiIHJ4PSIzIiBmaWxsPSIjNjBhNWZhIi8+PHJlY3QgeD0iNDciIHk9IjE3IiB3aWR0aD0iMTAiIGhlaWdodD0iMTQiIHJ4PSIzIiBmaWxsPSIjZmJiZjI0Ii8+PC9zdmc+">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">

@@ -40,7 +40,14 @@ function saveSoon() { clearTimeout(saveT); saveT = setTimeout(saveState, 400); }
 
 /* ---------- помощники ---------- */
 function isOwn(url) { try { const u = new URL(url); return u.origin === ORIGIN && u.pathname.startsWith(APP_PATH); } catch (e) { return false; } }
-function isLocal(url) { return url.startsWith('file:'); }
+/* свои страницы программы (offline.html, wa-offline.html …) — только .html из папки самой программы, не любой файл на компьютере */
+function isLocal(url) {
+  try {
+    const u = new URL(url); if (u.protocol !== 'file:') return false;
+    const f = require('url').fileURLToPath(u), same = (a, b) => process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+    return same(path.dirname(f), __dirname) && /^[\w-]+\.html$/.test(path.basename(f));
+  } catch (e) { return false; }
+}
 function isWa(url) { if (/^whatsapp:/i.test(url)) return true; try { const h = new URL(url).hostname; return h === 'web.whatsapp.com' || h === 'wa.me' || h === 'api.whatsapp.com' || h === 'whatsapp.com' || h === 'www.whatsapp.com'; } catch (e) { return false; } }
 /* номер и текст из любой ссылки WhatsApp */
 function waParse(url) {
