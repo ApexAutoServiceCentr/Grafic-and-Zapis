@@ -107,6 +107,7 @@ const openUsers = async p => { await p.evaluate(() => showTab('zapis')); await z
   C('второе устройство Петрова тоже отключилось, отметка в файле осталась', await zev(p2, () => !token && !KEY) && (F('zapis.json').rv || []).includes(pid2));
 
   C('отметку «токен удалён» не перебивает более поздняя запись устройства (например, старой версии)', await zev(a, () => { const m = (x, y) => merge(Object.assign(emptyState(), { dv: x }), Object.assign(emptyState(), { dv: y })).dv.q; return !!m({ q: { del: true, kill: true, u: 1 } }, { q: { n: 'x', u: 2 } }).kill && !!m({ q: { n: 'x', u: 2 } }, { q: { del: true, kill: true, u: 1 } }).kill; }));
+  C('отметку «токен удалён» помним год, обычные удалённые устройства — 90 дней', await zev(a, () => { const D = 864e5, s = Object.assign(emptyState(), { dv: { k100: { del: true, kill: true, u: now() - 100 * D }, k400: { del: true, kill: true, u: now() - 400 * D }, d100: { del: true, u: now() - 100 * D }, d30: { del: true, u: now() - 30 * D } } }); purge(s); return Object.keys(s.dv).sort().join() === 'd30,k100'; }));
 
   // 7. удаление сотрудника — подсказка удалить и его токен
   await zev(a, () => { const id = uid(); state.users[id] = { id, name: 'Козлов', role: 'sc', u: now() }; return setUserPw(id, 'kozlov-1').then(commit); });

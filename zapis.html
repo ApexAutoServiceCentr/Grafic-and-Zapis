@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-QtyQ/SHrS9r3nbsIFDQ7nNphFIZNIBxUU9voKtKDVBo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-gEavt0urJgLRvkyW/n5xb7ew2kCkCGOyfH8+rlDlk1M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -725,7 +725,8 @@ function fixFuture(s){if(!CLK.known||!s)return 0;var lim=now()+FUT,t=now(),n=0,k
   fx(s.cfg,'cu');return n}
 function purge(s){var lim=now()-90*864e5,k;
   /* отзывы: закрытые старше 90 дней и ошибки старше 60 дней убираем */
-  for(k in (s.fb||{})){var f=s.fb[k];if(f.del||((f.st==='done'||f.st==='no')&&(f.u||0)<lim)||(f.k==='err'&&(f.last||f.t)<now()-60*864e5))delete s.fb[k]}for(k in s.b)if(s.b[k].del&&(s.b[k].u||0)<lim)delete s.b[k];for(k in (s.o||{}))if(s.o[k].del&&(s.o[k].u||0)<lim)delete s.o[k];for(k in (s.dv||{}))if(s.dv[k].del&&(s.dv[k].u||0)<lim)delete s.dv[k]}
+  for(k in (s.fb||{})){var f=s.fb[k];if(f.del||((f.st==='done'||f.st==='no')&&(f.u||0)<lim)||(f.k==='err'&&(f.last||f.t)<now()-60*864e5))delete s.fb[k]}for(k in s.b)if(s.b[k].del&&(s.b[k].u||0)<lim)delete s.b[k];for(k in (s.o||{}))if(s.o[k].del&&(s.o[k].u||0)<lim)delete s.o[k];/* отключённые устройства («Удалить токен») помним год: устройство, пролежавшее выключенным дольше 90 дней, при выходе на связь всё равно увидит отметку */
+  for(k in (s.dv||{}))if(s.dv[k].del&&(s.dv[k].u||0)<(s.dv[k].kill?now()-365*864e5:lim))delete s.dv[k]}
 /* ================= архив =================
    Записи (по дате визита) и закрытые обращения старше года раз в день переносятся из zapis.json в archive/zapis-ГГГГ.json
    (зашифрованы тем же ключом). Так основной файл не растёт и приложение не тормозит на телефонах.
