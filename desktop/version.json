@@ -1,6 +1,6 @@
 {
- "version": "1.9.0",
- "notes": "Программа переведена на новую основу (Electron 45) с актуальными исправлениями безопасности. Нужно один раз установить новый установщик поверх старой версии — данные и вход сохранятся",
+ "version": "1.9.1",
+ "notes": "Окно сайта в программе открывает только свои страницы и страницы самой программы, а не любые файлы компьютера",
  "minElectron": "45.0.0",
  "installer": "https://github.com/ApexAutoServiceCentr/Grafic-and-Zapis/releases/latest/download/ApexService-Setup.exe",
  "files": [
@@ -11,8 +11,8 @@
   },
   {
    "name": "main.js",
-   "sha256": "9e58f7220a3e9dea50ccc430d23e7d7fdce03f7cc2690edfe81fc43209d6102b",
-   "size": 32847
+   "sha256": "42f6a377f9e43b8ea599f4d17f3c7bc2e868a1c4e72be2d6553c3719f2164097",
+   "size": 33363
   },
   {
    "name": "menu-preload.js",
@@ -50,5 +50,5 @@
    "size": 1041
   }
  ],
- "sig": "1mrSXVY1xVfpFP0y6rj16naqxHW90k7QUlAOtBznXanImdXw34cgEtEYxzhczGWhKabiqv31sOWCZq01uThmCg=="
+ "sig": "ScklqLu1EE4/lcoibl80m3li1H3qMd3G/fhp/FGO9p3D970Kuf+h/NnFh+Mn/PhlsQWzqf12lNTaxmXNd6HcAA=="
 }
