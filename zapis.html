@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-zal6h+Pi7/ssMzZttvViqyxxr9JFJm0XIPDvIyFqQNU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-g21oxChYoSvA6VJkiMheG9qhdnxt7mpf8eZ3ehoeBYw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -1705,6 +1705,7 @@ function hVal(k,v){if(k==='wn')return v?'да':'нет';if(v===''||v==null)retur
 function hWhen(t){var d=new Date(t);return d.getDate()+' '+MN[d.getMonth()].slice(0,3)+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')+', '+fm(d.getHours()*60+d.getMinutes())}
 function hLine(e){var w='<span class="hw">'+hWhen(e.t)+' · '+esc(e.n||'—')+'</span> — ';
   if(e.a==='c')return w+'создал(а) запись';
+  if(e.a==='r')return w+'вернул(а) запись из резервной копии'+(e.d?' за '+esc(fshort(e.d)):'');
   var ch=e.ch||{},mv=['date','start','post'].filter(function(k){return ch[k]}),rest=Object.keys(ch).filter(function(k){return mv.indexOf(k)<0}),o=[];
   if(mv.length)o.push('<span class="hc">перенос: '+esc(mv.map(function(k){return hVal(k,ch[k][0])}).join(', '))+' → '+esc(mv.map(function(k){return hVal(k,ch[k][1])}).join(', '))+'</span>');
   rest.forEach(function(k){var f=HF.filter(function(x){return x[0]===k})[0];o.push('<span class="hc">'+esc(f?f[1]:k)+': <s>'+esc(hVal(k,ch[k][0]))+'</s> → '+esc(hVal(k,ch[k][1]))+'</span>')});
@@ -1847,6 +1848,7 @@ window.tokNotice=function(){if(!KEY||!me())return '';var m=devMine(),d=m&&!m.del
   if(d!==null&&d<=14)t.push('Токен GitHub на этом устройстве '+(d<0?'истёк':'действует ещё '+(d+1)+' дн.')+'. '+(can('users')?'Выпустите новый в GitHub и введите его':'Попросите владельца выпустить новый и введите его')+' в меню → «Синхронизация GitHub».');
   if(can('users')){var o=devGroups().filter(function(G){var k=devDays(G.exp);return !(G.me&&G.L.length===1)&&k!==null&&k<=14});
     if(o.length)t.push('Скоро перестанут работать токены: '+o.map(function(G){return G.n+' ('+devExpTxt(G.exp)+')'}).join(', ')+'. Список — в «Пользователях».')}
+  var bn=bkNotice();if(bn)t.push(bn);
   return t.join(' ')};
 function devHtml(){var L=devGroups();if(!L.length)return '';
   return '<details class="acc" id="dvD"'+(dvOpen?' open':'')+'><summary>Устройства и токены · '+L.length+'</summary><div class="sub" style="margin:4px 0 6px">Сотрудник ушёл или потерял телефон — нажмите «Удалить токен»: его устройства сразу отключатся от данных, а сам токен приложение отзовёт в GitHub (нужен ваш пароль). Токен, который приложению неизвестен, удалите в GitHub: Settings → Developer settings → <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Fine-grained tokens</a>.</div>'+
@@ -2390,7 +2392,8 @@ zApi.rem={
 };
 /* ================= резервные копии =================
    Раз в день первый, у кого есть токен, кладёт копию data.json и zapis.json в папку backups/ГГГГ-ММ-ДД в том же репозитории.
-   Хранятся 30 дней. Вернуть данные на нужный день может разработчик: «Синхронизация GitHub» → «Резервные копии». */
+   Хранятся 30 дней. Посмотреть копию и вернуть из неё удалённые или изменённые записи и обращения может разработчик:
+   «Синхронизация GitHub» → «Резервные копии» → «Посмотреть и вернуть». */
 var BK_DAYS=30,bkTried='';
 async function ghRaw(path){var r=await fetch(ghUrl('/contents/'+path),{headers:ghHead(),cache:'no-cache'});if(r.status===404)return null;if(!r.ok)throw{code:'http',status:r.status};var j=await r.json();
   if(Array.isArray(j))return j;var c=j.content;if(!c||j.encoding==='none'){var r2=await fetch(ghUrl('/git/blobs/'+j.sha),{headers:ghHead(),cache:'no-cache'});if(!r2.ok)throw{code:'http'};c=(await r2.json()).content}return{sha:j.sha,content:String(c).replace(/\s/g,'')}}
@@ -2403,19 +2406,65 @@ async function bkDaily(){var td=iso(new Date());if(!(token&&canWrite&&KEY)||bkTr
     var cut=addDays(td,-BK_DAYS);for(var d of days.filter(function(x){return x<cut})){var fl=await ghRaw('backups/'+d);if(Array.isArray(fl))for(var x of fl)await ghDel(x.path,x.sha,'Удаление старой резервной копии '+d)}
     try{localStorage.setItem('apex-bk-day',td)}catch(e){}}catch(e){bkTried=''}}
 setTimeout(bkDaily,20000);setInterval(bkDaily,30*60000);
-var bkArm=null,bkMsg='';
+var bkMsg='',BKV=null,BK_LAST=null;
 async function bkList(){var dir=await ghRaw('backups');return Array.isArray(dir)?dir.filter(function(x){return x.type==='dir'&&/^\d{4}-\d{2}-\d{2}$/.test(x.name)}).map(function(x){return x.name}).sort().reverse():[]}
-async function bkRender(box){if(!box)return;if(!(me()&&me().role==='owner'&&token)){box.innerHTML='';return}box.innerHTML='<div class="sub">Загружаю список резервных копий…</div>';
-  try{var L=await bkList();box.innerHTML='<div class="row"><b>Резервные копии</b><span class="sub" style="margin:0">· раз в день, хранятся '+BK_DAYS+' дней</span></div>'+(bkMsg?'<div class="sub" style="color:var(--ok)">'+esc(bkMsg)+'</div>':'')+
-    (L.length?L.map(function(d){var x=parseIso(d);return '<div class="row" style="gap:8px;flex-wrap:wrap"><span style="min-width:150px">'+fshort(d)+' '+d.slice(0,4)+'</span><button type="button" data-bkd="'+d+'">Скачать</button>'+(bkArm===d?'<span class="sub" style="margin:0;color:var(--danger)">Заменить все текущие данные копией за '+x.getDate()+' '+MN[x.getMonth()]+'?</span><button type="button" class="dang" data-bkok="'+d+'">Да, вернуть</button><button type="button" data-bkno>Отмена</button>':'<button type="button" data-bkr="'+d+'">Вернуть…</button>')+'</div>'}).join(''):'<div class="sub">Копий пока нет — первая появится в течение дня.</div>')}
+/* ---------- возврат из резервной копии ----------
+   Копию не накладываем целиком: старый файл вернул бы удалённых сотрудников, прежние пароли и ключ данных,
+   а устройства со свежими данными тут же перебили бы его своими правками. Вместо этого копия расшифровывается
+   здесь же, сравнивается с текущими данными, и владелец возвращает только отмеченные записи и обращения —
+   как новые правки (с текущим временем), поэтому они расходятся на все устройства как обычно. */
+function bkTxtB(b){return fshort(b.date)+' '+fm(b.start||0)+' · '+[b.client,b.car,b.plate].filter(Boolean).join(' · ')}
+function bkTxtO(o){return '№'+(o.n||'?')+' от '+fshort(iso(new Date(o.t)))+' · '+[o.client,o.why].filter(Boolean).join(' · ')}
+function bkSame(a,b){var x=Object.assign({},a),y=Object.assign({},b);['u','ub','ui','h','tries'].forEach(function(k){delete x[k];delete y[k]});return JSON.stringify(x)===JSON.stringify(y)}
+function bkBusy(b){var k,x;for(k in state.b){x=state.b[k];if(k!==b.id&&!x.del&&x.date===b.date&&x.post===b.post&&x.start<b.start+b.len&&b.start<x.start+x.len)return x}return null}
+async function bkOpen(d){var s=await ghRaw('backups/'+d+'/zapis.json');if(!s)throw new Error('в копии нет файла записей');
+  var f=JSON.parse(new TextDecoder().decode(unb64(s.content)));var bk;
+  try{bk=await decryptObj(f,KEY)}catch(e){throw new Error('копию не открыть: она зашифрована ключом данных, которого нет среди известных')}
+  var to=arcKnown(),L=[];
+  [['b',bk.b||{},state.b,arcOldB,bkTxtB],['o',bk.o||{},state.o||{},arcOldO,bkTxtO]].forEach(function(g){var k,x,c;
+    for(k in g[1]){x=g[1][k];if(!x||x.del||g[3](x,to))continue;c=g[2][k];
+      if(!c)L.push({g:g[0],id:k,x:x,st:'нет в текущих данных'});
+      else if(c.del)L.push({g:g[0],id:k,x:x,st:'удалена'+(c.ub?' ('+c.ub+')':'')+(c.u?' '+fshort(iso(new Date(c.u))):'')});
+      else if(!bkSame(x,c))L.push({g:g[0],id:k,x:x,st:'изменена после копии'+(c.ub?' ('+c.ub+')':'')})}});
+  L.forEach(function(r){r.t=r.g==='b'?bkTxtB(r.x):bkTxtO(r.x);if(r.g==='b'){var z=bkBusy(r.x);if(z)r.busy=z}});
+  return{d:d,L:L,sel:{}}}
+function bkViewHtml(){var V=BKV,x=parseIso(V.d);
+  var part=function(g,t){var R=V.L.filter(function(r){return r.g===g});if(!R.length)return '';
+    return '<h4 style="margin:10px 0 4px">'+t+' · '+R.length+'</h4>'+R.map(function(r){var k=r.g+'|'+r.id;return '<label class="row" style="gap:8px;align-items:flex-start;margin:4px 0"><input type="checkbox" data-bks="'+esc(k)+'"'+(V.sel[k]?' checked':'')+'><span>'+esc(r.t)+'<br><span class="sub" style="margin:0">'+esc(r.st)+(r.busy?' · <b style="color:var(--danger)">это время на посту уже занято: '+esc(bkTxtB(r.busy))+'</b>':'')+'</span></span></label>'}).join('')};
+  var n=Object.keys(V.sel).filter(function(k){return V.sel[k]}).length;
+  return '<div class="row"><b>Копия за '+x.getDate()+' '+MN[x.getMonth()]+' '+V.d.slice(0,4)+'</b><button type="button" data-bkx>Закрыть</button></div>'+
+    '<div class="sub">Здесь то, что в копии было, а сейчас удалено или изменено. Отметьте, что вернуть, — остальное не изменится. Сотрудники, пароли и график смен из копии не возвращаются.</div>'+
+    (V.L.length?part('b','Записи на сервис')+part('o','Обращения')+'<div class="row" style="margin-top:8px"><button type="button" class="pri" data-bkgo'+(n?'':' disabled')+'>Вернуть отмеченные'+(n?' ('+n+')':'')+'</button></div>':'<div class="sub" style="color:var(--ok)">Всё, что было в этой копии, есть и в текущих данных — возвращать нечего.</div>')}
+async function bkRender(box){if(!box)return;if(!(me()&&me().role==='owner'&&token)){box.innerHTML='';return}
+  if(BKV){box.innerHTML=bkViewHtml();return}
+  box.innerHTML='<div class="sub">Загружаю список резервных копий…</div>';
+  try{var L=await bkList();if(L[0])BK_LAST=L[0];box.innerHTML='<div class="row"><b>Резервные копии</b><span class="sub" style="margin:0">· раз в день, хранятся '+BK_DAYS+' дней</span></div>'+(bkMsg?'<div class="sub" style="color:var(--ok)">'+esc(bkMsg)+'</div>':'')+
+    (L.length?L.map(function(d){return '<div class="row" style="gap:8px;flex-wrap:wrap"><span style="min-width:150px">'+fshort(d)+' '+d.slice(0,4)+'</span><button type="button" data-bkv="'+d+'">Посмотреть и вернуть</button><button type="button" data-bkd="'+d+'">Скачать</button></div>'}).join(''):'<div class="sub">Копий пока нет — первая появится в течение дня.</div>')}
   catch(e){box.innerHTML='<div class="sub">Не удалось загрузить список копий.</div>'}}
-async function bkClick(e,box){var t=e.target.closest('button');if(!t)return;
-  if(t.dataset.bkr){bkArm=t.dataset.bkr;bkRender(box);return}if(t.dataset.bkno!==undefined){bkArm=null;bkRender(box);return}
+async function bkClick(e,box){var c=e.target.closest('[data-bks]');if(c&&BKV){BKV.sel[c.dataset.bks]=c.checked;var g=box.querySelector('[data-bkgo]'),n=Object.keys(BKV.sel).filter(function(k){return BKV.sel[k]}).length;if(g){g.disabled=!n;g.textContent='Вернуть отмеченные'+(n?' ('+n+')':'')}return}
+  var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.bkx!==undefined){BKV=null;bkRender(box);return}
+  if(t.dataset.bkv){var d0=t.dataset.bkv;t.disabled=true;t.textContent='Открываю…';bkMsg='';
+    try{BKV=await bkOpen(d0)}catch(x){BKV=null;bkRender(box).then(function(){box.insertAdjacentHTML('afterbegin','<div class="sub" style="color:var(--danger)">Не получилось: '+esc(x&&x.message||'ошибка')+'</div>')});return}
+    bkRender(box);return}
   if(t.dataset.bkd){var d=t.dataset.bkd;for(var f of ['zapis.json','data.json']){var s=await ghRaw('backups/'+d+'/'+f);if(!s)continue;var a=document.createElement('a');a.href='data:application/json;base64,'+s.content;a.download=d+'-'+f;document.body.appendChild(a);a.click();a.remove()}return}
-  if(t.dataset.bkok){var d2=t.dataset.bkok;t.disabled=true;t.textContent='Возвращаю…';
-    try{for(var f2 of ['zapis.json','data.json']){var src=await ghRaw('backups/'+d2+'/'+f2);if(!src)continue;var curF=await ghRaw(f2);await ghPutRaw(f2,src.content,'Возврат данных из резервной копии '+d2,curF&&curF.sha)}
-      bkMsg='Данные возвращены на '+d2+'. Перезагружаю…';bkArm=null;bkRender(box);try{localStorage.removeItem('zap-cache')}catch(x){}setTimeout(function(){try{parent.location.reload()}catch(x){location.reload()}},1500)}
-    catch(x){bkArm=null;bkMsg='';box.innerHTML='<div class="sub" style="color:var(--danger)">Не удалось вернуть копию. Попробуйте ещё раз.</div>'}}}
+  if(t.dataset.bkgo!==undefined&&BKV){if(!(canWrite&&KEY&&can('users'))){alertMsg('Вернуть данные можно на устройстве, где введён токен GitHub с правом записи.');return}
+    var u=me(),n=0,tm=now();
+    BKV.L.forEach(function(r){if(!BKV.sel[r.g+'|'+r.id])return;var cur=r.g==='b'?state.b[r.id]:(state.o||{})[r.id],x=JSON.parse(JSON.stringify(r.x));
+      delete x.del;x.u=tm;x.ub=u.name;x.ui=UID;x.h=mergeH(x.h,cur&&cur.h||[]);x.h=(x.h||[]).concat([{t:tm,u:UID,n:u.name,a:'r',d:BKV.d}]).slice(-60);
+      if(r.g==='b')state.b[r.id]=x;else{state.o=state.o||{};state.o[r.id]=x}n++});
+    commit();rerender();bkMsg='Возвращено из копии за '+BKV.d+': '+n+'. Изменения уже отправляются на остальные устройства.';BKV=null;bkRender(box)}}
+/* ---------- копии перестали делаться: предупреждение владельцу ----------
+   Копию делает любое устройство с токеном на запись. Если самой свежей копии больше 2 дней (например, у всех истёк токен
+   или токены только на чтение), владелец видит предупреждение вверху. Проверяем при запуске и раз в 6 часов. */
+var bkChecked=0;
+async function bkCheck(){if(!(KEY&&me()&&me().role==='owner'&&token&&remoteReady)||Date.now()-bkChecked<6*3600000)return;bkChecked=Date.now();
+  try{BK_LAST=(await bkList())[0]||''}catch(e){bkChecked=0}}
+setTimeout(bkCheck,60000);setInterval(bkCheck,30*60000);
+function bkNotice(){if(BK_LAST===null||!KEY||!me()||me().role!=='owner')return '';var td=iso(new Date());
+  if(!BK_LAST)return 'Резервных копий данных нет. Их делает любое устройство с токеном на запись — проверьте токены в «Синхронизации GitHub».';
+  var n=Math.round((parseIso(td)-parseIso(BK_LAST))/864e5);if(n<2)return '';
+  return 'Резервные копии не делаются уже '+n+' дн. (последняя — '+fshort(BK_LAST)+'). Их делает любое устройство с токеном на запись: проверьте, не истекли ли токены, и откройте приложение на устройстве с действующим токеном.'}
 
 menuTidyInit('menu','menuB',function(){setMenu(false)});
 </script>
