@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-7GuyEaalQ4WmIRPyTOlbTRibLEK/FVte6LBGv72j94U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-zal6h+Pi7/ssMzZttvViqyxxr9JFJm0XIPDvIyFqQNU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -1859,7 +1859,8 @@ function devHtml(){var L=devGroups();if(!L.length)return '';
 function dvErr(t,ok){var e=document.getElementById('dvErr');if(e){e.style.color=ok?'var(--ok)':'';e.textContent=t}}
 var uOpen=false,uDelArm=null,uMsg='',dvMsg='',dvOk=false;
 function applyUBox(){var t=document.getElementById('uToggle');document.getElementById('uBox').style.display=uOpen?'':'none';t.textContent='Пользователи '+(uOpen?'▾':'▸');t.setAttribute('aria-expanded',uOpen);if(uOpen)renderUsers();fitMenu()}
-function closeU(){if(uOpen){uOpen=false;applyUBox()}}
+/* раздел «Пользователи» закрыли (или всё меню) — его вкладки сворачиваем: при следующем открытии все свёрнуты */
+function closeU(){usrOpen=accOpen=dvOpen=false;if(uOpen){uOpen=false;applyUBox()}}
 function roleSel(id,v){return '<select '+id+'>'+ROLE_ORDER.map(function(k){return '<option value="'+k+'"'+(k===v?' selected':'')+'>'+ROLES[k].n+'</option>'}).join('')+'</select>'}
 function owners(){var n=0,k;for(k in state.users)if(!state.users[k].del&&state.users[k].role==='owner')n++;return n}
 function renderUsers(){
