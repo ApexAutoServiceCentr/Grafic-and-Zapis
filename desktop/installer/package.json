@@ -1,0 +1,8 @@
+{
+  "name": "apex-service-build-tools",
+  "private": true,
+  "description": "Инструменты сборки установщика программы для ПК. Точные версии всех пакетов — в package-lock.json; оба файла сверяются с отпечатком в .github/workflows/desktop-installer.yml",
+  "devDependencies": {
+    "electron-builder": "26.18.1"
+  }
+}

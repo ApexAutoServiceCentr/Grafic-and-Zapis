@@ -21,6 +21,11 @@ for (const f of ['common.js', 'sw.js', 'desktop/app/main.js', 'desktop/app/prelo
   try { new Function(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^#!.*\n/, '')); } catch (x) { e = x.message; }
   C(f + (e ? ' — ' + e : ''), !e);
 }
+/* отпечатки загрузчика и списка инструментов сборки в файле сборки установщика совпадают с файлами (иначе установщик не соберётся) */
+{ const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/desktop-installer.yml'), 'utf8'), env = k => (new RegExp('^\\s*' + k + ':\\s*([0-9a-f]{64})\\s*$', 'm').exec(yml) || [])[1];
+  const h = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
+  for (const [k, f] of [['LOADER_SHA256', 'desktop/installer/loader.js'], ['TOOLS_PKG_SHA256', 'desktop/installer/package.json'], ['TOOLS_LOCK_SHA256', 'desktop/installer/package-lock.json']])
+    C('сборка установщика: отпечаток ' + f + (env(k) === h(f) ? ' совпадает' : ' НЕ совпадает с ' + k + ' — впишите ' + h(f)), env(k) === h(f)); }
 /* та же проверка, что в desktop/app/main.js и в сборке установщика */
 const SIG_PREFIX = 'apex-desktop-update-v1\n';
 function canon(v, top) {

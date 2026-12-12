@@ -8,16 +8,27 @@
 # desktop/app/ совпадают с подписанными, а загрузчик desktop/installer/loader.js — с отпечатком ниже.
 # Ключ и отпечаток записаны здесь, а не в репозитории: этот файл нельзя изменить токеном с правом только «Contents».
 # Поменяли loader.js — впишите новый LOADER_SHA256 (команда: sha256sum desktop/installer/loader.js).
+#
+# Инструменты сборки (electron-builder и все его пакеты) ставятся строго по desktop/installer/package-lock.json —
+# точные версии и контрольные суммы каждого пакета, без скриптов установки. Сам этот список сверяется с отпечатками ниже
+# (TOOLS_PKG_SHA256, TOOLS_LOCK_SHA256): подменить инструменты, изменив только файлы репозитория, нельзя.
+# Обновить инструменты: в desktop/installer поменять версию в package.json, выполнить
+#   npm install --package-lock-only
+# и вписать новые отпечатки (sha256sum desktop/installer/package.json desktop/installer/package-lock.json).
+# Сам Electron (версия ELECTRON_VERSION) сборщик скачивает со страницы выпусков Electron на GitHub.
+#
+# Право записи в репозиторий есть только у шага публикации (отдельное задание) — у сборки и скачанных пакетов его нет.
 name: Установщик программы для ПК
 
 on:
   push:
     branches: [main]
-    paths: ['desktop/version.json']
+    # новая подписанная версия — или поменялась сама сборка (тогда пересобирается текущая версия)
+    paths: ['desktop/version.json', 'desktop/installer/**', '.github/workflows/desktop-installer.yml']
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: desktop-installer
@@ -26,12 +37,15 @@ concurrency:
 env:
   UPDATE_PUBKEY: IrFQkGcuhscIRJtEV3gtjSntnvSpQBKinoI0C4U-1iU
   LOADER_SHA256: a22b2032a6d45217f46d942fd34eaeb68823ceebd5d0d7f12e2df64d4a7d033c
+  TOOLS_PKG_SHA256: 21f0df6e507d06906c488573263bc56f5ef01d51a90deffb191732d8d8f44d5a
+  TOOLS_LOCK_SHA256: 6d72365912299727adc9a69ec76d0508faa504aa919e764b4623e84b64d38ceb
   ELECTRON_VERSION: 45.7.0
-  BUILDER_VERSION: 26.18.1
 
 jobs:
   build:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
     defaults:
       run:
         shell: bash
@@ -41,12 +55,15 @@ jobs:
         run: git config --global core.autocrlf false
 
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false   # ключ GitHub не оставляем на диске: скачанным пакетам он недоступен
 
       - uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      - name: Проверка подписи версии и загрузчика
+      - name: Проверка подписи версии, загрузчика и списка инструментов
+        id: v
         run: |
           cat > "$RUNNER_TEMP/verify.js" <<'JS'
           const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -67,11 +84,18 @@ jobs:
           if (JSON.stringify(listed) !== JSON.stringify(present)) die('файлы в desktop/app не совпадают со списком в version.json');
           for (const f of m.files) if (sha(path.join('desktop/app', f.name)) !== f.sha256) die('desktop/app/' + f.name + ' не совпадает с подписанным');
           if (sha('desktop/installer/loader.js') !== process.env.LOADER_SHA256) die('desktop/installer/loader.js не совпадает с отпечатком в этом файле сборки');
+          if (sha('desktop/installer/package.json') !== process.env.TOOLS_PKG_SHA256 || sha('desktop/installer/package-lock.json') !== process.env.TOOLS_LOCK_SHA256)
+            die('список инструментов сборки (desktop/installer/package.json, package-lock.json) не совпадает с отпечатками в этом файле сборки');
           fs.appendFileSync(process.env.GITHUB_ENV, 'APP_VERSION=' + m.version + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + m.version + '\n');
           fs.writeFileSync(process.env.RUNNER_TEMP + '/notes.txt', m.notes || '');
           console.log('Подпись верна, версия ' + m.version);
           JS
           node "$RUNNER_TEMP/verify.js"
+
+      - name: Инструменты сборки — строго по списку, без скриптов установки
+        working-directory: desktop/installer
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Сборка установщика
         run: |
@@ -109,26 +133,43 @@ jobs:
             }
           }
           JSON
-          cd "$B"
-          npm install --no-save --no-audit --no-fund "electron-builder@$BUILDER_VERSION" "electron@$ELECTRON_VERSION"
-          npx electron-builder --win --x64 --publish never
-          cp "dist/ApexService-Setup-$APP_VERSION.exe" dist/ApexService-Setup.exe
-          sha256sum dist/ApexService-Setup*.exe
+          "$GITHUB_WORKSPACE/desktop/installer/node_modules/.bin/electron-builder" --projectDir "$B" --win --x64 --publish never
+          cp "$B/dist/ApexService-Setup-$APP_VERSION.exe" "$B/dist/ApexService-Setup.exe"
+          cp "$RUNNER_TEMP/notes.txt" "$B/dist/notes.txt"
+          sha256sum "$B"/dist/ApexService-Setup*.exe
 
       - uses: actions/upload-artifact@v7
         with:
           name: ApexService-Setup-${{ env.APP_VERSION }}
-          path: ${{ runner.temp }}/build/dist/ApexService-Setup-${{ env.APP_VERSION }}.exe
+          path: |
+            ${{ runner.temp }}/build/dist/ApexService-Setup-${{ env.APP_VERSION }}.exe
+            ${{ runner.temp }}/build/dist/ApexService-Setup.exe
+            ${{ runner.temp }}/build/dist/notes.txt
+
+  # публикация — отдельное задание: только оно может писать в репозиторий, и ничего не скачивает из npm
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      APP_VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ApexService-Setup-${{ needs.build.outputs.version }}
+          path: dist
 
       - name: Публикация на странице Releases
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          D="$RUNNER_TEMP/build/dist"
+          D=dist
           TAG="desktop-v$APP_VERSION"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$D/ApexService-Setup-$APP_VERSION.exe" "$D/ApexService-Setup.exe" --clobber
           else
             gh release create "$TAG" "$D/ApexService-Setup-$APP_VERSION.exe" "$D/ApexService-Setup.exe" \
-              --target "$GITHUB_SHA" --title "Программа для ПК $APP_VERSION" --notes-file "$RUNNER_TEMP/notes.txt" --latest
+              --target "$GITHUB_SHA" --title "Программа для ПК $APP_VERSION" --notes-file "$D/notes.txt" --latest
           fi
