@@ -65,6 +65,21 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup, login } = re
   await zev(a, () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))); await a.waitForTimeout(300);
   f = await form();
   C('Esc закрывает панель, таблица на всю ширину, рамки нет', !f.open && !f.body && !(await frame()));
+  // ✕ — обратная анимация: панель уезжает вправо, потом закрывается
+  await cell(P[2], 720).dblclick(); await a.waitForTimeout(400);
+  await zev(a, () => document.getElementById('fX').click());
+  const mid = await zev(a, () => ({ open: dlg.open, out: dlg.classList.contains('out'), anim: getComputedStyle(dlg).animationName, body: document.body.classList.contains('fside') }));
+  C('✕: панель уезжает (анимация), таблица уже возвращается на всю ширину', mid.open && mid.out && mid.anim === 'fsOut' && !mid.body);
+  await a.waitForTimeout(400);
+  f = await form();
+  C('✕: после анимации панель закрыта', !f.open && !f.body && !(await zev(a, () => dlg.classList.contains('out'))));
+  // закрыли и сразу открыли другую — открывается, а не закрывается
+  await cell(P[2], 720).dblclick(); await a.waitForTimeout(400);
+  await zev(a, () => document.getElementById('fX').click()); await a.waitForTimeout(60);
+  await zev(a, (_, [d, p]) => openForm(null, { date: d, post: p, start: 780 }), [td, P[1]]); await a.waitForTimeout(400);
+  f = await form();
+  C('открыли запись во время закрытия — панель открыта', f.open && f.side && f.body && f.post === P[1] && !(await zev(a, () => dlg.classList.contains('out'))));
+  await zev(a, () => dlg.close()); await a.waitForTimeout(200);
 
   // 4. протягивание мышью по клеткам — время и длительность, потом панель
   let b1 = await cell(P[2], 840).boundingBox(), b2 = await cell(P[2], 930).boundingBox();
