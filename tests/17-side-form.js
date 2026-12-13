@@ -73,6 +73,23 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup, login } = re
   await a.waitForTimeout(400);
   f = await form();
   C('✕: после анимации панель закрыта', !f.open && !f.body && !(await zev(a, () => dlg.classList.contains('out'))));
+  // таблица сужается и расширяется плавно (transition в обе стороны), а строка в середине экрана не прыгает
+  const still = await zev(a, async (_, [d, p]) => {
+    const tr = getComputedStyle(document.querySelector('main')).transitionProperty;
+    const m = document.querySelector('main').getBoundingClientRect(), el = document.elementFromPoint(m.left + 20, innerHeight * 0.55).closest('.tc,.day');
+    const day = () => { const x = anchor(); return x && x.dataset.d; }, d0 = day(), wait = () => new Promise(r => requestAnimationFrame(r));
+    let w0 = m.width, wMid = 0;
+    openForm(null, { date: d, post: p, start: 1080 }); const o2 = el.getBoundingClientRect().top;
+    let mx = 0; for (let i = 0; i < 30; i++) { await wait(); mx = Math.max(mx, Math.abs(el.getBoundingClientRect().top - o2)); if (i === 5) wMid = document.querySelector('main').getBoundingClientRect().width; }
+    const open = { mx, mid: wMid > 0 && wMid < w0 };
+    const o3 = el.getBoundingClientRect().top, w1 = document.querySelector('main').getBoundingClientRect().width; mx = 0; wMid = 0;
+    document.getElementById('fX').click();
+    for (let i = 0; i < 30; i++) { await wait(); mx = Math.max(mx, Math.abs(el.getBoundingClientRect().top - o3)); if (i === 5) wMid = document.querySelector('main').getBoundingClientRect().width; }
+    return { tr, open, close: { mx, mid: wMid > w1 && wMid < w0 }, sameDay: day() === d0 };
+  }, [td, P[0]]);
+  await a.waitForTimeout(300);
+  C('ширина таблицы меняется плавно и при открытии, и при закрытии', /margin-right/.test(still.tr) && still.open.mid && still.close.mid);
+  C('при открытии и закрытии строка в середине не сдвигается, день тот же', still.open.mx < 2 && still.close.mx < 2 && still.sameDay);
   // закрыли и сразу открыли другую — открывается, а не закрывается
   await cell(P[2], 720).dblclick(); await a.waitForTimeout(400);
   await zev(a, () => document.getElementById('fX').click()); await a.waitForTimeout(60);
