@@ -28,9 +28,28 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup, login } = re
   C('новая запись — панелью справа, не модальным окном', f.open && f.side && !f.modal && f.body && f.title === 'Новая запись');
   C('поля — с выбранной клетки', f.date === td && f.post === P[2] && f.start === 720);
   const box = await zev(a, () => { const r = dlg.getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect(); return { dl: r.left, dr: r.right, mr: m.right, w: innerWidth }; });
-  C('панель у правого края, таблица сдвинута влево', Math.abs(box.dr - box.w) < 2 && box.mr <= box.dl + 2);
+  C('панель у правого края (с отступом), таблица сдвинута влево', box.w - box.dr >= 8 && box.w - box.dr <= 16 && box.mr <= box.dl + 2);
   let fr = await frame(), r720 = await rowOf(P[2], 720);
   C('рамка на выбранной клетке', fr && fr.day === td && fr.row.startsWith(String(r720 + 2)) && /Новая запись\n12:00/.test(fr.txt));
+
+  // прокрутка колёсиком над панелью не прокручивает таблицу (даже когда панель докрутили до конца), над таблицей — прокручивает
+  const look = await zev(a, () => { const r = dlg.getBoundingClientRect(), cs = getComputedStyle(dlg); return { top: r.top, right: innerWidth - r.right, rad: parseFloat(cs.borderTopLeftRadius) }; });
+  C('панель — блок с отступами и закруглёнными краями', look.top >= 8 && look.right >= 8 && look.rad >= 10);
+  await a.setViewportSize({ width: 1440, height: 600 }); await a.waitForTimeout(300);
+  const y0 = await zev(a, () => scrollY), pb = await a.locator('#fz').boundingBox();
+  await a.mouse.move(pb.x + pb.width - 150, pb.y + 300);
+  for (let i = 0; i < 12; i++) { await a.mouse.wheel(0, 400); await a.waitForTimeout(40); }
+  await a.waitForTimeout(400);
+  let sc = await zev(a, () => [scrollY, dlg.scrollTop, dlg.scrollHeight - dlg.clientHeight]);
+  C('колёсико над панелью: панель докручена до конца, таблица на месте', sc[1] > 0 && sc[1] >= sc[2] - 1 && sc[0] === y0);
+  for (let i = 0; i < 12; i++) { await a.mouse.wheel(0, -400); await a.waitForTimeout(40); }
+  await a.waitForTimeout(400);
+  sc = await zev(a, () => [scrollY, dlg.scrollTop]);
+  C('обратно вверх: панель в начале, таблица на месте', sc[1] === 0 && sc[0] === y0);
+  await a.mouse.move(pb.x + 300, pb.y + 300); await a.mouse.wheel(0, 500); await a.waitForTimeout(400);
+  C('колёсико над таблицей прокручивает таблицу', await zev(a, () => scrollY) > y0);
+  await a.mouse.wheel(0, -500); await a.waitForTimeout(400);
+  await a.setViewportSize({ width: 1440, height: 900 }); await a.waitForTimeout(300);
 
   // 2. одно нажатие на другую клетку — место переехало, введённое не сбросилось
   await zev(a, () => { sv('fClient', 'Сергеев'); sv('fLen', 60); document.getElementById('fLen').dispatchEvent(new Event('change')); });
