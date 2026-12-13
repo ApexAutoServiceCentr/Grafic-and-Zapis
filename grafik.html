@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-hIImvnNJJj8CRdppFb2WZwEe5gph9qE2eLwEpv0ZkgA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-WIdhFEZLMY3CnQpy4SHzgPh9hEXTxXhnMVffrqIx4HQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>График смен</title>
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
@@ -189,6 +189,11 @@ th.flash{animation:blinkbg 1.4s ease-in-out 1}
 .uthi{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:7px;background:var(--ac);transition:transform .3s cubic-bezier(.4,0,.2,1),width .3s cubic-bezier(.4,0,.2,1)}
 .uth.noanim .uthi,.uth.noanim button{transition:none}
 .mbx{margin:4px 0 12px}
+/* разделы «Сотрудники и посты» и «Режим работы» — отдельным окном поверх страницы, как отчёты */
+.lrep{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:16px 20px 24px}.lrep[hidden]{display:none}
+.lrh{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-bottom:14px;position:relative;padding-right:46px}.lrh h2{font-size:18px;margin:0 6px 0 0}
+#spX{position:absolute;top:0;right:0}#spB{max-width:1100px}#spB .mbx{margin:0}
+@media (max-width:600px){.lrep{padding:12px}}
 .menu>.mrow[hidden],.menu>.tools[hidden],.menu>.mlbl[hidden]{display:none!important}#menuB.mnone{display:none!important}
 .tsw-one .tswph{width:196px}@media (max-width:1499px){.tsw-one .tswph{width:150px}}@media (max-width:600px){.tsw-one .tswph{width:126px}}
 </style>
@@ -207,7 +212,7 @@ th.flash{animation:blinkbg 1.4s ease-in-out 1}
 </div>
 <div id="menuPanel" class="menu" hidden>
 <div id="roNote" class="sub" style="display:none;margin:4px 0 8px;color:var(--warn,#b45309)">На этом устройстве не введён токен GitHub, поэтому правки недоступны. Токен вводится во вкладке «Запись на сервис»: Меню → Синхронизация GitHub.</div>
-<div class="mlbl">Общее</div><div class="mrow"><button id="sToggle" class="eo" aria-expanded="true">Сотрудники и посты ▾</button><button id="mToggle" class="eo" aria-expanded="false">Режим работы ▸</button><button id="goUsers" style="display:none">Пользователи ↗</button><button type="button" data-mgo="zapis:fb" data-need="fb">Отзывы и ошибки ↗</button></div>
+<div class="mlbl">Общее</div><div class="mrow"><button id="sToggle" class="eo" type="button">Сотрудники и посты</button><button id="mToggle" class="eo" type="button">Режим работы</button><button id="goUsers" style="display:none">Пользователи ↗</button><button type="button" data-mgo="zapis:fb" data-need="fb">Отзывы и ошибки ↗</button></div>
 <div class="mlbl">График смен</div><div class="mrow"><button id="bToggle" class="eo" aria-expanded="true">Режимы корректировки ▾</button><span class="eo" style="display:contents"><button id="reset" title="Убирает все ручные отметки за выбранный период (неделю или месяц) у всех сотрудников и возвращает расписание по циклу. Нужно подтвердить вторым нажатием.">Сбросить правки периода</button></span><button id="expB" title="Скачивает график выбранного периода (неделя или месяц) файлом Excel (.xlsx) по всем отделам">Скачать график ⭳</button></div>
 <div class="mlbl gol">Обращения</div><div class="mrow gor"><button type="button" data-mgo="obr:rep" data-need="rep">Отчёт по обращениям ↗</button></div><div class="mlbl gol">Запись на сервис</div><div class="mrow gor"><button type="button" data-mgo="zapis:ms" data-need="tpl">Шаблоны сообщений ↗</button><button type="button" data-mgo="zapis:ld" data-need="load">Отчёт загрузки цеха ↗</button><button type="button" data-mgo="zapis:zr" data-need="zrep">Отчёт по записям ↗</button></div>
 <div id="setBox" class="eo">
@@ -253,6 +258,9 @@ th.flash{animation:blinkbg 1.4s ease-in-out 1}
 <div class="wrap"><table id="tbl"></table></div>
 </main>
 <div id="zM" class="pwm" hidden><div class="pwb zmb" role="dialog" aria-modal="true" aria-labelledby="zMt"><div id="zMt" style="font-weight:600">Есть записи клиентов</div><div id="zMx"></div><div class="bt"><button id="zMno">Отмена</button><button id="zMok" class="go">Всё равно поставить</button></div></div></div>
+<div id="spRep" class="lrep" role="dialog" aria-modal="true" aria-labelledby="spTi" hidden>
+<div class="lrh"><h2 id="spTi"></h2><button type="button" id="spX" aria-label="Закрыть">✕</button></div>
+<div id="spB"></div></div>
 <script src="common.js?v=4"></script>
 <script>
 /* внутри общей страницы права берутся у пользователя, вошедшего во вкладке «Запись на сервис» */
@@ -569,15 +577,15 @@ function applyRole(){if(!EMB){var rs0=document.getElementById('reset');if(rs0)rs
   document.getElementById('mToggle').style.display=r.set?'':'none';document.getElementById('expB').style.display=r.exp?'':'none';document.getElementById('goUsers').style.display=r.role==='owner'?'':'none';if(!r.set&&!modeCol){modeCol=true;applyMode()}
   var uc=document.getElementById('uChip');uc.hidden=!r.name;if(r.name){document.getElementById('uB').innerHTML='👤<span class="un"> '+esc(r.name)+'</span> ▾';document.getElementById('uB').title=r.name;document.getElementById('uRole').textContent=r.name+' · '+(r.roleName||'')}
   var rs=document.getElementById('reset');if(rs)rs.style.display=r.role==='owner'?'':'none';
-  if(!r.graf&&!collapsed){collapsed=true}if(!r.set&&!setCol){setCol=true}
+  if(!r.graf&&!collapsed){collapsed=true}if(!r.set&&!setCol){setCol=true}if(!r.set&&SP)spClose();
   applySet();updCur()}
 async function gate(kind){
   if(EMB)return kind==='s'?!setLocked():kind==='r'?RP().role==='owner':!locked();
   return false;
 }
 var setCol=true;
-function applySet(){var t=document.getElementById('sToggle'),h=setCol||setLocked();document.getElementById('setBox').style.display=h?'none':'';t.textContent='Сотрудники и посты '+(h?'▸':'▾');t.setAttribute('aria-expanded',h?'false':'true');applyUI()}
-document.getElementById('sToggle').onclick=async function(){var open=setCol||setLocked();if(open){if(!(await gate('s')))return;showOnly('s')}else keepTbl(function(){setCol=true;applySet();fitMenu()})};
+function applySet(){var h=setCol||setLocked();document.getElementById('setBox').style.display=h?'none':'';applyUI()}
+document.getElementById('sToggle').onclick=function(){spOpen('s')};
 try{var sm=localStorage.getItem('shift-app-mode');if(sm==='month'||sm==='week')mode=sm}catch(e){}
 document.getElementById('m-toggle').textContent=mode==='week'?'Вид: неделя ⇄':'Вид: месяц ⇄';
 
@@ -879,7 +887,7 @@ function keepTbl(fn){
   fn();
   if(st)scrollBy(0,tb.getBoundingClientRect().top-t0);
 }
-function showOnly(k){keepTbl(function(){setCol=k!=='s';collapsed=k!=='b';modeCol=k!=='m';sdOpen={};applyUI();applySet();applyMode();renderSet();fitMenu()})}
+function showOnly(k){keepTbl(function(){setCol=k!=='s'&&SP!=='s';collapsed=k!=='b';modeCol=k!=='m'&&SP!=='m';sdOpen={};applyUI();applySet();applyMode();renderSet();fitMenu()})}
 function collapseAll(){showOnly('')}
 var menuB=document.getElementById('menuB'),menuP=document.getElementById('menuPanel');
 function fitMenu(){if(menuP.hidden)return;menuP.style.maxHeight='none';menuP.style.maxHeight=Math.max(160,innerHeight-menuP.getBoundingClientRect().top-12)+'px'}
@@ -961,8 +969,18 @@ function postsHtml(zp){
   ppMsg='';return h}
 /* ---------- режим работы и свои выходные ---------- */
 var modeCol=true;
-function applyMode(){var t=document.getElementById('mToggle'),h=modeCol||setLocked();document.getElementById('modeBox').style.display=h?'none':'';t.textContent='Режим работы '+(h?'▸':'▾');t.setAttribute('aria-expanded',h?'false':'true');if(!h)renderMode()}
-document.getElementById('mToggle').onclick=async function(){var open=modeCol||setLocked();if(open){if(!(await gate('s')))return;showOnly('m')}else keepTbl(function(){modeCol=true;applyMode();fitMenu()})};
+function applyMode(){var h=modeCol||setLocked();document.getElementById('modeBox').style.display=h?'none':'';if(!h)renderMode()}
+document.getElementById('mToggle').onclick=function(){spOpen('m')};
+/* окно раздела: сам раздел (setBox / modeBox) на время переносится в окно и при закрытии возвращается в меню */
+var SP='',SPH=null,SPT={s:['setBox','Сотрудники и посты'],m:['modeBox','Режим работы']};
+function spOpen(k){if(!SPT[k]||setLocked())return;if(SP)spClose();menuSet(false);
+  var b=document.getElementById(SPT[k][0]);SPH=document.createComment('sp');b.parentNode.insertBefore(SPH,b);document.getElementById('spB').appendChild(b);
+  SP=k;document.getElementById('spTi').textContent=SPT[k][1];document.getElementById('spRep').hidden=false;showOnly('');
+  document.getElementById('spRep').scrollTop=0;document.getElementById('spX').focus()}
+function spClose(){if(!SP)return;var k=SP,b=document.getElementById(SPT[k][0]);SP='';
+  if(SPH&&SPH.parentNode){SPH.parentNode.insertBefore(b,SPH);SPH.remove()}SPH=null;document.getElementById('spRep').hidden=true;showOnly('')}
+document.getElementById('spX').onclick=spClose;
+document.addEventListener('keydown',function(e){if(SP&&e.key==='Escape'&&!document.querySelector('dialog[open]'))spClose()});
 var CDT={closed:'Сервис закрыт',hol:'Выходной (перенос, праздник)',work:'Рабочий день (перенос)',short:'Сокращённый день'};
 function tOpts(a,b,v){var o='',m;for(m=a;m<=b;m+=30)o+='<option value="'+m+'"'+(m===v?' selected':'')+'>'+hh(m).replace(/^(\d+)$/,'$1:00')+'</option>';return o}
 function renderMode(){var m=GM(),h='';
@@ -996,7 +1014,7 @@ document.getElementById('modeSet').addEventListener('click',function(e){var b=e.
     var o={t:t};if(t==='short'){o.end=+document.getElementById('cdE').value;if(o.end<=GM().open){er.textContent='Время окончания должно быть позже начала рабочего дня';return}}if(n)o.n=n;
     if(!state.days)state.days={};state.days[d]=o;save();render();renderMode()}});
 /* открыть раздел по ссылке из вкладки записи */
-window.openSec=function(k){menuSet(true);if(k==='m'?!setLocked():!setLocked())showOnly(k)};
+window.openSec=function(k){if(k==='s'||k==='m'){spOpen(k);return}menuSet(true);if(!setLocked())showOnly(k)};
 function zw(){return sib('fz')}
 document.getElementById('goUsers').onclick=function(){var z=zw();try{parent.showTab('zapis');z.zApi.open('u')}catch(e){}};
 /* чип пользователя */

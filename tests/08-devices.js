@@ -119,20 +119,21 @@ const openUsers = async p => { await p.evaluate(() => showTab('zapis')); await z
   C('при удалении — «Удалите и его токен: «Удалить токен» у «Козлов»»', /Удалите и его токен: «Удалить токен» у «Козлов»/.test(await a.z.locator('#pwT').innerText()));
   await zev(a, () => document.getElementById('pwNo').click()); await a.waitForTimeout(500);
 
-  // раздел «Пользователи»: открытые вкладки после выхода из меню сворачиваются
-  const openAll = async () => { await zev(a, () => { menuOpen = false; applyMenu(); menuOpen = true; applyMenu(); if (!uOpen) document.getElementById('uToggle').click(); }); await a.waitForTimeout(300);
+  // раздел «Пользователи» открывается отдельным окном; открытые в нём вкладки после закрытия окна сворачиваются
+  const openAll = async () => { await zev(a, () => { spClose(); menuOpen = true; applyMenu(); document.getElementById('uToggle').click(); }); await a.waitForTimeout(300);
     for (const id of ['usrD', 'accD', 'dvD']) await a.z.locator('#' + id + ' > summary').click(); await a.waitForTimeout(200); };
   const opened = () => zev(a, () => ['usrD', 'accD', 'dvD'].filter(id => document.getElementById(id) && document.getElementById(id).open).join());
   await openAll();
+  C('«Пользователи» — окно поверх страницы, меню закрыто', await zev(a, () => !document.getElementById('spRep').hidden && document.getElementById('spRep').contains(document.getElementById('usr')) && !menuOpen && document.getElementById('spTi').textContent === 'Пользователи'));
   C('вкладки раздела открыты', await opened() === 'usrD,accD,dvD');
-  await zev(a, () => { menuOpen = false; applyMenu(); menuOpen = true; applyMenu(); document.getElementById('uToggle').click(); }); await a.waitForTimeout(300);
-  C('меню закрыли и открыли снова — все вкладки свёрнуты', await opened() === '');
-  await openAll(); await a.z.locator('#uToggle').click(); await a.z.locator('#uToggle').click(); await a.waitForTimeout(300);
-  C('раздел свернули и развернули — все вкладки свёрнуты', await opened() === '');
-  await openAll(); await zev(a, () => renderUsers()); await a.waitForTimeout(200);
-  C('пока раздел открыт, обновление списка вкладки не сворачивает', await opened() === 'usrD,accD,dvD');
-  await zev(a, () => { menuOpen = false; applyMenu(); });
-
+  await zev(a, () => { applyMenu(); collapseMenuSections(); renderUsers(); }); await a.waitForTimeout(200);
+  C('пока окно открыто, обновления вкладки не сворачивают и окно не закрывают', await opened() === 'usrD,accD,dvD' && await zev(a, () => !document.getElementById('spRep').hidden));
+  await zev(a, () => document.getElementById('spX').click()); await a.waitForTimeout(200);
+  C('✕ закрывает окно, раздел вернулся в меню', await zev(a, () => document.getElementById('spRep').hidden && document.getElementById('menu').parentNode.contains(document.getElementById('uBox')) && !document.getElementById('spRep').contains(document.getElementById('uBox'))));
+  await zev(a, () => { menuOpen = true; applyMenu(); document.getElementById('uToggle').click(); }); await a.waitForTimeout(300);
+  C('окно закрыли и открыли снова — все вкладки свёрнуты', await opened() === '');
+  await openAll(); await zev(a, () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))); await a.waitForTimeout(200);
+  C('Esc закрывает окно', await zev(a, () => document.getElementById('spRep').hidden));
   // 8. токен Козлова удалили в GitHub (401) — его ПК сразу закрывает данные и уходит на вход
   await k.evaluate(() => showTab('grafik')); await k.waitForTimeout(500);
   C('до удаления токена Козлов работает', await zev(k, () => !!KEY && !!me() && canWrite) && await k.evaluate(() => cur) === 'grafik');

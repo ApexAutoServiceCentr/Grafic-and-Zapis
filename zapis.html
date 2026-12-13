@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-5D/R/OxwsWAKxptI6LBTevq79acgmIOug4t6gozvjmM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-6GycbO/FZGS4vzwyj77mnrY1nfdecgTcqwXDlMKuvMM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -301,6 +301,7 @@ body.no-load .ldr{display:none!important}
 /* отзывы и ошибки */
 .fbl{display:flex;flex-direction:column;gap:10px;max-width:980px}
 #fbRep .lrh{position:relative;padding-right:46px}#fbX{position:absolute;top:0;right:0}
+#spRep .lrh,#jrRep .lrh{position:relative;padding-right:46px}#spX{position:absolute;top:0;right:0}#spB{max-width:1100px}
 #jrRep .lrh{position:relative;padding-right:46px}#jrX{position:absolute;top:0;right:0}#jrW{max-width:220px}
 .jrd{margin:14px 0 4px}.jri{display:flex;gap:10px;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--bd,#e5e7eb)}.jrt{min-width:44px;color:var(--mu);font-variant-numeric:tabular-nums}.jr-bad{color:var(--warn)}.jrw{min-width:200px}.jra{flex:1;min-width:220px}.jr-del{color:var(--danger,#dc2626)}.jr-acc{color:var(--ac)}
 body:not(.f-jr) #jrToggle{display:none}
@@ -454,9 +455,9 @@ body:not(.f-card) #fCard{display:none!important}
 <div id="qRes"></div>
 <div id="menu" class="menu" style="display:none">
 <div id="roNote" class="sub" style="display:none;margin:4px 0 8px;color:var(--warn,#b45309)">На этом устройстве не введён токен GitHub, поэтому правки недоступны. Введите токен в разделе «Синхронизация GitHub».</div>
-<div class="mlbl">Общее</div><div class="tools"><button id="goStaff" class="pset">Сотрудники и посты ↗</button><button id="goMode" class="pset">Режим работы ↗</button><button id="uToggle" class="pu" aria-expanded="false">Пользователи ▸</button><button id="gToggle" aria-expanded="false" style="display:none">Синхронизация GitHub ▸</button><button id="fbToggle" type="button">Отзывы и ошибки</button><button id="jrToggle" type="button">Журнал действий</button></div>
+<div class="mlbl">Общее</div><div class="tools"><button id="goStaff" class="pset">Сотрудники и посты ↗</button><button id="goMode" class="pset">Режим работы ↗</button><button id="uToggle" class="pu" type="button">Пользователи</button><button id="gToggle" aria-expanded="false" style="display:none">Синхронизация GitHub ▸</button><button id="fbToggle" type="button">Отзывы и ошибки</button><button id="jrToggle" type="button">Журнал действий</button></div>
 <div class="mlbl gol">График смен</div><div class="tools gor"><button type="button" data-mgo="grafik:b" data-need="graf">Режимы корректировки ↗</button><button type="button" data-mgo="grafik:exp" data-need="exp">Скачать график ↗</button></div><div class="mlbl gol">Обращения</div><div class="tools gor"><button type="button" data-mgo="obr:rep" data-need="rep">Отчёт по обращениям ↗</button></div>
-<div class="mlbl ldr">Запись на сервис</div><div class="tools ldr"><button id="msToggle" class="pset" aria-expanded="false">Шаблоны сообщений ▸</button><button id="ldToggle" class="ldr" aria-expanded="false">Отчёт загрузки цеха ▸</button><button id="zrToggle" type="button">Отчёт по записям</button><span id="meInfo" hidden></span><button id="myPw" hidden></button><button id="outB" hidden></button></div>
+<div class="mlbl ldr">Запись на сервис</div><div class="tools ldr"><button id="msToggle" class="pset" type="button">Шаблоны сообщений клиенту</button><button id="ldToggle" class="ldr" aria-expanded="false">Отчёт загрузки цеха ▸</button><button id="zrToggle" type="button">Отчёт по записям</button><span id="meInfo" hidden></span><button id="myPw" hidden></button><button id="outB" hidden></button></div>
 <div id="uBox" class="pu" style="display:none;margin-bottom:12px"><div class="set" id="usr"></div></div>
 <div id="ghBox" style="display:none;margin-bottom:12px"></div>
 <div id="ldBox" style="display:none"></div>
@@ -544,6 +545,9 @@ body:not(.f-card) #fCard{display:none!important}
 <select id="jrW" aria-label="Сотрудник"></select><span style="flex:1"></span><button type="button" id="jrX" aria-label="Закрыть">✕</button></div>
 <div class="sub" style="margin:0 0 8px">Видит только разработчик. Входы хранятся 60 дней, остальное — год.</div>
 <div id="jrBody"></div></div>
+<div id="spRep" class="lrep" role="dialog" aria-modal="true" aria-labelledby="spTi" hidden>
+<div class="lrh"><h2 id="spTi"></h2><span style="flex:1"></span><button type="button" id="spX" aria-label="Закрыть">✕</button></div>
+<div id="spB"></div></div>
 
 
 <script src="common.js?v=4"></script>
@@ -1066,12 +1070,13 @@ function applyPerm(){var B=document.body.classList,w=canWrite&&KEY;
   var rn=document.getElementById('roNote');if(rn)rn.style.display=KEY&&!canWrite&&(can('edit')||can('set')||can('users'))?'':'none';
   document.body.classList.toggle('nocli',noCli());
   var u=me(),mi=document.getElementById('meInfo'),uc=document.getElementById('uChip');if(uc){uc.hidden=!u;if(u){document.getElementById('uB').innerHTML='👤<span class="un"> '+esc(u.name)+'</span> ▾';document.getElementById('uB').title=u.name;document.getElementById('uRole').textContent=u.name+' · '+((ROLES[u.role]||{}).n||'')}}if(mi)mi.innerHTML=u?'👤 <b>'+esc(u.name)+'</b> · '+esc((ROLES[u.role]||{}).n||''):'';
+  if(typeof SP!=='undefined'&&SP&&!spOk(SP))spClose();
   if(typeof uOpen!=='undefined'&&uOpen&&!(w&&can('users'))){uOpen=false;applyUBox()}}
 
 /* ---------- экран пароля ---------- */
 /* причина выхода (удалён, сменился ключ) держится на экране, пока человек снова не войдёт */
 var lockMsg='';
-function showLock(msg){if(msg)lockMsg=msg;else msg=lockMsg;
+function showLock(msg){if(typeof SP!=='undefined'&&SP)spClose();if(msg)lockMsg=msg;else msg=lockMsg;
   document.getElementById('app').style.display='none';document.getElementById('top').style.display='none';document.getElementById('menuB').style.display='none';document.getElementById('menu').style.display='none';document.getElementById('cnt').style.display='none';
   document.getElementById('days').innerHTML='';RS=null;needScroll=true;menuOpen=false;
   var b=document.getElementById('lockBox'),h,was=b.style.display!=='none';b.style.display='';
@@ -1543,10 +1548,10 @@ function waOpen(phone,text){var url='https://web.whatsapp.com/send?phone='+phone
 document.getElementById('fMsgW').onclick=function(){if(!feat('wa'))return;var d=msgCur(),ph=digits(d.phone||'');if(ph.length<10){msgOk('Сначала укажите телефон клиента');return}
   waOpen('7'+ph.slice(-10),msgFor(d))};
 var msOpen=false,msTm=null;
-function applyMsBox(){var t=document.getElementById('msToggle');document.getElementById('msBox').style.display=msOpen?'':'none';t.textContent='Шаблоны сообщений '+(msOpen?'▾':'▸');t.setAttribute('aria-expanded',msOpen);if(msOpen)renderMs();fitMenu()}
-document.getElementById('msToggle').onclick=function(){var o=!msOpen;if(o)collapseMenuSections();msOpen=o;applyMsBox()};
+function applyMsBox(){var t=document.getElementById('msToggle');document.getElementById('msBox').style.display=msOpen?'':'none';if(msOpen)renderMs();fitMenu()}
+document.getElementById('msToggle').onclick=function(){spOpen('ms')};
 function msSample(){return {type:'to',ton:'3',date:addDays(iso(new Date()),1),start:600,brand:'Hyundai',model:'Tucson',car:'Hyundai Tucson',plate:'111AAA02',client:'Сериков Арман'}}
-function renderMs(){var sv=svcCfg(),h='<div class="row"><b>Шаблоны сообщений клиенту</b></div><div class="sub" style="margin:0 0 4px">Тексты для кнопок «Скопировать» и «WhatsApp» в карточке записи. Слова в фигурных скобках заменяются данными записи. Нажмите на слово, чтобы вставить его туда, где стоит курсор: </div>';
+function renderMs(){var sv=svcCfg(),h='<div class="sub" style="margin:0 0 4px">Тексты для кнопок «Скопировать» и «WhatsApp» в карточке записи. Слова в фигурных скобках заменяются данными записи. Нажмите на слово, чтобы вставить его туда, где стоит курсор: </div>';
   h+='<div class="mchips">'+MSGK.map(function(k){return '<button type="button" data-mk="'+k+'">{'+k+'}</button>'}).join('')+'</div>';
   h+='<div class="sub" style="margin:0 0 6px">{приветствие} — «Доброе утро!» с 8 до 12, «Добрый день!» с 12 до 17, «Добрый вечер!» с 17 до 20, в остальное время «Здравствуйте!» (по времени отправки). {дата} — в виде 16.11.2026. {сервис} — по марке машины, настраивается ниже.</div>';
   ['c','r'].forEach(function(t){h+='<div class="row" style="margin-top:8px"><b>'+MSG_N[t]+'</b></div><textarea class="msgT" data-mt="'+t+'" maxlength="1000">'+esc(msgTpl(t))+'</textarea><div class="sub" style="margin:4px 0 0">Как увидит клиент (запись Hyundai):</div><div class="mprev" data-mp="'+t+'"></div>'});
@@ -1872,9 +1877,9 @@ function devHtml(){var L=devGroups();if(!L.length)return '';
         '<button data-dd="'+esc(G.k)+'" class="arm">Удалить токен</button></div>'}).join('')+'<div class="err" id="dvErr"'+(dvOk?' style="color:var(--ok)"':'')+'>'+esc(dvMsg)+'</div></details>'}
 function dvErr(t,ok){var e=document.getElementById('dvErr');if(e){e.style.color=ok?'var(--ok)':'';e.textContent=t}}
 var uOpen=false,uDelArm=null,uMsg='',dvMsg='',dvOk=false;
-function applyUBox(){var t=document.getElementById('uToggle');document.getElementById('uBox').style.display=uOpen?'':'none';t.textContent='Пользователи '+(uOpen?'▾':'▸');t.setAttribute('aria-expanded',uOpen);if(uOpen)renderUsers();fitMenu()}
+function applyUBox(){var t=document.getElementById('uToggle');document.getElementById('uBox').style.display=uOpen?'':'none';if(uOpen)renderUsers();fitMenu()}
 /* раздел «Пользователи» закрыли (или всё меню) — его вкладки сворачиваем: при следующем открытии все свёрнуты */
-function closeU(){usrOpen=accOpen=dvOpen=false;if(uOpen){uOpen=false;applyUBox()}}
+function closeU(){if(SP==='u')return;usrOpen=accOpen=dvOpen=false;if(uOpen){uOpen=false;applyUBox()}}
 function roleSel(id,v){return '<select '+id+'>'+ROLE_ORDER.map(function(k){return '<option value="'+k+'"'+(k===v?' selected':'')+'>'+ROLES[k].n+'</option>'}).join('')+'</select>'}
 function owners(){var n=0,k;for(k in state.users)if(!state.users[k].del&&state.users[k].role==='owner')n++;return n}
 function renderUsers(){
@@ -1901,7 +1906,22 @@ document.getElementById('usr').addEventListener('focusout',function(e){var t=e.t
     G.L.forEach(function(x){var id=x.id;delete x.id;state.dv[id]=Object.assign({},x,{exp:v,u:now()})});commit();dvMsg='Срок токена «'+G.n+'» сохранён';dvOk=true}
   setTimeout(function(){var a=document.activeElement;if(!(a&&a.dataset&&a.dataset.dx!==undefined)){usrLater=false;renderUsers()}},0)});
 document.getElementById('usr').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.dataset.dx!==undefined)e.target.blur()});
-document.getElementById('uToggle').onclick=function(){if(!uOpen&&!(canWrite&&KEY&&can('users')))return;var o=!uOpen;collapseMenuSections();uOpen=o;uDelArm=null;applyUBox()};
+document.getElementById('uToggle').onclick=function(){spOpen('u')};
+/* ---------- «Пользователи» и «Шаблоны сообщений клиенту» открываются отдельным окном поверх страницы (как отчёты) ----------
+   Сам раздел (uBox / msBox) на время переносится в окно и возвращается на место в меню при закрытии. */
+var SP='',SPH=null,SPT={u:['uBox','Пользователи'],ms:['msBox','Шаблоны сообщений клиенту']};
+function spOk(k){return !!(canWrite&&KEY&&(k==='u'?can('users'):feat('tpl')&&can('set')))}
+function spOpen(k){if(!SPT[k]||!spOk(k))return;if(SP)spClose();menuOpen=false;applyMenu();
+  var b=document.getElementById(SPT[k][0]);SPH=document.createComment('sp');b.parentNode.insertBefore(SPH,b);document.getElementById('spB').appendChild(b);
+  SP=k;document.getElementById('spTi').textContent=SPT[k][1];document.getElementById('spRep').hidden=false;
+  if(k==='u'){uDelArm=null;uOpen=true;applyUBox()}else{msOpen=true;applyMsBox()}
+  document.getElementById('spRep').scrollTop=0;document.getElementById('spX').focus()}
+function spClose(){if(!SP)return;var k=SP;SP='';
+  if(k==='u')closeU();else{msOpen=false;applyMsBox()}
+  var b=document.getElementById(SPT[k][0]);if(SPH&&SPH.parentNode){SPH.parentNode.insertBefore(b,SPH);SPH.remove()}SPH=null;
+  document.getElementById('spRep').hidden=true}
+document.getElementById('spX').onclick=spClose;
+document.addEventListener('keydown',function(e){if(SP&&e.key==='Escape'&&!document.querySelector('dialog[open]')&&document.getElementById('pwM').hidden)spClose()});
 document.getElementById('usr').addEventListener('change',function(e){var t=e.target;
   /* роль нового пользователя сменили — пересчитать требования к паролю */
   if(t.id==='nuRole'){var np=document.getElementById('nuPw');if(np){np.placeholder='Пароль, не короче '+pwMin(t.value)+' символов';var w=np.parentNode&&np.parentNode.classList.contains('pww')?np.parentNode:np,mm=w.nextElementSibling;if(mm&&mm._upd)mm._upd()}return}
@@ -2316,7 +2336,7 @@ function renderLoad(){if(!ldMon)ldMon=ldMonday(iso(new Date()));var P=state.cfg.
   h+='<div class="lrc"><h3>Записей по дням</h3>'+days.map(function(D,j){var x=parseIso(D);return '<div class="lhb"><span>'+DN[x.getDay()]+' '+x.getDate()+(D===t?' · сегодня':'')+'</span><div class="tr"><i style="width:'+Math.round(dayT[j].n*100/dmax)+'%;background:var(--ac)"></i></div><b>'+dayT[j].n+'</b></div>'}).join('')+'</div></div>';
   document.getElementById('load').innerHTML=h}
 document.getElementById('load').addEventListener('click',function(e){var t=e.target.closest('[data-ld]');if(!t)return;closeLoad();goto(t.dataset.ld,true)});
-function collapseMenuSections(){closeU();if(msOpen){msOpen=false;applyMsBox()}if(ldOpen){ldOpen=false;applyLdBox()}if(ghOpen){ghOpen=false;document.getElementById('ghBox').style.display='none';var gt=document.getElementById('gToggle');gt.textContent='Синхронизация GitHub ▸';gt.setAttribute('aria-expanded',false)}}
+function collapseMenuSections(){closeU();if(msOpen&&SP!=='ms'){msOpen=false;applyMsBox()}if(ldOpen){ldOpen=false;applyLdBox()}if(ghOpen){ghOpen=false;document.getElementById('ghBox').style.display='none';var gt=document.getElementById('gToggle');gt.textContent='Синхронизация GitHub ▸';gt.setAttribute('aria-expanded',false)}}
 document.getElementById('menu').addEventListener('mousedown',function(e){var t=e.target;
   if(t.closest('#ghBox')||t.closest('#ldBox')||t.closest('#msBox')||t.closest('#uBox')||t.closest('button,input,select,textarea,a,label'))return;
   if(ghOpen||uOpen||ldOpen||msOpen){var a=anchor(),t0=a?a.getBoundingClientRect().top:0;collapseMenuSections();fitMenu();if(a)scrollBy(0,a.getBoundingClientRect().top-t0)}});
@@ -2328,7 +2348,7 @@ addEventListener('resize',fitMenu);
 /* отступ справа под ползунок меню — только когда меню прокручивается */
 (function(){var m=document.getElementById('menu');function ov(){var o=m.scrollHeight>m.clientHeight+1;if(m.classList.contains('ov')!==o)m.classList.toggle('ov',o)}
 if(window.ResizeObserver){var ro=new ResizeObserver(ov);ro.observe(m);for(var i=0;i<m.children.length;i++)ro.observe(m.children[i])}addEventListener('resize',ov)})();
-function applyMenu(){var b=document.getElementById('menuB');if(!menuOpen){closeU();if(ldOpen){ldOpen=false;applyLdBox()}if(msOpen){msOpen=false;applyMsBox()}if(ghOpen){ghOpen=false;var gb=document.getElementById('ghBox');gb.style.display='none';var gt=document.getElementById('gToggle');gt.textContent='Синхронизация GitHub ▸';gt.setAttribute('aria-expanded',false)}}document.getElementById('menu').style.display=menuOpen?'':'none';fitMenu();b.textContent='☰ Меню '+(menuOpen?'▾':'▸');b.setAttribute('aria-expanded',menuOpen)}
+function applyMenu(){var b=document.getElementById('menuB');if(!menuOpen){closeU();if(ldOpen){ldOpen=false;applyLdBox()}if(msOpen&&SP!=='ms'){msOpen=false;applyMsBox()}if(ghOpen){ghOpen=false;var gb=document.getElementById('ghBox');gb.style.display='none';var gt=document.getElementById('gToggle');gt.textContent='Синхронизация GitHub ▸';gt.setAttribute('aria-expanded',false)}}document.getElementById('menu').style.display=menuOpen?'':'none';fitMenu();b.textContent='☰ Меню '+(menuOpen?'▾':'▸');b.setAttribute('aria-expanded',menuOpen)}
 function setMenu(open){if(menuOpen===open)return;var a=anchor(),t0=a?a.getBoundingClientRect().top:0;menuOpen=open;applyMenu();if(a)scrollBy(0,a.getBoundingClientRect().top-t0)}
 document.getElementById('menuB').onclick=function(){setMenu(!menuOpen)};
 /* клик по таблице, кнопкам сверху или любому месту вне меню закрывает его */
