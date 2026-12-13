@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-6GycbO/FZGS4vzwyj77mnrY1nfdecgTcqwXDlMKuvMM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-ci4cQde5WtTY9Fc6jj86PS2DZxoayv7OYpy8abOz7tk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -135,6 +135,16 @@ body.ro .sl:hover{background:transparent}
 .err{color:var(--danger);font-size:13px;min-height:18px}
 dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);padding:0;width:min(560px,96vw);max-height:92vh}
 dialog::backdrop{background:rgba(0,0,0,.45)}
+/* запись — панелью справа (на широком экране): таблица сдвигается и остаётся рабочей, место выбирается нажатием на клетку */
+:root{--fsw:min(480px,44vw)}
+#dlg.side{position:fixed;inset:0 0 0 auto;width:var(--fsw);height:100%;max-height:none;margin:0;border:0;border-left:1px solid var(--bd);border-radius:0;box-shadow:-8px 0 24px rgba(0,0,0,.12);overflow:auto;z-index:40;animation:fsIn .22s ease-out}
+@keyframes fsIn{from{transform:translateX(100%)}to{transform:none}}
+body.fside main{margin-right:var(--fsw);transition:margin-right .22s ease-out}
+body.fside .sl:not(.off):not(.brk){cursor:copy}
+.fpk{z-index:2;margin:2px 3px;border:2px solid var(--ac);border-radius:8px;background:color-mix(in srgb,var(--ac) 16%,transparent);pointer-events:none;padding:3px 8px;font-size:13px;font-weight:600;color:var(--ac);line-height:1.3;overflow:hidden;white-space:pre-line}
+.fpk.drag{border-style:dashed}
+body.fdrag,body.fdrag *{cursor:ns-resize!important;user-select:none}
+.fside-hint{font-size:13px;color:var(--mu);margin:-4px 0 8px}
 .dlg{padding:14px 16px}
 .dlg h3{margin:0 0 8px;font-size:17px}
 /* заголовок окна записи с крестиком справа — как в окне обращения */
@@ -495,7 +505,7 @@ body:not(.f-card) #fCard{display:none!important}
 <dialog id="mdDlg" class="mdd"><div class="dlg" id="mdBody"></div></dialog>
 <div id="printArea"></div>
 <dialog id="dlg"><div id="fAsk" class="fask" hidden role="alertdialog" aria-labelledby="fAskT"><div class="fab"><b id="fAskT">Запись не сохранена</b><div class="sub">Сохранить её перед переходом в карточку клиента?</div><div class="row"><button type="button" id="fAskY" class="pri">Да</button><button type="button" id="fAskN">Нет</button></div></div></div><form method="dialog" class="dlg" id="frm" autocomplete="off">
-<div class="fh"><h3 id="fTitle">Новая запись</h3><button type="button" id="fX" class="fx" aria-label="Закрыть" title="Закрыть">✕</button></div>
+<div class="fh"><h3 id="fTitle">Новая запись</h3><button type="button" id="fX" class="fx" aria-label="Закрыть" title="Закрыть">✕</button></div><div class="fside-hint" id="fSideH" hidden>Место можно выбрать в таблице слева: нажмите на клетку или протяните мышью по нескольким клеткам — так задаётся и длительность.</div>
 <div class="fg">
 <div class="f"><label for="fDate">Дата</label><input type="date" id="fDate" required></div>
 <div class="f"><label for="fPost">Пост</label><select id="fPost"></select></div>
@@ -1154,7 +1164,7 @@ var cur=iso(new Date()),RS=null,RE=null,needScroll=true,nar=false,RH=36;
 /* высота строки подбирается так, чтобы день целиком помещался на экране (от 30 до 44 пикселей) */
 function calcRH(){var h=document.getElementById('hdr'),mn=document.getElementById('menu'),qr=document.getElementById('qRes'),hh=h?h.offsetHeight-mn.offsetHeight-qr.offsetHeight:120,g=document.querySelector('#days .gh'),gh=g?g.offsetHeight:72,d=document.querySelector('#days .dh'),dh=d?d.offsetHeight+16:44,n=slots().length||20;
   return Math.max(28,Math.min(44,Math.floor((innerHeight-hh-dh-gh-10)/n)))}
-function rerender(){render();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(fbOpen)renderFb();if(jrOpen)renderJr();doSearch();fbCnt()}
+function rerender(){render();if(fSide)fPickMark();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(fbOpen)renderFb();if(jrOpen)renderJr();doSearch();fbCnt()}
 function appVisible(){return document.getElementById('app').style.display!=='none'}
 function secOf(d){return document.querySelector('#days .day[data-d="'+d+'"]')}
 function headRng(){var dd=parseIso(cur);document.getElementById('rng').textContent=DN[dd.getDay()]+', '+dd.getDate()+' '+MN[dd.getMonth()].slice(0,3)+' '+dd.getFullYear()+(cur===iso(new Date())?' · сегодня':'');document.getElementById('dPick').value=cur}
@@ -1288,12 +1298,15 @@ document.getElementById('days').addEventListener('click',function(e){
   var it=e.target.closest('.it');if(it){listClick(e);return}
   var t=e.target.closest('button');if(!t)return;
   if(t.dataset.id)return;
+  if(fDragged)return;
+  if(t.dataset.p&&fSide&&dlg.open&&!document.getElementById('fPost').disabled){if(!t.classList.contains('off')&&!t.classList.contains('brk'))fPick(t);return}
   if(t.dataset.p){var o=document.querySelector('#days .sl.sel');if(o)o.classList.remove('sel');if(!t.classList.contains('off'))t.classList.add('sel')}
 });
 /* пустая клетка открывает новую запись двойным кликом (на телефоне — двойным касанием) */
 document.getElementById('days').addEventListener('dblclick',function(e){
   var bk=e.target.closest('.bk');if(bk&&state.b[bk.dataset.id]){var sl0=window.getSelection&&getSelection();if(sl0&&sl0.removeAllRanges)sl0.removeAllRanges();openForm(state.b[bk.dataset.id]);return}
   var t=e.target.closest('button.sl');if(!t||t.classList.contains('off')||t.classList.contains('brk'))return;
+  if(fSide&&dlg.open)return;
   if(canWrite&&KEY&&can('edit')){var sel=window.getSelection&&getSelection();if(sel&&sel.removeAllRanges)sel.removeAllRanges();openForm(null,{post:t.dataset.p,start:+t.dataset.t,date:t.closest('.day').dataset.d})}
 });
 function listClick(e){var t=e.target.closest('.it');
@@ -1343,7 +1356,42 @@ document.addEventListener('pointerdown',function(e){var box=document.getElementB
   if(e.target.closest('#qRes,.qw,#dlg,.pwm,.cbl'))return;qShow(false)},true);
 
 /* ---------- форма записи ---------- */
-var dlg=document.getElementById('dlg'),edId=null,fType='to',delArm=false;
+var dlg=document.getElementById('dlg'),edId=null,fType='to',delArm=false,fSide=false;
+/* панель справа: подсветить выбранное место в таблице и выбрать место нажатием на клетку */
+/* рамка выбранного места поверх клеток (как запись): день, пост, первая и последняя строка */
+function fFrame(day,p,ra,rb,txt,drag){[].forEach.call(document.querySelectorAll('#days .fpk'),function(x){x.remove()});if(!day)return null;
+  var s0=day.querySelector('button.sl[data-p="'+p+'"][data-r="'+ra+'"]');if(!s0)return null;var g=s0.parentNode,f=document.createElement('div');
+  f.className='fpk'+(drag?' drag':'');f.style.gridRow=(Math.min(ra,rb)+2)+' / span '+(Math.abs(rb-ra)+1);f.style.gridColumn=s0.style.gridColumn;f.textContent=txt;g.appendChild(f);return f}
+function fRow(day,p,t){var x=day&&day.querySelector('button.sl[data-p="'+p+'"][data-t="'+t+'"]');return x?+x.dataset.r:null}
+function fPickMark(){if(!(fSide&&dlg.open)){fFrame(null);return}
+  var d=fv('fDate'),p=fv('fPost'),a=+fv('fStart'),n=+fv('fLen'),l=n||CF().step,day=document.querySelector('#days .day[data-d="'+d+'"]'),ra=fRow(day,p,a);
+  if(ra==null){fFrame(null);return}var rb=ra;for(var t=a+CF().step;t<a+l;t+=CF().step){var r=fRow(day,p,t);if(r==null)break;rb=r}
+  fFrame(day,p,ra,rb,(edId?'Запись':'Новая запись')+'\n'+fm(a)+(n?'–'+fm(a+n)+' · '+fdur(n):''))}
+function fPickShow(){var x=document.querySelector('#days .fpk');if(x){var r=x.getBoundingClientRect();if(r.top<120||r.bottom>innerHeight)scrollBy(0,r.top-innerHeight/3)}}
+/* выделение нескольких клеток мышью: нажать на свободную клетку и протянуть вниз (или вверх) по посту —
+   получится время приезда и длительность работ. Без открытой записи — откроется новая запись на это место. */
+var fDrag=null,fDragged=false;
+function fDragOk(t){return t&&!t.classList.contains('off')&&canWrite&&KEY&&can('edit')&&!(dlg.open&&(!fSide||document.getElementById('fPost').disabled))}
+function fDragTxt(D){var a=Math.min(D.r0,D.r1),b=Math.max(D.r0,D.r1),S=slots(),st=CF().step,t0=+D.day.querySelector('button.sl[data-p="'+D.p+'"][data-r="'+a+'"]').dataset.t,len=(b-a+1)*st;D.t=t0;D.len=len;
+  return fm(t0)+'–'+fm(t0+len)+' · '+fdur(len)}
+document.getElementById('days').addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'||e.button!==0)return;var t=e.target.closest('button.sl');if(!fDragOk(t)||t.classList.contains('brk'))return;
+  fDrag={day:t.closest('.day'),p:t.dataset.p,r0:+t.dataset.r,r1:+t.dataset.r,moved:false}});
+document.addEventListener('pointermove',function(e){if(!fDrag)return;var el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest&&el.closest('button.sl');
+  if(!t||t.closest('.day')!==fDrag.day||t.dataset.p!==fDrag.p||t.classList.contains('off'))return;var r=+t.dataset.r;if(r===fDrag.r1)return;
+  fDrag.r1=r;if(!fDrag.moved){fDrag.moved=true;document.body.classList.add('fdrag');var sl=window.getSelection&&getSelection();if(sl&&sl.removeAllRanges)sl.removeAllRanges()}
+  fFrame(fDrag.day,fDrag.p,fDrag.r0,fDrag.r1,fDragTxt(fDrag),true)});
+document.addEventListener('pointerup',function(){var D=fDrag;fDrag=null;if(!D||!D.moved)return;document.body.classList.remove('fdrag');fDragged=true;setTimeout(function(){fDragged=false},0);
+  fDragTxt(D);var d=D.day.dataset.d;
+  if(fSide&&dlg.open){sv('fDate',d);sv('fPost',D.p);fillSelects(D.t,D.len);liveCheck();fPickMark()}
+  else openForm(null,{date:d,post:D.p,start:D.t,len:D.len})});
+function fPick(t){var d=t.closest('.day').dataset.d;fFrame(null);sv('fDate',d);sv('fPost',t.dataset.p);var a=+t.dataset.t;
+  if(![].some.call(document.getElementById('fStart').options,function(o){return +o.value===a}))fillSelects(a,+fv('fLen'));else sv('fStart',a);
+  syncSelects();liveCheck();fPickMark()}
+function fSideOff(){fSide=false;dlg.classList.remove('side');document.body.classList.remove('fside');fFrame(null)}
+dlg.addEventListener('close',function(){if(fSide&&!dlg.open)fSideOff()});
+/* окно сузили — панель становится обычным окном по центру */
+addEventListener('resize',function(){if(fSide&&dlg.open&&innerWidth<900){fSideOff();dlg.close();dlg.showModal();document.getElementById('fSideH').hidden=true}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fSide&&dlg.open&&!document.querySelector('#pkDlg[open],#mdDlg[open]')&&document.getElementById('pwM').hidden&&!(e.target.closest&&e.target.closest('.cbl')))dlg.close()});
 (function(){
   document.getElementById('fType').innerHTML=TYPES.map(function(t){return '<button type="button" data-ty="'+t.k+'" class="'+t.k+'">'+t.n+'</button>'}).join('');
   document.getElementById('fStatus').innerHTML=STS.map(function(s){return '<option value="'+s.k+'">'+s.n+'</option>'}).join('');
@@ -1361,10 +1409,13 @@ function fillSelects(start,len){
 function setType(t){fType=t;[].forEach.call(document.querySelectorAll('#fType button'),function(b){b.classList.toggle('on',b.dataset.ty===t)});if(t!=='to'){tonClose()}tonLabel()}
 function fv(id){return document.getElementById(id).value}
 function sv(id,v){document.getElementById(id).value=v==null?'':v}
-function openForm(b,pre){document.getElementById('fAsk').hidden=true;
+function openForm(b,pre,force){
+  /* панель открыта и в ней несохранённые правки — другую запись открываем только после вопроса */
+  if(!force&&fSide&&dlg.open&&!(b&&b.id===edId)&&fUnsaved()){pwDialog('Запись в панели не сохранена. Открыть другую без сохранения?',{info:true,ask:true}).then(function(ok){if(ok)openForm(b,pre,true)});return false}
+  document.getElementById('fAsk').hidden=true;
   var c=state.cfg,ro=!(canWrite&&KEY&&can('edit'));
   edId=b?b.id:null;delArm=false;
-  var d=b||{date:pre.date||cur,post:pre.post||c.posts[0]&&c.posts[0].id,start:pre.start!=null?pre.start:firstFree(pre.date||cur),type:'',len:0,status:'zap'};
+  var d=b||{date:pre.date||cur,post:pre.post||c.posts[0]&&c.posts[0].id,start:pre.start!=null?pre.start:firstFree(pre.date||cur),type:'',len:pre.len||0,status:'zap'};
   document.getElementById('fTitle').textContent=b?(ro?'Запись':'Изменить запись'):'Новая запись';
   sv('fDate',d.date);
   document.getElementById('fPost').innerHTML=c.posts.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+' · '+(KINDS[p.kind]||'')+'</option>'}).join('')+(postIdx(d.post)<0&&b?'<option value="'+esc(d.post)+'">Пост удалён</option>':'');
@@ -1379,13 +1430,16 @@ function openForm(b,pre){document.getElementById('fAsk').hidden=true;
   renderHist(b);
   [].forEach.call(document.querySelectorAll('#frm input,#frm select,#frm textarea,#fType button,#fSrc button,#frm .cbb'),function(x){x.disabled=ro});document.getElementById('fBy').disabled=false;
   syncSelects();tonClose();clearMiss();
-  dlg.showModal();fCardUpd();
+  fSide=innerWidth>=900;dlg.classList.toggle('side',fSide);document.body.classList.toggle('fside',fSide);
+  document.getElementById('fSideH').hidden=!(fSide&&!ro);
+  if(fSide){if(!dlg.open)dlg.show();dlg.scrollTop=0;fPickMark();fPickShow()}else dlg.showModal();fCardUpd();
   if(!ro&&!b)setTimeout(function(){document.getElementById('fClient').focus()},50);
 }
 function firstFree(date){var S=slots(),i;for(i=0;i<S.length;i++)if(!isBrk(S[i])&&recvCount(date,S[i])<CF().cap)return S[i];return S[0]}
 document.getElementById('fType').addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.disabled)return;var wasTo=fType==='to';setType(t.dataset.ty);if(t.dataset.ty==='to'){var l=document.getElementById('tonList');if(wasTo&&!l.hidden)tonClose();else tonOpen()}liveCheck()});
 document.getElementById('fLen').addEventListener('change',liveCheck);
 ['fDate','fPost','fStart','fStatus'].forEach(function(id){document.getElementById(id).addEventListener('change',liveCheck)});
+['fDate','fPost','fStart','fLen'].forEach(function(id){document.getElementById(id).addEventListener('change',function(){fPickMark();fPickShow()})});
 (function(){
   var o='<option value="">Выберите номер ТО</option>';for(var i=0;i<=10;i++)o+='<option value="'+i+'">ТО-'+i+'</option>';document.getElementById('fTon').innerHTML=o;
   document.getElementById('brandList').innerHTML=Object.keys(BRANDS).map(function(k){return '<option value="'+k+'">'}).join('');
@@ -1625,7 +1679,7 @@ function obBanUpd(){var el=document.getElementById('obBan'),o=obPending&&state.o
   if(!o){el.hidden=true;return}var car=[o.brand,o.model,o.year].filter(Boolean).join(' ');
   document.getElementById('obBanT').innerHTML='<b>Запись по обращению № '+(o.n||'')+'</b>'+esc([noCli()?'':o.client,noCli()?'':o.phone,car,o.why].filter(Boolean).map(function(x){return ' · '+x}).join(''))+'<span class="obh"> — дважды нажмите на свободное время, данные клиента подставятся сами</span>';el.hidden=false}
 setInterval(obBanUpd,1500);
-var _openForm=openForm;openForm=function(b,pre){_openForm(b,pre);if(!b&&obPending&&state.o&&state.o[obPending]&&state.o[obPending].st!=='done'&&canWrite&&can('edit'))obFill(state.o[obPending])};
+var _openForm=openForm;openForm=function(b,pre,force){if(_openForm(b,pre,force)===false)return;if(!b&&obPending&&state.o&&state.o[obPending]&&state.o[obPending].st!=='done'&&canWrite&&can('edit'))obFill(state.o[obPending])};
 function obSig(){var o=state.o||{},k,n=0,m=0;for(k in o){n++;if(o[k].u>m)m=o[k].u}var u=me();return [n,m,u?u.id+u.role:'',feat('obrAdd'),feat('obrWork'),feat('obrView'),feat('obrRep'),feat('obrEdit'),feat('tabO'),canWrite,can('edit'),noCli(),Object.keys(state.users||{}).length].join('|')}
 document.getElementById('obBanX').onclick=function(){obPending=null;obBanUpd()};
 /* ---------- перенести клиентов ---------- */
@@ -1785,7 +1839,7 @@ function pwMeterOff(inp){var w=inp.parentNode&&inp.parentNode.classList.contains
 function pwDialog(title,o){o=o||{};return new Promise(function(res){
   var m=document.getElementById('pwM'),i0=document.getElementById('pwI0'),i1=document.getElementById('pwI'),i2=document.getElementById('pwI2'),er=document.getElementById('pwE'),ok=document.getElementById('pwOk'),no=document.getElementById('pwNo');
   document.getElementById('pwT').textContent=title;i0.value='';i1.value='';i2.value='';er.textContent='';
-  i0.placeholder=o.old?'Текущий пароль':'Старый пароль';pwDisp(i0,o.old?'':'none');pwDisp(i2,o.two?'':'none');pwDisp(i1,o.info?'none':'');[i0,i1,i2].forEach(pwHide);i1.placeholder=o.ph||(o.old?'Новый пароль (пусто — убрать пароль)':'Пароль');no.style.display=o.info?'none':'';
+  i0.placeholder=o.old?'Текущий пароль':'Старый пароль';pwDisp(i0,o.old?'':'none');pwDisp(i2,o.two?'':'none');pwDisp(i1,o.info?'none':'');[i0,i1,i2].forEach(pwHide);i1.placeholder=o.ph||(o.old?'Новый пароль (пусто — убрать пароль)':'Пароль');no.style.display=o.info&&!o.ask?'none':'';
   if(o.meter)pwMeter(i1,o.role?function(){return o.role}:null);else pwMeterOff(i1);
   m.hidden=false;setTimeout(function(){(o.info?ok:o.old?i0:i1).focus()},30);
   function done(v){m.hidden=true;pwMeterOff(i1);no.style.display='';pwDisp(i1,'');ok.onclick=no.onclick=m.onkeydown=null;res(v)}

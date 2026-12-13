@@ -1,0 +1,116 @@
+'use strict';
+/* Окно записи — панелью справа: таблица сдвигается и работает, место выбирается нажатием на клетку,
+   протягивание мышью задаёт время и длительность, рамка выбранного места, вопрос о несохранённой записи,
+   узкий экран — обычное окно. Запуск: node tests/run.js 17 */
+const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup, login } = require('./lib');
+
+(async () => {
+  const b = await chromium.launch(), CUR = await site(ROOT);
+  const a = await dev(b, CUR.url);
+  await setup(a, 'Владелец', 'owner-pass-1');
+  await a.setViewportSize({ width: 1440, height: 900 });
+  await a.evaluate(() => showTab('zapis')); await a.waitForTimeout(400);
+  const [td, P] = await zev(a, async () => {
+    const d = iso(new Date()), P = state.cfg.posts.map(p => p.id);
+    state.b.x1 = { id: 'x1', date: d, post: P[0], start: 600, len: 120, type: 'rm', src: 'call', client: 'Иванов', phone: '77010000001', brand: 'Kia', model: 'Rio', year: '2020', plate: 'A123BC', status: 'zap', u: now() };
+    const id = uid(); state.users[id] = { id, name: 'Петров', role: 'ozch', u: now() }; await setUserPw(id, 'petrov-1');
+    commit(); return [d, P];
+  });
+  await a.waitForTimeout(800);
+  const cell = (p, t) => a.z.locator(`#days .day[data-d="${td}"] button.sl[data-p="${p}"][data-t="${t}"]`);
+  const form = () => zev(a, () => ({ open: dlg.open, side: dlg.classList.contains('side'), modal: dlg.matches(':modal'), body: document.body.classList.contains('fside'), date: fv('fDate'), post: fv('fPost'), start: +fv('fStart'), len: +fv('fLen'), client: fv('fClient'), title: document.getElementById('fTitle').textContent }));
+  const frame = () => zev(a, () => { const f = document.querySelector('#days .fpk'); return f ? { row: f.style.gridRow, col: f.style.gridColumn, txt: f.textContent, dash: f.classList.contains('drag'), day: f.closest('.day').dataset.d } : null; });
+  const rowOf = (p, t) => zev(a, (_, [d, p, t]) => +document.querySelector(`#days .day[data-d="${d}"] button.sl[data-p="${p}"][data-t="${t}"]`).dataset.r, [td, p, t]);
+
+  // 1. двойной клик по пустой клетке — панель справа, таблица рядом
+  await cell(P[2], 720).dblclick(); await a.waitForTimeout(500);
+  let f = await form();
+  C('новая запись — панелью справа, не модальным окном', f.open && f.side && !f.modal && f.body && f.title === 'Новая запись');
+  C('поля — с выбранной клетки', f.date === td && f.post === P[2] && f.start === 720);
+  const box = await zev(a, () => { const r = dlg.getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect(); return { dl: r.left, dr: r.right, mr: m.right, w: innerWidth }; });
+  C('панель у правого края, таблица сдвинута влево', Math.abs(box.dr - box.w) < 2 && box.mr <= box.dl + 2);
+  let fr = await frame(), r720 = await rowOf(P[2], 720);
+  C('рамка на выбранной клетке', fr && fr.day === td && fr.row.startsWith(String(r720 + 2)) && /Новая запись\n12:00/.test(fr.txt));
+
+  // 2. одно нажатие на другую клетку — место переехало, введённое не сбросилось
+  await zev(a, () => { sv('fClient', 'Сергеев'); sv('fLen', 60); document.getElementById('fLen').dispatchEvent(new Event('change')); });
+  await cell(P[3], 900).click(); await a.waitForTimeout(300);
+  f = await form(); fr = await frame();
+  C('нажатие на клетку: пост и время из таблицы, клиент и длительность остались', f.post === P[3] && f.start === 900 && f.len === 60 && f.client === 'Сергеев');
+  C('рамка переехала, на 2 строки (1 ч), с подписью', fr && fr.row === (await rowOf(P[3], 900) + 2) + ' / span 2' && /15:00–16:00 · 1 ч/.test(fr.txt) && !fr.dash);
+  await zev(a, () => { sv('fStart', 960); document.getElementById('fStart').dispatchEvent(new Event('change')); });
+  fr = await frame();
+  C('время сменили в поле — рамка переехала', fr && fr.row.startsWith(String(await rowOf(P[3], 960) + 2)));
+
+  // 3. закрытие — таблица снова на всю ширину, рамки нет
+  await zev(a, () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))); await a.waitForTimeout(300);
+  f = await form();
+  C('Esc закрывает панель, таблица на всю ширину, рамки нет', !f.open && !f.body && !(await frame()));
+
+  // 4. протягивание мышью по клеткам — время и длительность, потом панель
+  let b1 = await cell(P[2], 840).boundingBox(), b2 = await cell(P[2], 930).boundingBox();
+  await a.mouse.move(b1.x + 20, b1.y + 8); await a.mouse.down();
+  await a.mouse.move(b1.x + 20, b1.y + 30, { steps: 3 }); await a.mouse.move(b2.x + 20, b2.y + 8, { steps: 6 });
+  fr = await frame();
+  C('во время протягивания — пунктирная рамка 14:00–16:00 · 2 ч', fr && fr.dash && /14:00–16:00 · 2 ч/.test(fr.txt));
+  C('пока тянем, панель не открыта', !(await form()).open);
+  await a.mouse.up(); await a.waitForTimeout(500);
+  f = await form();
+  C('отпустили — панель новой записи: пост, 14:00, 2 ч', f.open && f.side && f.post === P[2] && f.start === 840 && f.len === 120 && f.date === td);
+  fr = await frame();
+  C('рамка сплошная на 4 строки', fr && !fr.dash && /span 4$/.test(fr.row));
+  // протянули ещё раз при открытой панели — переставили, введённое осталось
+  await zev(a, () => sv('fClient', 'Орлов'));
+  b1 = await cell(P[3], 600).boundingBox(); b2 = await cell(P[3], 630).boundingBox();
+  await a.mouse.move(b1.x + 20, b1.y + 8); await a.mouse.down(); await a.mouse.move(b2.x + 20, b2.y + 8, { steps: 5 }); await a.mouse.up(); await a.waitForTimeout(300);
+  f = await form();
+  C('протянули при открытой панели — 10:00, 1 ч, Пост 4, клиент остался', f.post === P[3] && f.start === 600 && f.len === 60 && f.client === 'Орлов');
+
+  // 5. несохранённая запись и двойной клик по другой записи — вопрос
+  await a.z.locator('#days .bk[data-id="x1"]').first().dblclick(); await a.waitForTimeout(300);
+  C('другая запись при несохранённой — вопрос', await zev(a, () => !document.getElementById('pwM').hidden && /не сохранена/.test(document.getElementById('pwT').textContent)));
+  await zev(a, () => document.getElementById('pwNo').click()); await a.waitForTimeout(200);
+  f = await form();
+  C('«Отмена» — остаёмся в своей записи', f.open && f.client === 'Орлов' && f.title === 'Новая запись');
+  await a.z.locator('#days .bk[data-id="x1"]').first().dblclick(); await a.waitForTimeout(300);
+  await zev(a, () => document.getElementById('pwOk').click()); await a.waitForTimeout(300);
+  f = await form();
+  C('согласились — открыта запись Иванова в той же панели', f.open && f.side && f.client === 'Иванов' && f.title === 'Изменить запись');
+  fr = await frame();
+  C('рамка «Запись 10:00–12:00 · 2 ч»', fr && /Запись\n10:00–12:00 · 2 ч/.test(fr.txt));
+  // перенос существующей записи нажатием на клетку и сохранение
+  await cell(P[1], 900).click(); await a.waitForTimeout(200);
+  await zev(a, () => document.getElementById('fSave').click()); await a.waitForTimeout(500);
+  const x1 = await zev(a, () => ({ post: state.b.x1.post, start: state.b.x1.start, len: state.b.x1.len, open: dlg.open, body: document.body.classList.contains('fside') }));
+  C('запись перенесена нажатием на клетку и сохранена; панель закрыта', x1.post === P[1] && x1.start === 900 && x1.len === 120 && !x1.open && !x1.body);
+
+  // 6. узкий экран — обычное окно; сузили при открытой панели — тоже
+  await a.setViewportSize({ width: 800, height: 900 }); await a.waitForTimeout(300);
+  await cell(P[0], 1020).dblclick(); await a.waitForTimeout(400);
+  f = await form();
+  C('узкий экран — обычное окно по центру', f.open && f.modal && !f.side && !f.body);
+  await zev(a, () => dlg.close());
+  await a.setViewportSize({ width: 1440, height: 900 }); await a.waitForTimeout(300);
+  await cell(P[0], 1020).dblclick(); await a.waitForTimeout(400);
+  C('широкий экран снова — панель', (await form()).side);
+  await a.setViewportSize({ width: 700, height: 900 }); await a.waitForTimeout(400);
+  f = await form();
+  C('сузили при открытой панели — стала обычным окном', f.open && f.modal && !f.side && !f.body && !(await frame()));
+  await zev(a, () => dlg.close());
+  await a.setViewportSize({ width: 1440, height: 900 });
+
+  // 7. без права менять записи: панель открывается для просмотра, клетки и протягивание ничего не меняют
+  const p = await dev(b, CUR.url);
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await login(p, 'petrov-1'); await p.evaluate(() => showTab('zapis')); await p.waitForTimeout(500);
+  const can = await zev(p, () => can('edit'));
+  if (!can) {
+    await zev(p, () => openForm(state.b.x1)); await p.waitForTimeout(300);
+    const pc = p.z.locator(`#days .day[data-d="${td}"] button.sl[data-p="${P[3]}"][data-t="660"]`);
+    await pc.click(); await p.waitForTimeout(200);
+    C('без права менять: нажатие на клетку запись не двигает', await zev(p, (_, P) => fv('fPost') === P[1] && +fv('fStart') === 900, P));
+  } else C.fail('у отдела запчастей оказалось право менять записи — проверка без прав не выполнена');
+
+  noErrors([a, p]);
+  await b.close(); CUR.close(); finish();
+})();
