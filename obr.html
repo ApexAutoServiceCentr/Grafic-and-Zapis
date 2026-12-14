@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-Xg8UnuGh9ph03sO/yPSAhvI6eTkilR1Y1zfmWDSFl0o=' 'sha256-DWaeo/eZLQU1cjavYefrZ8L2P7s1VJQM3aizjWsYz+Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-Xg8UnuGh9ph03sO/yPSAhvI6eTkilR1Y1zfmWDSFl0o=' 'sha256-jZA3XKmc34EDw83A8na40JB+/Fqa9E4eFU8Dk5NN3bE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Обращения</title>
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
@@ -255,7 +255,7 @@ td a.tel{color:inherit;text-decoration:none}
 <div class="foot"><span class="mu" id="nWho"></span><button type="button" class="pri" id="nSend">Сохранить</button></div>
 </div></dialog>
 
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 /* Вкладка «Обращения»: вся таблица обращений клиентов. Данные хранятся вместе с записью (zapis.json),
    поэтому всё чтение и изменение идёт через вкладку записи (zApi.ob). */
@@ -485,7 +485,9 @@ childChrome();
 /* обновляем таблицу, когда данные поменялись (здесь, на другом устройстве или в записи), и раз в минуту — время */
 /* не перерисовываем, пока человек что-то вводит или у него открыта форма действия («Перезвонить», «Другое»…) — иначе набранный комментарий пропадёт */
 function busy(){var a=document.activeElement;return !!arm||!!(a&&a.closest&&a.closest('#tb')&&/INPUT|SELECT/.test(a.tagName))}
-setInterval(function(){var z=Z(),s=z?(z.ok()?z.sig():'out'):'';if(s!==lastSig&&!busy()){lastSig=s;render()}},500);
+/* данные поменялись (синхронизация, вход) — «Запись» сообщает событием; пока человек вводит, ждём: проверим, когда он закончит */
+function reSig(){var z=Z(),s=z?(z.ok()?z.sig():'out'):'';if(s!==lastSig){if(busy()){setTimeout(reSig,1000);return}lastSig=s;render()}}
+apexOn(reSig);
 /* раз в минуту — и без новых данных: идёт время «без ответа», появляется отметка «Просрочено» */
 setInterval(function(){if(!busy())render()},60000);
 var rsT;addEventListener('resize',function(){clearTimeout(rsT);rsT=setTimeout(function(){if(!busy())render()},150)});
@@ -554,7 +556,7 @@ var menuOpen=false;
 function setMenu(o){menuOpen=o;$('menu').hidden=!o;$('menuB').setAttribute('aria-expanded',o?'true':'false');$('menuB').textContent=o?'☰ Меню ▾':'☰ Меню ▸'}
 $('menuB').onclick=function(){setMenu(!menuOpen)};
 document.addEventListener('mousedown',function(e){if(menuOpen&&!e.target.closest('#menu,#menuB,#rep'))setMenu(false)});
-setInterval(function(){try{$('menuB').hidden=!(Z()&&Z().ok())}catch(e){}},500);
+function menuVis(){try{$('menuB').hidden=!(Z()&&Z().ok())}catch(e){}}apexOn(menuVis);menuVis();
 function openRep(){setMenu(false);var z=Z();if(!z||!z.f().rep)return;rOpen=true;$('rep').hidden=false;renderRep();$('rX').focus()}
 function closeRep(){rOpen=false;$('rep').hidden=true;$('menuB').focus()}
 $('rB').onclick=openRep;$('rX').onclick=closeRep;

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-ujJ/J+f61CWAni/jrJU4YE1iEZv1jDbkxTz09DvZeKk=' 'sha256-5BS+D3zaqUtIW8IsothtvLOtlBTQSuqfWFF+WQVMjHk=' 'sha256-m7777aBUZq9GRSrTrvHlZa2VTLMYX05cRGr2cHJjTH0=' 'sha256-fqhd3RfM7yLMNrss5jxUKr2UX4W0PXwa6LSPcA5LeiQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-ig8a5qA7KDJaT20qaNZn+9Q5Sr3kvNHQbeFNNBQa8zc=' 'sha256-5BS+D3zaqUtIW8IsothtvLOtlBTQSuqfWFF+WQVMjHk=' 'sha256-m7777aBUZq9GRSrTrvHlZa2VTLMYX05cRGr2cHJjTH0=' 'sha256-fqhd3RfM7yLMNrss5jxUKr2UX4W0PXwa6LSPcA5LeiQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>График смен</title>
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
@@ -129,7 +129,7 @@ function perm(){try{var w=document.getElementById('fz').contentWindow;return (w&
 function okTab(k){var p=perm();return k==='grafik'?p.tg!==false:k==='obr'?!!p.ob:k==='wa'?!!(DK&&p.wa):k==='rem'?!!p.rem:k==='cli'?!!p.card:p.tz!==false}
 function firstTab(){return ORD.filter(okTab)[0]||'zapis'}
 var _show=showTab;window.tabGo=function(k,d){showTab(k,d)};showTab=function(k,d){var a=authSt();if(k!=='zapis'&&a==='out'){want=k;k='zapis'}else if(a==='in'&&!okTab(k))k=firstTab();else if(k==='zapis'&&cur!=='zapis'&&want)want=null;_show(k,d)};
-setInterval(function(){var a=authSt();if(a==='out'&&cur!=='zapis'){want=cur;_show('zapis')}else if(a==='in'&&want){var t=want;want=null;showTab(t)}else if(a==='in'&&!okTab(cur))_show(firstTab())},400);
+function authChk(){var a=authSt();if(a==='out'&&cur!=='zapis'){want=cur;_show('zapis')}else if(a==='in'&&want){var t=want;want=null;showTab(t)}else if(a==='in'&&!okTab(cur))_show(firstTab())}
 addEventListener('hashchange',function(){var k=(location.hash||'').replace('#','');if(TABS[k])showTab(k)});
 /* ===== переключатель разделов ===== */
 var NM={grafik:['График смен','График'],obr:['Обращения','Обращения'],zapis:['Запись на сервис','Запись'],wa:['WhatsApp','WhatsApp'],rem:['Напоминания','Напоминания'],cli:['Карточка клиента','Клиент']},SW=document.getElementById('tsw'),obCnt='',waCnt='',remCnt='';
@@ -142,9 +142,9 @@ function swLabel(a,b,d){var w=document.getElementById('twin');if(!w)return;var o
   if(!d||!o||!nl.animate){while(w.children.length>1)w.firstElementChild.remove();swUpd();return}
   var op={duration:350,easing:'cubic-bezier(.4,0,.2,1)'};var a1=o.animate([{transform:'none'},{transform:'translateX('+(-100*d)+'%)'}],op);nl.animate([{transform:'translateX('+(100*d)+'%)'},{transform:'none'}],op);
   a1.onfinish=function(){o.remove()};swUpd()}
-function swUpd(){var L=swList(),one=L.length<2;var lb=document.querySelector('#twin .tlb:last-child');if(lb&&!lb.getAnimations().length)lb.innerHTML=swLbHtml(cur);
+function swUpd(){var L=swList(),one=L.length<2;var lb=document.querySelector('#twin .tlb:last-child'),h;if(lb&&!lb.getAnimations().length&&lb._h!==(h=swLbHtml(cur))){lb._h=h;lb.innerHTML=h}
   [].forEach.call(SW.querySelectorAll('.tar'),function(b){b.hidden=one;var t=swNb(+b.dataset.dir);b.title=t?NM[t][0]:(+b.dataset.dir>0?'Это последний раздел':'Это первый раздел');b.setAttribute('aria-label',t?'Перейти: '+NM[t][0]:b.title);b.querySelector('.obc').textContent=(!one&&t)?cntOf(t):''});
-  ['fg','fo','fz','fr','fc'].forEach(function(id){try{document.getElementById(id).contentDocument.documentElement.classList.toggle('tsw-one',one)}catch(e){}});document.documentElement.classList.toggle('tsw-one',one);document.getElementById('tdots').innerHTML=one?'':L.map(function(k){return '<i class="'+(k===cur?'on':'')+'"></i>'}).join('')}
+  ['fg','fo','fz','fr','fc'].forEach(function(id){try{document.getElementById(id).contentDocument.documentElement.classList.toggle('tsw-one',one)}catch(e){}});document.documentElement.classList.toggle('tsw-one',one);var td=document.getElementById('tdots'),dh=one?'':L.map(function(k){return '<i class="'+(k===cur?'on':'')+'"></i>'}).join('');if(td._h!==dh){td._h=dh;td.innerHTML=dh}}
 SW.addEventListener('click',function(e){var b=e.target.closest('.tar');if(!b)return;var d=+b.dataset.dir,t=swNb(d);if(t){showTab(t,d);return}swEdge(d,b)});
 /* упор на крайнем разделе: стрелка вспыхивает красным, название и страница упруго толкаются в сторону нажатия */
 function swEdge(d,b){var red=false;try{red=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}if(!b.animate)return;
@@ -158,10 +158,16 @@ function swPlace(){if(ANI.some(function(a){return a.playState==='running'}))retu
   var f=document.getElementById(TABS[cur].f),ph=null,ok=false,r,own=f.tagName!=='IFRAME';try{ph=own?f.querySelector('.tswph'):(f.contentDocument&&f.contentDocument.querySelector('.tswph'))}catch(e){}
   if(ph&&authSt()==='in'){r=ph.getBoundingClientRect();if(r.width>0&&r.bottom>0&&r.top<innerHeight){var el=null;try{el=(own?document:f.contentDocument).elementFromPoint(r.left+r.width/2,r.top+r.height/2)}catch(e){}ok=el===ph||(own&&!!el&&SW.contains(el))}}
   SW.hidden=!ok;if(ok){SW.style.left=r.left+'px';SW.style.top=r.top+'px'}}
-setInterval(function(){var n='';try{if(authSt()==='in'&&perm().ob)n=String(document.getElementById('fz').contentWindow.zApi.ob.count()||'')}catch(e){}if(n!==obCnt){obCnt=n;var x=document.querySelector('#twin .tlb:last-child .obc');if(x&&cur==='obr')x.textContent=n}var rn='';try{if(authSt()==='in'&&perm().rem)rn=String(document.getElementById('fz').contentWindow.zApi.rem.count()||'')}catch(e){}if(rn!==remCnt){remCnt=rn;var y=document.querySelector('#twin .tlb:last-child .obc');if(y&&cur==='rem')y.textContent=rn}swUpd();swPlace();waSync();dkUser()},250);
+/* раздел, счётчики, переключатель, вкладка WhatsApp: по сигналу «Записи» (apex-data — данные, вход, права), после нажатий, прокрутки
+   и анимаций на страницах; страховочно — раз в секунду, пока окно на экране (раньше — 4 раза в секунду всегда) */
+function idxTick(){var n='';try{if(authSt()==='in'&&perm().ob)n=String(document.getElementById('fz').contentWindow.zApi.ob.count()||'')}catch(e){}if(n!==obCnt){obCnt=n;var x=document.querySelector('#twin .tlb:last-child .obc');if(x&&cur==='obr')x.textContent=n}var rn='';try{if(authSt()==='in'&&perm().rem)rn=String(document.getElementById('fz').contentWindow.zApi.rem.count()||'')}catch(e){}if(rn!==remCnt){remCnt=rn;var y=document.querySelector('#twin .tlb:last-child .obc');if(y&&cur==='rem')y.textContent=rn}swUpd();swPlace();waSync();dkUser()}
+var idxQ=0;function idxSoon(){if(!idxQ)idxQ=requestAnimationFrame(function(){idxQ=0;idxTick()})}
+addEventListener('apex-data',function(){authChk();idxSoon()});
+setInterval(function(){if(document.visibilityState==='visible'){authChk();idxTick()}},1000);
 /* программе для ПК нужно знать роль (инструменты разработчика — только у разработчика) и есть ли вкладка WhatsApp */
 var dkU=null;function dkUser(){if(!DK||!DK.user)return;var on=authSt()==='in',p=on?perm():{},k=(p.role||'')+'|'+(on&&okTab('wa')?1:0);if(k===dkU)return;dkU=k;try{DK.user({role:p.role||'',wa:on&&okTab('wa')})}catch(e){}}
-['fg','fo','fz','fr','fc'].forEach(function(id){var f=document.getElementById(id);f.addEventListener('load',function(){try{f.contentWindow.addEventListener('scroll',swPlace,true);f.contentWindow.addEventListener('resize',swPlace)}catch(e){}})});
+['fg','fo','fz','fr','fc'].forEach(function(id){var f=document.getElementById(id);f.addEventListener('load',function(){try{var w=f.contentWindow;w.addEventListener('scroll',swPlace,true);w.addEventListener('resize',swPlace);
+  ['pointerup','keyup','transitionend','animationend','toggle','close'].forEach(function(t){w.addEventListener(t,idxSoon,true)})}catch(e){}})});
 addEventListener('resize',function(){swUpd();swPlace()});
 swLabel(null,cur,0);
 /* ===== WhatsApp (программа для ПК) =====

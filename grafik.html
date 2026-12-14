@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-WIdhFEZLMY3CnQpy4SHzgPh9hEXTxXhnMVffrqIx4HQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-hbSQOeFvA3Q/Vms7ekWhUfR9buN3GOM6kUbraFEEyQA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>График смен</title>
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
@@ -261,7 +261,7 @@ th.flash{animation:blinkbg 1.4s ease-in-out 1}
 <div id="spRep" class="lrep" role="dialog" aria-modal="true" aria-labelledby="spTi" hidden>
 <div class="lrh"><h2 id="spTi"></h2><button type="button" id="spX" aria-label="Закрыть">✕</button></div>
 <div id="spB"></div></div>
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 /* внутри общей страницы права берутся у пользователя, вошедшего во вкладке «Запись на сервис» */
 var EMB=false;try{EMB=window.parent!==window&&!!parent.showTab}catch(e){}
@@ -285,7 +285,7 @@ try{var raw=localStorage.getItem('shift-app-2');if(raw){var p=JSON.parse(raw);if
 function normState(){var mx=-1;state.w.forEach(function(w,i){if(w.id===undefined)w.id=i;if(!w.type)w.type='4/2';if(!w.dept)w.dept='of';if(w.type==='2/3')w.type='2/2';if(w.type==='2/2')w.duty=[];if(!w.duty)w.duty=[];if(w.id>mx)mx=w.id});if(state.nid===undefined||state.nid<=mx)state.nid=mx+1;if(state.min===undefined)state.min=2;if(!state.dmin)state.dmin={sc:1,me:2,el:0,of:0,wh:0,cw:0};if(!state.a33)state.a33=iso(mon(new Date()));state.w.forEach(function(w){if(w.team!==undefined){if(w.type==='3/3'&&state.a33)w.start=(function(n){var x=dateOf(n);return x.getUTCFullYear()+'-'+pad(x.getUTCMonth()+1)+'-'+pad(x.getUTCDate())})(dnum(state.a33)+(w.team===2?3:0));delete w.team}})}
 normState();
 function cacheLocal(){try{localStorage.setItem('shift-app-2',JSON.stringify(state))}catch(e){}}
-function save(){cacheLocal();if(typeof schedSync==='function')schedSync()}
+function save(){cacheLocal();if(typeof schedSync==='function')schedSync();apexPing()}
 var mode='week',cur=new Date(),brush='cyc';
 function period(){
   if(mode==='week')return{s:dn(mon(cur)),n:7};
@@ -748,7 +748,7 @@ var synced={cfg:'',ov:{}};
 var ST={connecting:'Загрузка с GitHub…',ok:'GitHub · синхронизировано',ro:'Только просмотр',empty:'В репозитории ещё нет данных · введите токен, чтобы создать их',err:'Ошибка сохранения, повторяю…',slow:'Нет связи с GitHub, показаны сохранённые данные',bad:'GitHub отклонил токен · проверьте токен и его права',rate:'GitHub ограничил число запросов · попробуйте позже',need:'Нет токена GitHub · данные не загружены (токен вводится во вкладке «Запись»)',noacc:'Токен не даёт доступа к данным · нужен новый токен (вкладка «Запись»)'};
 var STC={connecting:'w',ok:'g',ro:'n',empty:'w',err:'r',slow:'w',bad:'r',rate:'r',need:'r',noacc:'r'};
 window.apexDirty=function(){return syncing||!!syncTimer};
-function setSt(){document.body.classList.toggle('ro',!canWrite);var m=stMsg||ST[conn]||'',c=stMsg?'r':(STC[conn]||'n'),d=document.getElementById('syncDot'),t=document.getElementById('syncTx');if(d){d.className='dot '+c;d.title=m;d.setAttribute('aria-label',m)}if(t)t.textContent=(c==='r'||c==='w')?m:''}
+function setSt(){apexPing();document.body.classList.toggle('ro',!canWrite);var m=stMsg||ST[conn]||'',c=stMsg?'r':(STC[conn]||'n'),d=document.getElementById('syncDot'),t=document.getElementById('syncTx');if(d){d.className='dot '+c;d.title=m;d.setAttribute('aria-label',m)}if(t)t.textContent=(c==='r'||c==='w')?m:''}
 function lockSet(){if(canWrite)return;[].forEach.call(document.querySelectorAll('#set input,#set select,#set button'),function(x){x.disabled=true})}
 function busy(){return syncTimer!==null||syncing}
 
@@ -819,7 +819,7 @@ async function pull(){
   setSt();
 }
 /* ключ появился (сотрудник вошёл) — дочитываем зашифрованный график */
-setInterval(function(){if(encWait&&zKey())pull()},1000);
+apexOn(function(){if(encWait&&zKey())pull()});
 function schedSync(){if(!canWrite||!remoteReady)return;clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncTimer=null;syncNow()},1500)}
 function schedNow(){clearTimeout(syncTimer);syncTimer=null;syncNow()}
 /* настройки поменяли на двух устройствах одновременно (например, два руководителя правят сотрудников):
@@ -1031,10 +1031,10 @@ window.tabShown=function(){reToken();rpS=JSON.stringify(RP());applyRole();applyU
 async function reToken(){var t=await apexTokenLoad();if(t===token)return;token=t;tokBad=false;repoOk=false;canWrite=!!token;remoteReady=false;remoteSha=null;conn='connecting';stMsg='';setSt();renderSet();applyUI();render();pull()}
 addEventListener('storage',function(e){if(e.key==='shift-gh-token'||e.key==='shift-gh-tokchg'||e.key===null)reToken()});
 function roNote(){var r=RP(),n=document.getElementById('roNote');if(n)n.style.display=EMB&&(r.graf||r.set)&&!canWrite?'':'none'}
-var rpS='';setInterval(function(){if(!EMB)return;roNote();var x=JSON.stringify(RP());if(x!==rpS){rpS=x;applyRole();applyUI();render()}},1500);
+var rpS='';apexOn(function(){if(!EMB)return;roNote();var x=JSON.stringify(RP());if(x!==rpS){rpS=x;applyRole();applyUI();render()}});
 applyRole();
 var zSg='';function zSig(){var z=zData();if(!z)return '';var k,n=0,m=0;for(k in z.b){n++;m=Math.max(m,z.b[k].u||0)}return n+'|'+m+'|'+JSON.stringify(z.posts)}
-setInterval(function(){if(document.visibilityState!=='visible')return;var g=zSig();if(g!==zSg){zSg=g;render()}},3000);
+apexOn(function(){if(document.visibilityState!=='visible')return;var g=zSig();if(g!==zSg){zSg=g;render()}});
 
 try{if(/edit/.test(location.hash))document.body.classList.add('ed')}catch(e){}
 setSt();

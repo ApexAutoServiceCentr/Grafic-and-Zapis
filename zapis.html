@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-O/uhR83NqrID3Mn2fUs0akFeHj9PUuEl6RwXRgMrD5s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-Qera5IfYMOOKQyMQTkZNNN4/zNJggnibA2MAqeMAk+M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -563,7 +563,7 @@ body:not(.f-card) #fCard{display:none!important}
 <div id="spB"></div></div>
 
 
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 var DN=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],DNF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
 var MN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -928,7 +928,7 @@ var conn='connecting',stMsg='';
 var ST={connecting:'Загрузка с GitHub…',ok:'GitHub · синхронизировано',saving:'Сохранение…',ro:'Только просмотр · для записи нужен токен',err:'Ошибка сохранения, повторяю…',slow:'Нет связи с GitHub, показаны сохранённые на устройстве данные',bad:'GitHub отклонил токен · проверьте токен и его права',rate:'GitHub ограничил число запросов · попробуйте позже',need:'Нет токена GitHub · данные не загружены',noacc:'Токен не даёт доступа к данным',locked:''};
 var STC={ok:'g',ro:'n',saving:'w',connecting:'w',err:'r',slow:'w',bad:'r',rate:'w',need:'r',noacc:'r'};
 window.apexDirty=function(){return dirty||syncing||!!syncTimer};
-function setSt(){document.body.classList.toggle('ro',!(canWrite&&KEY&&can('edit')));applyPerm();var t=stMsg||ST[conn]||'',c=stMsg?'r':(STC[conn]||'n'),d=document.getElementById('syncDot'),e=document.getElementById('syncSt');
+function setSt(){apexPing();document.body.classList.toggle('ro',!(canWrite&&KEY&&can('edit')));applyPerm();var t=stMsg||ST[conn]||'',c=stMsg?'r':(STC[conn]||'n'),d=document.getElementById('syncDot'),e=document.getElementById('syncSt');
   d.className='dot '+c;d.title=t;d.setAttribute('aria-label',t);e.textContent=(c==='r'||(c==='w'&&conn!=='saving'&&conn!=='connecting')||!appVisible())?t:''}
 
 
@@ -1099,7 +1099,7 @@ function applyPerm(){var B=document.body.classList,w=canWrite&&KEY;
 /* ---------- экран пароля ---------- */
 /* причина выхода (удалён, сменился ключ) держится на экране, пока человек снова не войдёт */
 var lockMsg='';
-function showLock(msg){if(typeof SP!=='undefined'&&SP)spClose();if(msg)lockMsg=msg;else msg=lockMsg;
+function showLock(msg){apexPing();if(typeof SP!=='undefined'&&SP)spClose();if(msg)lockMsg=msg;else msg=lockMsg;
   document.getElementById('app').style.display='none';document.getElementById('top').style.display='none';document.getElementById('menuB').style.display='none';document.getElementById('menu').style.display='none';document.getElementById('cnt').style.display='none';
   document.getElementById('days').innerHTML='';RS=null;needScroll=true;menuOpen=false;
   var b=document.getElementById('lockBox'),h,was=b.style.display!=='none';b.style.display='';
@@ -1170,14 +1170,14 @@ function showLock(msg){if(typeof SP!=='undefined'&&SP)spClose();if(msg)lockMsg=m
   if(document.getElementById('ghLock'))renderGh(document.getElementById('ghLock'));
   var lr=document.getElementById('lkRetry');if(lr)lr.onclick=function(){conn='connecting';setSt();showLock();pull().then(function(){if(!KEY)showLock()})};
 }
-function openApp(){var was=appVisible();applyPerm();setTimeout(setSt,0);var lb=document.getElementById('lockBox');lb.style.display='none';lb.innerHTML='';lb._h='';document.getElementById('app').style.display='';document.getElementById('top').style.display='';document.getElementById('menuB').style.display='';applyMenu();if(!was)needScroll=true}
+function openApp(){apexPing();var was=appVisible();applyPerm();setTimeout(setSt,0);var lb=document.getElementById('lockBox');lb.style.display='none';lb.innerHTML='';lb._h='';document.getElementById('app').style.display='';document.getElementById('top').style.display='';document.getElementById('menuB').style.display='';applyMenu();if(!was)needScroll=true}
 
 /* ---------- таблица дня ---------- */
 var cur=iso(new Date()),RS=null,RE=null,needScroll=true,nar=false,RH=36;
 /* высота строки подбирается так, чтобы день целиком помещался на экране (от 30 до 44 пикселей) */
 function calcRH(){var h=document.getElementById('hdr'),mn=document.getElementById('menu'),qr=document.getElementById('qRes'),hh=h?h.offsetHeight-mn.offsetHeight-qr.offsetHeight:120,g=document.querySelector('#days .gh'),gh=g?g.offsetHeight:72,d=document.querySelector('#days .dh'),dh=d?d.offsetHeight+16:44,n=slots().length||20;
   return Math.max(28,Math.min(44,Math.floor((innerHeight-hh-dh-gh-10)/n)))}
-function rerender(){render();if(fSide)fPickMark();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(fbOpen)renderFb();if(jrOpen)renderJr();doSearch();fbCnt()}
+function rerender(){apexPing();render();if(fSide)fPickMark();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(fbOpen)renderFb();if(jrOpen)renderJr();doSearch();fbCnt()}
 function appVisible(){return document.getElementById('app').style.display!=='none'}
 function secOf(d){return document.querySelector('#days .day[data-d="'+d+'"]')}
 function headRng(){var dd=parseIso(cur);document.getElementById('rng').textContent=DN[dd.getDay()]+', '+dd.getDate()+' '+MN[dd.getMonth()].slice(0,3)+' '+dd.getFullYear()+(cur===iso(new Date())?' · сегодня':'');document.getElementById('dPick').value=cur}
@@ -1704,7 +1704,7 @@ function obFill(o){var bm={brand:o.brand==='Другое'?'':o.brand,model:o.mod
 function obBanUpd(){var el=document.getElementById('obBan'),o=obPending&&state.o&&state.o[obPending];if(o&&(o.del||o.st==='done'||!(KEY&&me()))){obPending=null;o=null}
   if(!o){el.hidden=true;return}var car=[o.brand,o.model,o.year].filter(Boolean).join(' ');
   document.getElementById('obBanT').innerHTML='<b>Запись по обращению № '+(o.n||'')+'</b>'+esc([noCli()?'':o.client,noCli()?'':o.phone,car,o.why].filter(Boolean).map(function(x){return ' · '+x}).join(''))+'<span class="obh"> — дважды нажмите на свободное время, данные клиента подставятся сами</span>';el.hidden=false}
-setInterval(obBanUpd,1500);
+apexOn(obBanUpd);
 var _openForm=openForm;openForm=function(b,pre,force){if(_openForm(b,pre,force)===false)return;if(!b&&obPending&&state.o&&state.o[obPending]&&state.o[obPending].st!=='done'&&canWrite&&can('edit'))obFill(state.o[obPending])};
 function obSig(){var o=state.o||{},k,n=0,m=0;for(k in o){n++;if(o[k].u>m)m=o[k].u}var u=me();return [n,m,u?u.id+u.role:'',feat('obrAdd'),feat('obrWork'),feat('obrView'),feat('obrRep'),feat('obrEdit'),feat('tabO'),canWrite,can('edit'),noCli(),Object.keys(state.users||{}).length].join('|')}
 document.getElementById('obBanX').onclick=function(){obPending=null;obBanUpd()};
@@ -2453,7 +2453,7 @@ var rzT=null,rzN=innerWidth<600;addEventListener('resize',function(){clearTimeou
 /* переключатель разделов рисует общая страница (index.html) поверх этого места: он не двигается при смене раздела */
 
 window.tabShown=function(){sibGraph();if(KEY&&appVisible())rerender();pull()};
-setInterval(function(){if(sib('fg'))sibGraph()},3000);
+apexOn(function(){if(sib('fg'))sibGraph()});
 
 
 

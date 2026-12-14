@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-8mSa/2TbrgapxHoOJjK8rKwzSsuMNA8OlajwBRV59uY=' 'sha256-BUR9J9Z6EWvVIWmRAf1sqLet8wGIueqiopx5G3rBe24='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-8mSa/2TbrgapxHoOJjK8rKwzSsuMNA8OlajwBRV59uY=' 'sha256-g2esxB1NjDqFpY55oYeXMX86WQqgSp8EIdBeJKUfwsU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Напоминания</title>
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
@@ -106,7 +106,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <div id="msg" class="rmmsg">Загрузка…</div>
 <div id="wrap" hidden><div class="rmh" id="rmH"></div><div id="rmBody"></div></div>
 </main>
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 /* вкладка «Напоминания»: записи на выбранный день (по умолчанию — завтра), которых ещё не предупредили.
    Данные и действия — из вкладки записи (zApi.rem), здесь только список. */
@@ -151,7 +151,7 @@ $('dPrev').onclick=function(){goto(addD(day,-1))};$('dNext').onclick=function(){
 $('dPick').onchange=function(){if(this.value)goto(this.value)};
 $('calB').onclick=function(){var p=$('dPick');p.value=day;try{p.showPicker()}catch(e){p.style.pointerEvents='auto';p.focus();p.click();p.style.pointerEvents=''}};
 /* перерисовываем, когда данные поменялись (синхронизация, отметки на других компьютерах) */
-setInterval(function(){var z=Z();if(!z)return;try{if(parent.cur!=='rem')return}catch(e){}try{var s=z.ok()&&z.allowed()?JSON.stringify(z.list(day))+z.canMark():'';if(s!==lastSig)render()}catch(e){}},1000);
+apexOn(function(){var z=Z();if(!z)return;try{if(parent.cur!=='rem')return}catch(e){}try{var s=z.ok()&&z.allowed()?JSON.stringify(z.list(day))+z.canMark():'';if(s!==lastSig)render()}catch(e){}});
 window.tabShown=function(){if(day<isoOf(Date.now()))day=tmr();render()};
 /* меню пользователя */
 childChrome();

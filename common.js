@@ -10,6 +10,14 @@ window.apexBusy=function(){try{if(window.apexDirty&&window.apexDirty())return 's
   if(document.querySelector('dialog[open]'))return 'dlg';
   var m=document.querySelectorAll('.pwm,[role="dialog"]');for(var i=0;i<m.length;i++)if(!m[i].hidden&&m[i].offsetParent!==null&&getComputedStyle(m[i]).display!=='none')return 'dlg';
   var a=document.activeElement;if(a&&(a.isContentEditable||/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='radio'&&a.value))return 'typing'}catch(e){}return ''};
+/* перемены без постоянных таймеров: вкладка, у которой поменялись данные, вход, права или связь, вызывает apexPing(),
+   и на общей странице срабатывает событие apex-data; вкладки подписываются на него через apexOn(fn) и перерисовывают своё.
+   Страховочная проверка — раз в 15 с (только когда окно на экране), на случай пропущенного сигнала. */
+function apexHub(){try{if(window.parent!==window&&parent.document)return parent}catch(e){}return window}
+var apexPingT=0;function apexPing(){if(apexPingT)return;apexPingT=setTimeout(function(){apexPingT=0;try{apexHub().dispatchEvent(new Event('apex-data'))}catch(e){}},50)}
+function apexOn(fn,ms){var t=0;function run(){t=0;try{fn()}catch(e){}}
+  try{apexHub().addEventListener('apex-data',function(){if(!t)t=setTimeout(run,0)})}catch(e){}
+  setInterval(function(){if(document.visibilityState==='visible')run()},ms||15000)}
 var TAB_NAME={grafik:'График смен',zapis:'Запись на сервис',obr:'Обращения',rem:'Напоминания',cli:'Карточка клиента',index:'Общая страница'};
 function apexTab(){var m=/(\w+)\.html/.exec(location.pathname);return TAB_NAME[m?m[1]:'index']||''}
 function apexErrLog(msg,src,line,stack){try{msg=String(msg||'').slice(0,300);if(!msg||/ResizeObserver loop|Script error\.?$/.test(msg))return;
@@ -44,7 +52,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
     [].forEach.call(document.querySelectorAll('[data-mgo]'),function(b){var n=b.dataset.need,t=b.dataset.mgo.split(':')[0],okT=t==='obr'?!!p.ob:t==='grafik'?p.tg!==false:p.tz!==false;
       b.hidden=!p.role||!okT||!(n==='any'||(n==='owner'?p.role==='owner':!!p[n]))});
   }
-  setInterval(upd,1000);upd()})();
+  /* права меняются при входе, выходе и правке доступа — «Запись» сообщает об этом; и перед открытием меню */
+  apexOn(upd);document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#menuB'))upd()},true);upd()})();
 /* браузер не должен подсказывать ранее введённые значения (имена, телефоны и т. п.) — отключаем автозаполнение у всех полей, кроме входа */
 (function(){var SEL='input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file])';
   function fix(r){[].forEach.call((r.querySelectorAll?r:document).querySelectorAll(SEL),function(i){if(i.id==='pwName'||i.autocomplete==='current-password'||i.dataset.acOk)return;if(i.getAttribute('autocomplete')!=='off')i.setAttribute('autocomplete','off')})}
@@ -53,8 +62,13 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 function menuTidyInit(M,B,close){function vis(e){if(e.hidden)return false;var d=getComputedStyle(e).display;if(d==='none')return false;if(d==='contents')return [].some.call(e.children,vis);return true}
   function tidy(){var m=document.getElementById(M),b=document.getElementById(B);if(!m||!b)return;var any=false;
     [].forEach.call(m.children,function(r){if(!r.matches('.mrow,.tools'))return;r.hidden=false;var v=vis(r)&&[].some.call(r.children,vis);r.hidden=!v;var lb=r.previousElementSibling;if(lb&&lb.classList.contains('mlbl'))lb.hidden=!v;if(v)any=true});
-    var was=b.classList.contains('mnone');b.classList.toggle('mnone',!any);if(!any&&!was){try{close()}catch(e){}}}
-  window.menuTidy=tidy;setInterval(tidy,400);tidy()}
+    var was=b.classList.contains('mnone');b.classList.toggle('mnone',!any);if(!any&&!was){try{close()}catch(e){}}obs.takeRecords()}
+  /* пересчитываем, когда в меню что-то спрятали или показали (или сменился класс страницы, от которого зависят стили), а не каждые 0,4 с */
+  var q=0,obs=new MutationObserver(function(){if(!q)q=requestAnimationFrame(function(){q=0;tidy()})}),mm=document.getElementById(M);
+  if(mm)obs.observe(mm,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','style','class','disabled']});
+  obs.observe(document.body,{attributes:true,attributeFilter:['class']});obs.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#'+B))tidy()},true);
+  window.menuTidy=tidy;apexOn(tidy);tidy()}
 /* вкладки «Обращения», «Напоминания», «Карточка клиента»: меню пользователя и точка синхронизации (берётся из «Записи») */
 function childChrome(){var $=function(i){return document.getElementById(i)};
   window.uMenuSet=function(o){$('uMenu').hidden=!o;$('uB').setAttribute('aria-expanded',o?'true':'false')};
@@ -62,7 +76,8 @@ function childChrome(){var $=function(i){return document.getElementById(i)};
   $('uPw').onclick=function(){uMenuSet(false);try{parent.showTab('zapis');parent.document.getElementById('fz').contentWindow.zApi.myPw()}catch(e){}};
   $('uOut').onclick=function(){uMenuSet(false);try{parent.document.getElementById('fz').contentWindow.zApi.logout();parent.showTab('zapis')}catch(e){}};
   document.addEventListener('pointerdown',function(e){if(!e.target.closest('.uchip'))uMenuSet(false)},true);
-  setInterval(function(){try{var zd=parent.document.getElementById('fz').contentDocument.getElementById('syncDot'),d=$('syncDot');if(zd&&(d.className!==zd.className||d.title!==zd.title)){d.className=zd.className;d.title=zd.title;d.setAttribute('aria-label',zd.getAttribute('aria-label')||zd.title)}d.hidden=!(typeof Z==='function'&&Z()&&Z().ok())}catch(e){}},500)}
+  function dot(){try{var zd=parent.document.getElementById('fz').contentDocument.getElementById('syncDot'),d=$('syncDot');if(zd&&(d.className!==zd.className||d.title!==zd.title)){d.className=zd.className;d.title=zd.title;d.setAttribute('aria-label',zd.getAttribute('aria-label')||zd.title)}d.hidden=!(typeof Z==='function'&&Z()&&Z().ok())}catch(e){}}
+  apexOn(dot);dot()}
 /* выпадающие списки в общем стиле: enhanceSelect — вместо обычного <select>, combo — поле ввода с подсказками (марки, модели) */
 var SELS={};
 function enhanceSelect(id){
