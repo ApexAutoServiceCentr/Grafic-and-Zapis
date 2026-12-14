@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-XRu+aWyRlkvxDP/+R5uuGBcTjO1NzTGaWNr0RZsjK1s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-O/uhR83NqrID3Mn2fUs0akFeHj9PUuEl6RwXRgMrD5s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -807,12 +807,16 @@ setTimeout(arcRun,40000);setInterval(arcRun,60*60000);
 var enc=new TextEncoder(),dec=new TextDecoder();
 /* PLAIN=true — шифрование снято: zapis.json хранится открытым текстом. Чтобы вернуть шифрование, поставить false */
 var PLAIN=false;
-var ITER=250000;
+/* ITER — прежняя защита пароля (общая соль на всех), ITER2 — новая: 600 000 циклов (рекомендация OWASP) и своя соль у каждого
+   сотрудника (общая соль + его номер), поэтому подбирать пароли сразу всем нельзя. У сотрудника с новой защитой в записи kd:2;
+   прежних переводит на новую само приложение при первом же вводе пароля (см. kdUp). */
+var ITER=250000,ITER2=600000;
 function b64(u8){var s='',i,ch=0x8000;for(i=0;i<u8.length;i+=ch)s+=String.fromCharCode.apply(null,u8.subarray(i,i+ch));return btoa(s)}
 function unb64(s){var bin=atob(s),u=new Uint8Array(bin.length),i;for(i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
-async function deriveKey(pw,salt){
+async function deriveKey(pw,salt,e){
+  var v2=!!(e&&e.kd===2),s=unb64(salt);if(v2){var t=enc.encode(':'+e.id),u=new Uint8Array(s.length+t.length);u.set(s);u.set(t,s.length);s=u}
   var base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(salt),iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:v2?ITER2:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
 }
 async function gz(str){
   if(typeof CompressionStream==='undefined')return{z:0,b:enc.encode(str)};
@@ -854,11 +858,17 @@ async function kwKey(priv,pub,info){var bits=await crypto.subtle.deriveBits({nam
 async function grantKey(pubJ,dk){var e=await crypto.subtle.generateKey(EC,true,['deriveBits']),k=await kwKey(e.privateKey,await pubImp(pubJ)),ej=await crypto.subtle.exportKey('jwk',e.publicKey);
   var w=await aesEnc(k,await dkRaw(dk));return{eph:{x:ej.x,y:ej.y},kiv:w.iv,kw:w.ct}}
 /* новый пароль сотрудника: новая пара ключей, закрытый — под пароль, ключ данных — на открытый */
-async function userKeys(pw,salt,dk){var K=await deriveKey(pw,salt),p=await crypto.subtle.generateKey(EC,true,['deriveBits']),pj=await crypto.subtle.exportKey('jwk',p.publicKey);
+async function userKeys(pw,salt,dk,id){var K=await deriveKey(pw,salt,{kd:2,id:id}),p=await crypto.subtle.generateKey(EC,true,['deriveBits']),pj=await crypto.subtle.exportKey('jwk',p.publicKey);
   var pk=await aesEnc(K,new Uint8Array(await crypto.subtle.exportKey('pkcs8',p.privateKey))),g=await grantKey({x:pj.x,y:pj.y},dk);
-  return{K:K,f:Object.assign({pub:{x:pj.x,y:pj.y},piv:pk.iv,pk:pk.ct},g)}}
+  return{K:K,f:Object.assign({pub:{x:pj.x,y:pj.y},piv:pk.iv,pk:pk.ct,kd:2},g)}}
+/* пароль → ключ для записи сотрудника e (с учётом его защиты); одинаковые не считаем дважды */
+function pwKeys(pw,salt){var c={};return function(e){var k=e&&e.kd===2?'2:'+e.id:'1';return c[k]||(c[k]=deriveKey(pw,salt,e))}}
+/* перевести себя на новую защиту пароля: закрытый ключ перешифровывается паролем по-новому, остальное не меняется */
+async function kdUp(pw){var u=me();if(!u||!u.pk||u.kd===2||!canWrite||tokBad)return;
+  try{var raw=await aesDec(await deriveKey(pw,SALT),u.piv,u.pk),c=await aesEnc(await deriveKey(pw,SALT,{kd:2,id:UID}),raw);
+    Object.assign(u,{piv:c.iv,pk:c.ct,kd:2,u:now()});commit()}catch(e){}}
 /* n — имя: нужно для списка на экране входа (до входа остальные данные не прочитать) */
-function entryOf(id,u){return u.pk?{id:id,n:u.name,piv:u.piv,pk:u.pk,eph:u.eph,kiv:u.kiv,kw:u.kw}:u.w?{id:id,n:u.name,iv:u.iv,w:u.w}:null}
+function entryOf(id,u){return u.pk?Object.assign({id:id,n:u.name,piv:u.piv,pk:u.pk,eph:u.eph,kiv:u.kiv,kw:u.kw},u.kd===2?{kd:2}:{}):u.w?{id:id,n:u.name,iv:u.iv,w:u.w}:null}
 /* открыть запись сотрудника паролем: open — пароль подошёл, key — ключ данных (если он сотруднику выдан), legacy — старый способ */
 async function openEntry(K,e){
   if(!e)return null;
@@ -867,7 +877,7 @@ async function openEntry(K,e){
     try{var priv=await crypto.subtle.importKey('pkcs8',raw,EC,false,['deriveBits']),k=await kwKey(priv,await pubImp(e.eph));return{open:true,key:await aesKey(await aesDec(k,e.kiv,e.kw))}}catch(x){return{open:true}}}
   if(e.w){try{return{open:true,legacy:true,key:await aesKey(await aesDec(K,e.iv,e.w))}}catch(x){return null}}
   return null}
-async function unwrapWith(K,list,skip){for(var i=0;i<(list||[]).length;i++){var e=list[i];if(!e||e.id===skip)continue;var r=await openEntry(K,e);if(r&&r.key)return{id:e.id,key:r.key,legacy:!!r.legacy}}return null}
+async function unwrapWith(pk,list,skip){for(var i=0;i<(list||[]).length;i++){var e=list[i];if(!e||e.id===skip)continue;var r=await openEntry(await pk(e),e);if(r&&r.key)return{id:e.id,key:r.key,legacy:!!r.legacy}}return null}
 function wrapList(){var r=[],k,us=state.users||{},e;for(k in us)if(!us[k].del&&(e=entryOf(k,us[k])))r.push(e);return r}
 /* каким ключом открыть файл: текущим или одним из прежних */
 async function keyFor(f,key){var kid=(f&&f.kid)||'';if(kid===(KID||''))return key;var r=state&&state.keys&&state.keys[kid||'k0'];if(!r)return key;if(!RING[kid])RING[kid]=await aesKey(unb64(r));return RING[kid]}
@@ -901,9 +911,9 @@ async function storeKey(k,salt,id,kid){lockMsg='';RING={};KEYX=new Uint8Array(aw
   try{localStorage.removeItem('zap-key')}catch(e){}
   await keepKey()}
 /* свой пароль подошёл — в памяти появляются байты ключа (для выдачи доступа и смены ключа) */
-async function unlockRaw(pw){var r=await openEntry(await deriveKey(pw,SALT),entryOf(UID,me()));if(!r||!r.open)return false;if(r.key&&!KEYX&&KEY){var t=await aesEnc(KEY,new Uint8Array([1]));try{await aesDec(r.key,t.iv,t.ct);KEYX=new Uint8Array(await crypto.subtle.exportKey('raw',r.key))}catch(x){}}
+async function unlockRaw(pw){var me0=me(),e0=me0&&entryOf(UID,me0),r=await openEntry(await deriveKey(pw,SALT,e0),e0);if(!r||!r.open)return false;if(r.key&&!KEYX&&KEY){var t=await aesEnc(KEY,new Uint8Array([1]));try{await aesDec(r.key,t.iv,t.ct);KEYX=new Uint8Array(await crypto.subtle.exportKey('raw',r.key))}catch(x){}}
   /* программа для ПК умеет хранилище Windows, а ключ пока в IndexedDB — переносим, раз байты ключа теперь есть */
-  if(KEYX&&KSTORE==='idb'&&DKS())await keepKey();return true}
+  if(KEYX&&KSTORE==='idb'&&DKS())await keepKey();await kdUp(pw);return true}
 async function needRaw(){if(KEYX)return true;return (await pwDialog('Подтвердите свой пароль — без него на этом устройстве нельзя выдать доступ',{ph:'Ваш пароль',check:async function(v){return await unlockRaw(v)?'':'Пароль неверный'}}))!==null}
 function dropKey(){KEY=null;SALT=null;UID=null;KID='';KEYX=null;KSTORE='';RING={};try{var d=DKS();if(d)d.del()}catch(e){}try{localStorage.removeItem('zap-key');localStorage.removeItem('zap-cache')}catch(e){}idbDo('readwrite',function(st){return st.delete('zap')}).catch(function(){})}
 async function cacheLocal(){if(!KEY)return;try{localStorage.setItem('zap-cache',JSON.stringify(await encryptObj(state,KEY,SALT)))}catch(e){}}
@@ -1127,8 +1137,8 @@ function showLock(msg){if(typeof SP!=='undefined'&&SP)spClose();if(msg)lockMsg=m
     if(sel&&!sel.value){err.textContent='Выберите себя в списке';sel.focus();return}
     if(!pw){err.textContent='Введите пароль';return}
     go.disabled=true;err.textContent='Проверяю…';
-    try{var K=await deriveKey(pw,remoteFile.salt),r;
-      if(sel){var e1=remoteFile.u.filter(function(x){return x&&x.id===sel.value})[0],o1=await openEntry(K,e1);
+    try{var K=pwKeys(pw,remoteFile.salt),r;
+      if(sel){var e1=remoteFile.u.filter(function(x){return x&&x.id===sel.value})[0],o1=e1?await openEntry(await K(e1),e1):null;
         if(o1&&o1.open&&!o1.key){err.textContent='Пароль верный, но новый ключ данных вам не выдан. Попросите разработчика задать вам новый пароль.';go.disabled=false;return}
         r=o1&&o1.key?{id:e1.id,key:o1.key,legacy:!!o1.legacy}:null;
         try{localStorage.setItem('zap-who',sel.value)}catch(x){}}
@@ -1138,7 +1148,7 @@ function showLock(msg){if(typeof SP!=='undefined'&&SP)spClose();if(msg)lockMsg=m
       if(!(await absorb(remoteFile)))return;
       dirty=false;openApp();rerender();jrLogin();
       /* вошёл по старой защите — сразу переводим на новую (пароль как раз есть) */
-      if(r.legacy&&canWrite&&!tokBad&&me()){upAsked=true;if(!(await setUserPw(UID,pw)))commit()}if(tokBad){canWrite=false;conn='bad'}else conn=canWrite?'ok':'ro';setSt()}
+      if(r.legacy&&canWrite&&!tokBad&&me()){upAsked=true;if(!(await setUserPw(UID,pw)))commit()}else await kdUp(pw);if(tokBad){canWrite=false;conn='bad'}else conn=canWrite?'ok':'ro';setSt()}
     catch(e){err.textContent='Не получилось войти: '+(e&&e.message||'ошибка');go.disabled=false}
   };
   if(nw)nw.onclick=async function(){
@@ -1151,7 +1161,7 @@ function showLock(msg){if(typeof SP!=='undefined'&&SP)spClose();if(msg)lockMsg=m
       var data=emptyState();
       if(remoteFile&&remoteFile.plain){var ps=await decryptObj(remoteFile,null);if(ps&&ps.b){data=ps;data.cfg=normCfg(data.cfg)}}
       data.users={};
-      var dk=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']),salt=b64(crypto.getRandomValues(new Uint8Array(16))),w=await userKeys(a,salt,dk),id=uid();
+      var dk=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']),salt=b64(crypto.getRandomValues(new Uint8Array(16))),id=uid(),w=await userKeys(a,salt,dk,id);
       data.users[id]=Object.assign({id:id,name:name,role:'owner',u:now()},w.f);
       if(!data.cfg.cu)data.cfg.cu=now();
       await storeKey(dk,salt,id,'');state=data;dirty=true;openApp();rerender();await syncNow()}
@@ -1890,7 +1900,7 @@ function ownerPubs(){var r={},us=state.users||{},k;for(k in us)if(!us[k].del&&us
 function tkFresh(w,o){var a=Object.keys(w||{}),b=Object.keys(o);return a.length===b.length&&b.every(function(k){return w[k]&&w[k].x===o[k].x.slice(0,10)})}
 async function tokSeal(t,o){var w={},k;for(k in o){var e=await crypto.subtle.generateKey(EC,true,['deriveBits']),kk=await kwKey(e.privateKey,await pubImp(o[k]),'apex-tok-v1'),ej=await crypto.subtle.exportKey('jwk',e.publicKey),c=await aesEnc(kk,enc.encode(t));
   w[k]={x:o[k].x.slice(0,10),eph:{x:ej.x,y:ej.y},iv:c.iv,ct:c.ct}}return w}
-async function myPriv(pw){var u=me();if(!u||!u.pk)return null;try{return await crypto.subtle.importKey('pkcs8',await aesDec(await deriveKey(pw,SALT),u.piv,u.pk),EC,false,['deriveBits'])}catch(e){return null}}
+async function myPriv(pw){var u=me();if(!u||!u.pk)return null;try{return await crypto.subtle.importKey('pkcs8',await aesDec(await deriveKey(pw,SALT,entryOf(UID,u)),u.piv,u.pk),EC,false,['deriveBits'])}catch(e){return null}}
 async function tokOpen(priv,tk){var m=tk&&tk.w&&tk.w[UID];if(!m)return '';try{return dec.decode(await aesDec(await kwKey(priv,await pubImp(m.eph),'apex-tok-v1'),m.iv,m.ct))}catch(e){return ''}}
 /* отозвать токены в GitHub. Запрос без авторизации (так требует GitHub), не больше 60 в час с одного адреса;
    ok — GitHub принял (202), bad — не признал токен (422), err — нет связи. Владельцу токена GitHub пришлёт письмо. */
@@ -1967,7 +1977,7 @@ function renderUsers(){
   document.getElementById('usr').innerHTML=h;uMsg='';dvMsg='';dvOk=false;pwEye(document.getElementById('usr'));pwMeter(document.getElementById('nuPw'),function(){return fv('nuRole')});
 }
 function uErr(t,ok){var e=document.getElementById('uErr');if(e){e.style.color=ok?'var(--ok)':'';e.textContent=t}}
-async function setUserPw(id,pw){var w;try{w=await userKeys(pw,SALT,KEY)}catch(e){return 'Не получилось: '+(e&&e.message||'ошибка')}var u=state.users[id];Object.assign(u,w.f);delete u.iv;delete u.w;u.u=now();return ''}
+async function setUserPw(id,pw){var w;try{w=await userKeys(pw,SALT,KEY,id)}catch(e){return 'Не получилось: '+(e&&e.message||'ошибка')}var u=state.users[id];Object.assign(u,w.f);delete u.iv;delete u.w;u.u=now();return ''}
 /* срок токена в списке устройств: сохраняем, когда из поля ушли (или нажали Enter); пока вводят — список не перерисовываем */
 var usrLater=false;
 document.getElementById('usr').addEventListener('focusout',function(e){var t=e.target;if(t.dataset.dx===undefined||!can('users'))return;
