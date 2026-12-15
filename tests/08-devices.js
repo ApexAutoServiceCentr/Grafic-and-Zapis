@@ -143,8 +143,9 @@ const openUsers = async p => { await p.evaluate(() => showTab('zapis')); await z
   C('другие вкладки закрыты — открыт экран входа', await k.evaluate(() => cur) === 'zapis' && await zev(k, () => authState()) === 'out');
   // опечатка в новом токене на рабочем устройстве не выкидывает из программы
   await openGh(a);
+  dead.add('github_pat_typo'); // до нажатия: иначе приложение может успеть обратиться к GitHub раньше, чем токен станет «недействующим»
   await zev(a, () => { document.getElementById('ghTok').value = 'github_pat_typo'; document.getElementById('ghSave').click(); });
-  dead.add('github_pat_typo'); await a.waitForTimeout(3000);
+  await a.waitForTimeout(3000);
   C('ошибочный новый токен: вход и ключ остаются, подсказка про токен', await zev(a, () => !!KEY && !!me() && token === 'github_pat_typo') && /GitHub не принял этот токен/.test(await a.z.locator('#ghBox').innerText()));
 
   noErrors([a, p, p2, k]);

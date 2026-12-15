@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-Qera5IfYMOOKQyMQTkZNNN4/zNJggnibA2MAqeMAk+M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-qGaf/hK4GgRWeEle2K6KQiqLmhv+j3xnM03EOzIu+ls=' 'sha256-AZlATAzYGm5JXCMqr/M2WrSIoMp9YoYfjvt9sAr5ta4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Запись на сервис</title>
@@ -148,6 +148,9 @@ body.fside .sl:not(.off):not(.brk){cursor:copy}
 .fpk.drag{border-style:dashed}
 body.fdrag,body.fdrag *{cursor:ns-resize!important;user-select:none}
 .fside-hint{font-size:13px;color:var(--mu);margin:-4px 0 8px}
+.fcf{font-size:13px;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(239,159,39,.14);border:1px solid rgba(239,159,39,.55)}
+#pwOk,#pwNo{white-space:nowrap}.pwb div:has(>#pwOk){flex-wrap:wrap}
+#pwB{white-space:pre-line;font-size:14px;margin:0 0 10px;max-height:50vh;overflow:auto;max-width:520px}
 .dlg{padding:14px 16px}
 .dlg h3{margin:0 0 8px;font-size:17px}
 /* заголовок окна записи с крестиком справа — как в окне обращения */
@@ -503,12 +506,12 @@ body:not(.f-card) #fCard{display:none!important}
 </div>
 </main>
 
-<div id="pwM" class="pwm" hidden><div class="pwb" role="dialog" aria-modal="true" aria-labelledby="pwT"><div id="pwT" style="font-weight:600;margin-bottom:6px"></div><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pwI0" autocomplete="off" placeholder="Старый пароль" style="display:none"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pwI" autocomplete="off" placeholder="Пароль"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pwI2" autocomplete="off" placeholder="Повторите пароль"><div id="pwE" class="err"></div><div style="display:flex;gap:8px"><button id="pwOk" class="pri">OK</button><button id="pwNo">Отмена</button></div></div></div>
+<div id="pwM" class="pwm" hidden><div class="pwb" role="dialog" aria-modal="true" aria-labelledby="pwT"><div id="pwT" style="font-weight:600;margin-bottom:6px"></div><div id="pwB" hidden></div><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pwI0" autocomplete="off" placeholder="Старый пароль" style="display:none"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pwI" autocomplete="off" placeholder="Пароль"><input type="text" class="pwx" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore id="pwI2" autocomplete="off" placeholder="Повторите пароль"><div id="pwE" class="err"></div><div style="display:flex;gap:8px"><button id="pwOk" class="pri">OK</button><button id="pwNo">Отмена</button></div></div></div>
 <dialog id="pkDlg" class="mdd"><div class="dlg" id="pkBody"></div></dialog>
 <dialog id="mdDlg" class="mdd"><div class="dlg" id="mdBody"></div></dialog>
 <div id="printArea"></div>
 <dialog id="dlg"><div id="fAsk" class="fask" hidden role="alertdialog" aria-labelledby="fAskT"><div class="fab"><b id="fAskT">Запись не сохранена</b><div class="sub">Сохранить её перед переходом в карточку клиента?</div><div class="row"><button type="button" id="fAskY" class="pri">Да</button><button type="button" id="fAskN">Нет</button></div></div></div><form method="dialog" class="dlg" id="frm" autocomplete="off">
-<div class="fh"><h3 id="fTitle">Новая запись</h3><button type="button" id="fX" class="fx" aria-label="Закрыть" title="Закрыть">✕</button></div><div class="fside-hint" id="fSideH" hidden>Место можно выбрать в таблице слева: нажмите на клетку или протяните мышью по нескольким клеткам — так задаётся и длительность.</div>
+<div class="fh"><h3 id="fTitle">Новая запись</h3><button type="button" id="fX" class="fx" aria-label="Закрыть" title="Закрыть">✕</button></div><div class="fcf" id="fCf" role="status" hidden></div><div class="fside-hint" id="fSideH" hidden>Место можно выбрать в таблице слева: нажмите на клетку или протяните мышью по нескольким клеткам — так задаётся и длительность.</div>
 <div class="fg">
 <div class="f"><label for="fDate">Дата</label><input type="date" id="fDate" required></div>
 <div class="f"><label for="fPost">Пост</label><select id="fPost"></select></div>
@@ -1031,6 +1034,7 @@ async function absorb(f){
   try{rs=await decryptObj(f,KEY)}catch(e){dropKey();showLock();return false}
   rs.cfg=normCfg(rs.cfg);rs.users=rs.users||{};
   var fixed=fixFuture(rs)+fixFuture(state);
+  if(me()){var cq=cfMerge(state,rs);if(cq.length){CFQ=CFQ.concat(cq);setTimeout(cfShow,300)}}
   var m=merge(state,rs);
   dirty=fixed>0||canon(m)!==canon(rs);
   state=m;arcFix();REV++;
@@ -1177,7 +1181,7 @@ var cur=iso(new Date()),RS=null,RE=null,needScroll=true,nar=false,RH=36;
 /* высота строки подбирается так, чтобы день целиком помещался на экране (от 30 до 44 пикселей) */
 function calcRH(){var h=document.getElementById('hdr'),mn=document.getElementById('menu'),qr=document.getElementById('qRes'),hh=h?h.offsetHeight-mn.offsetHeight-qr.offsetHeight:120,g=document.querySelector('#days .gh'),gh=g?g.offsetHeight:72,d=document.querySelector('#days .dh'),dh=d?d.offsetHeight+16:44,n=slots().length||20;
   return Math.max(28,Math.min(44,Math.floor((innerHeight-hh-dh-gh-10)/n)))}
-function rerender(){apexPing();render();if(fSide)fPickMark();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(fbOpen)renderFb();if(jrOpen)renderJr();doSearch();fbCnt()}
+function rerender(){apexPing();render();cfFormNote();if(fSide)fPickMark();if(lrOpen)renderLoad();if(zrOpen)renderZr();if(fbOpen)renderFb();if(jrOpen)renderJr();doSearch();fbCnt()}
 function appVisible(){return document.getElementById('app').style.display!=='none'}
 function secOf(d){return document.querySelector('#days .day[data-d="'+d+'"]')}
 function headRng(){var dd=parseIso(cur);document.getElementById('rng').textContent=DN[dd.getDay()]+', '+dd.getDate()+' '+MN[dd.getMonth()].slice(0,3)+' '+dd.getFullYear()+(cur===iso(new Date())?' · сегодня':'');document.getElementById('dPick').value=cur}
@@ -1440,7 +1444,7 @@ function openForm(b,pre,force){
   if(!force&&fSide&&dlg.open&&!(b&&b.id===edId)&&fUnsaved()){pwDialog('Запись в панели не сохранена. Открыть другую без сохранения?',{info:true,ask:true}).then(function(ok){if(ok)openForm(b,pre,true)});return false}
   document.getElementById('fAsk').hidden=true;
   var c=state.cfg,ro=!(canWrite&&KEY&&can('edit'));
-  edId=b?b.id:null;delArm=false;
+  edId=b?b.id:null;fBase=b&&state.b[b.id]?JSON.parse(JSON.stringify(state.b[b.id])):null;delArm=false;
   var d=b||{date:pre.date||cur,post:pre.post||c.posts[0]&&c.posts[0].id,start:pre.start!=null?pre.start:firstFree(pre.date||cur),type:'',len:pre.len||0,status:'zap'};
   document.getElementById('fTitle').textContent=b?(ro?'Запись':'Изменить запись'):'Новая запись';
   sv('fDate',d.date);
@@ -1568,10 +1572,13 @@ document.getElementById('fSave').onclick=function(){
     if(need.length){err='Заполните: '+need.map(function(x){return x[1]}).join(', ');need.forEach(function(x){markMiss(x[0])});var f=document.getElementById(need[0][0]);if(f)f.focus()}}
   if(err){e.textContent=err;return}
   if(!(canWrite&&KEY&&can('edit'))){e.textContent='Нет прав на изменение записей';return}
+  var cur0=edId&&state.b[edId];if(edId&&fBase&&cur0&&cur0.u!==fBase.u){cfForm(d,cur0);return}
+  fCommit(d)};
+function fCommit(d,merged){var e=document.getElementById('fErr');
   var id=edId||uid(),old=state.b[id]||{},u=me();
   d.car=[d.brand,d.model].filter(Boolean).join(' ');
   d.by=edId?(old.by||''):u.name;
-  if(document.getElementById('fWarn').checked){if(old.wn){d.wn=old.wn;d.wnb=old.wnb||''}else{d.wn=now();d.wnb=u.name}}
+  if(!merged&&document.getElementById('fWarn').checked){if(old.wn){d.wn=old.wn;d.wnb=old.wnb||''}else{d.wn=now();d.wnb=u.name}}
   var ch=edId?hDiff(old,d):null;
   if(edId&&!Object.keys(ch).length){dlg.close();return}
   d.id=id;d.u=now();d.ub=u.name;d.ui=UID;d.c=old.c||d.u;
@@ -1580,12 +1587,12 @@ document.getElementById('fSave').onclick=function(){
   if(obPending&&!edId&&state.o&&state.o[obPending]){var ob1=JSON.parse(JSON.stringify(state.o[obPending]));if(ob1.st!=='done'){ob1.st='done';ob1.res='book';ob1.ct=now();ob1.cb=UID;ob1.cbn=u.name;ob1.bk=id;if(!ob1.resp)ob1.resp=UID;ob1.u=now();state.o[ob1.id]=ob1}}obPending=null;obBanUpd();
   try{localStorage.removeItem('zap-by')}catch(x){}
   var jump=d.date!==(old.date||cur);
-  dlg.close();commit();if(jump)goto(d.date,true);
-};
+  fBase=null;dlg.close();commit();if(jump)goto(d.date,true);
+}
 document.getElementById('fDel').onclick=function(){
   if(!delArm){delArm=true;this.textContent='Точно удалить запись?';this.className='eo arm';return}
   if(!(canWrite&&KEY&&can('del')))return;
-  var b=state.b[edId];if(b){if(!b.del)jr('bdel',bkTxtB(b));state.b[edId]={id:edId,del:true,u:now(),ub:me().name,ui:UID}}
+  var b=state.b[edId];if(b){if(!b.del)jr('bdel',bkTxtB(b));var lh=(b.h||[])[(b.h||[]).length-1];state.b[edId]={id:edId,del:true,u:now(),ub:me().name,ui:UID,ht:lh?lh.t:0}}
   dlg.close();commit();
 };
 document.getElementById('fX').onclick=fClose;
@@ -1792,7 +1799,65 @@ function printMD(){var w=G.w.filter(function(x){return x.id===mdEmp})[0];if(!w)r
   var pa=document.getElementById('printArea');pa.innerHTML=h;document.getElementById('mdDlg').close();setTimeout(function(){window.print()},50)}
 /* ---------- история изменений карточки ---------- */
 var HF=[['date','Дата'],['start','Время приезда'],['post','Пост'],['len','Длительность'],['type','Вид работ'],['ton','Номер ТО'],['src','Откуда клиент'],['client','Клиент'],['phone','Телефон'],['brand','Марка'],['model','Модель'],['year','Год выпуска'],['plate','Госномер'],['km','Пробег'],['desc','Комментарий'],['status','Статус'],['wn','Клиент предупреждён']];
-function hDiff(a,b){var r={};HF.forEach(function(f){var k=f[0],x=a[k]==null?'':a[k],y=b[k]==null?'':b[k];if(k==='status'){x=st(a);y=st(b)}if(String(x)!==String(y))r[k]=[x,y]});return r}
+/* ---------- одновременные правки одной записи ----------
+   Каждая правка пишет в историю записи (h), какие поля изменила (ch). Две версии записи, у каждой из которых есть правки,
+   которых нет у другой, правили одновременно (на разных устройствах, пока они не обменялись данными).
+   Разные поля объединяются: из более ранней правки берутся поля, которые более поздняя не трогала (в истории — «объединил(а)»).
+   Одно и то же поле: остаётся значение более поздней правки, а сотрудник на этом устройстве видит предупреждение. */
+var CFQ=[],fBase=null;
+var HFX={wn:['wn','wnb'],brand:['brand','car'],model:['model','car']};
+function fCopy(dst,src,k){(HFX[k]||[k]).forEach(function(f){if(src[f]==null)delete dst[f];else dst[f]=src[f]})}
+function hName(k){var f=HF.filter(function(x){return x[0]===k})[0];return f?f[1]:k}
+function hKey(e){return e.t+'|'+e.u+'|'+e.a}
+function cfMerge(L,R){var out=[],k;for(k in R.b){var x=L.b[k],y=R.b[k];if(!x||!y||x.u===y.u||(x.del&&y.del))continue;
+    var hx={},hy={};(x.h||[]).forEach(function(e){hx[hKey(e)]=1});(y.h||[]).forEach(function(e){hy[hKey(e)]=1});
+    var mine=(x.h||[]).filter(function(e){return !hy[hKey(e)]}),theirs=(y.h||[]).filter(function(e){return !hx[hKey(e)]}),who=y.ub||(theirs.length?theirs[theirs.length-1].n:'')||'другой сотрудник';
+    /* удалённая запись хранит время последней правки, которую видел удаливший (ht): более поздние правки он не видел */
+    if(y.del&&!x.del){if(y.ht!=null&&(x.h||[]).some(function(e){return e.t>y.ht}))out.push({k:(y.u||0)>(x.u||0)?'del':'kept',b:x,n:who});continue}
+    if(x.del&&!y.del){if((y.u||0)>(x.u||0)&&x.ui===UID)out.push({k:'undel',b:y,n:who});continue}
+    if(!mine.length||!theirs.length)continue;
+    var yW=(y.u||0)>(x.u||0),w=yW?y:x,l=yW?x:y;
+    if(mine.concat(theirs).some(function(e){return (e.a!=='e'&&e.a!=='m')||!e.ch})){out.push({k:'lost',b:w,n:who,mine:!yW});continue}
+    var fm={},ft={},f;mine.forEach(function(e){for(f in e.ch)fm[f]=1});theirs.forEach(function(e){for(f in e.ch)ft[f]=1});
+    var wf=yW?ft:fm,lf=yW?fm:ft,r=JSON.parse(JSON.stringify(w)),d=hDiff(x,y),ov=[],took={};
+    for(f in lf){if(wf[f]){if(d[f])ov.push(f)}else if(d[f]){fCopy(r,l,f);took[f]=[hVal0(w,f),hVal0(l,f)]}}
+    if(took.brand||took.model)r.car=[r.brand,r.model].filter(Boolean).join(' ');
+    var tm=Math.max(now(),(x.u||0)+1,(y.u||0)+1),u=me();r.u=tm;r.ub=u.name;r.ui=UID;
+    r.h=mergeH(x.h,y.h).concat([{t:tm,u:UID,n:u.name,a:'m',ch:took}]).slice(-60);L.b[k]=r;
+    if(ov.length)out.push({k:'ov',b:r,n:who,f:ov,mine:!yW,x:x,y:y})}
+  return out}
+function hVal0(b,k){return k==='status'?st(b):(b[k]==null?'':b[k])}
+function cfLine(c){var t='«'+bkTxtB(c.b)+'»';
+  if(c.k==='del')return t+': запись удалил(а) '+c.n+', пока ваши правки к ней ещё не были отправлены. Ваши правки не сохранились.';
+  if(c.k==='kept')return t+': '+c.n+' удалил(а) запись, не видя ваших правок, но ваша правка позже — запись осталась. Если она не нужна, удалите её.';
+  if(c.k==='undel')return t+': вы удалили запись, но '+c.n+' тем временем её изменил(а) — запись осталась. Если она не нужна, удалите её ещё раз.';
+  if(c.k==='lost')return t+': запись одновременно изменили вы и '+c.n+'. Сохранена версия, изменённая позже, — '+(c.mine?'ваша; изменения '+c.n+' не сохранились.':c.n+'; ваши изменения не сохранились.');
+  return t+': вы и '+c.n+' одновременно изменили '+c.f.map(function(f){return '«'+hName(f)+'» (у вас — '+hVal(f,hVal0(c.x,f))+'; '+c.n+' — '+hVal(f,hVal0(c.y,f))+')'}).join(', ')+'. Сохранено '+(c.mine?'ваше значение':'значение, которое ввёл(а) '+c.n)+', — эта правка позже. Остальные изменения объединены.'}
+/* предупреждение показываем, когда сотрудник ничего не вводит и окна не открыты */
+function cfShow(){if(!CFQ.length||!appVisible()||(window.apexBusy&&apexBusy())){if(CFQ.length)setTimeout(cfShow,3000);return}
+  var q=CFQ;CFQ=[];pwDialog(q.length>1?'Одновременные правки записей':'Одновременная правка записи',{info:true,body:q.map(cfLine).join('\n\n'),okT:'Понятно'})}
+/* открытая в форме запись изменилась на другом устройстве — пишем об этом прямо в форме */
+function cfFormNote(){var el=document.getElementById('fCf');if(!el)return;var c=dlg.open&&edId&&fBase&&state.b[edId];
+  if(!c||c.u===fBase.u){el.hidden=true;return}
+  var who=c.ub||'другой сотрудник',ch=c.del?null:hDiff(fBase,c),ks=ch?Object.keys(ch):[];
+  el.textContent=c.del?'Эту запись только что удалил(а) '+who+'. Если сохранить, запись вернётся с вашими правками.'
+    :'Эту запись только что изменил(а) '+who+(ks.length?': '+ks.map(hName).join(', '):'')+'. При сохранении ваши правки объединятся с этими изменениями'+(ks.length?'; если вы меняли то же самое — приложение спросит, чьё оставить.':'.');
+  el.hidden=false}
+/* сохранение формы, когда запись изменили или удалили, пока она была открыта */
+async function cfForm(d,cur0){var who=cur0.ub||'другой сотрудник',r;
+  if(document.getElementById('fWarn').checked){d.wn=fBase.wn||now();d.wnb=fBase.wn?(fBase.wnb||''):me().name}
+  if(cur0.del){r=await pwDialog('Запись удалил(а) '+who,{info:true,ask:true,esc:'esc',body:'Пока вы правили запись, её удалили. Сохранить вашу версию? Запись вернётся.',okT:'Сохранить мою',noT:'Не сохранять'});
+    if(r==='esc')return;if(!r){fBase=null;fClose();return}
+    state.b[edId]=JSON.parse(JSON.stringify(fBase));fBase=null;fCommit(d,true);return}
+  var th=hDiff(fBase,cur0),my=hDiff(fBase,d),ov=Object.keys(th).filter(function(k){return my[k]&&String(th[k][1])!==String(my[k][1])}),k;
+  for(k in th)if(!my[k])fCopy(d,cur0,k);
+  if(ov.length){r=await pwDialog(who+' тоже изменил(а) эту запись',{info:true,ask:true,esc:'esc',okT:'Оставить мои',noT:'Оставить: '+who,
+      body:'Пока вы правили запись, '+who+' изменил(а) то же самое:\n'+ov.map(function(k){return '• '+hName(k)+': у вас — '+hVal(k,my[k][1])+'; '+who+' — '+hVal(k,th[k][1])}).join('\n')+'\n\nОстальные изменения объединятся. Какие значения оставить?'});
+    if(r==='esc')return;if(!r)ov.forEach(function(k){fCopy(d,cur0,k)})}
+  d.car=[d.brand,d.model].filter(Boolean).join(' ');
+  var err=check(d,edId);if(err){document.getElementById('fErr').textContent=err+' (после объединения с правками '+who+')';fBase=JSON.parse(JSON.stringify(cur0));return}
+  fBase=null;fCommit(d,true)}
+function hDiff(a,b){var r={};HF.forEach(function(f){var k=f[0],x=a[k]==null?'':a[k],y=b[k]==null?'':b[k];if(k==='status'){x=st(a);y=st(b)}if(k==='wn'){x=a.wn?1:'';y=b.wn?1:''}if(String(x)!==String(y))r[k]=[x,y]});return r}
 function hDur(m){m=+m||0;var h=Math.floor(m/60),mm=m%60;return (h?h+' ч':'')+(h&&mm?' ':'')+(mm?mm+' мин':'')||'—'}
 function hVal(k,v){if(k==='wn')return v?'да':'нет';if(v===''||v==null)return '—';
   if(k==='date')return fshort(v);if(k==='start')return fm(+v);if(k==='post')return postName(v);if(k==='len')return hDur(v);
@@ -1802,11 +1867,12 @@ function hVal(k,v){if(k==='wn')return v?'да':'нет';if(v===''||v==null)retur
 function hWhen(t){var d=new Date(t);return d.getDate()+' '+MN[d.getMonth()].slice(0,3)+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')+', '+fm(d.getHours()*60+d.getMinutes())}
 function hLine(e){var w='<span class="hw">'+hWhen(e.t)+' · '+esc(e.n||'—')+'</span> — ';
   if(e.a==='c')return w+'создал(а) запись';
+  if(e.a==='m'&&!Object.keys(e.ch||{}).length)return w+'объединил(а) одновременные правки';
   if(e.a==='r')return w+'вернул(а) запись из резервной копии'+(e.d?' за '+esc(fshort(e.d)):'');
   var ch=e.ch||{},mv=['date','start','post'].filter(function(k){return ch[k]}),rest=Object.keys(ch).filter(function(k){return mv.indexOf(k)<0}),o=[];
   if(mv.length)o.push('<span class="hc">перенос: '+esc(mv.map(function(k){return hVal(k,ch[k][0])}).join(', '))+' → '+esc(mv.map(function(k){return hVal(k,ch[k][1])}).join(', '))+'</span>');
   rest.forEach(function(k){var f=HF.filter(function(x){return x[0]===k})[0];o.push('<span class="hc">'+esc(f?f[1]:k)+': <s>'+esc(hVal(k,ch[k][0]))+'</s> → '+esc(hVal(k,ch[k][1]))+'</span>')});
-  return w+(o.length?'изменил(а):'+o.join(''):'изменил(а) запись')}
+  return w+(e.a==='m'?'объединил(а) одновременные правки, взято у другого сотрудника:':o.length?'изменил(а):':'изменил(а) запись')+o.join('')}
 function renderHist(b){var box=document.getElementById('fHist'),l=document.getElementById('fHistL'),sm=document.getElementById('fHistS');
   if(!b){box.hidden=true;return}box.hidden=false;box.open=false;
   var h=b.h||[];
@@ -1864,18 +1930,18 @@ function pwMeter(inp,roleFn){if(!inp)return;var w=inp.parentNode&&inp.parentNode
 function pwMeterOff(inp){var w=inp.parentNode&&inp.parentNode.classList.contains('pww')?inp.parentNode:inp,m=w.nextElementSibling;if(m&&m.classList.contains('pwmeter'))m.remove()}
 function pwDialog(title,o){o=o||{};return new Promise(function(res){
   var m=document.getElementById('pwM'),i0=document.getElementById('pwI0'),i1=document.getElementById('pwI'),i2=document.getElementById('pwI2'),er=document.getElementById('pwE'),ok=document.getElementById('pwOk'),no=document.getElementById('pwNo');
-  document.getElementById('pwT').textContent=title;i0.value='';i1.value='';i2.value='';er.textContent='';
+  document.getElementById('pwT').textContent=title;var pb=document.getElementById('pwB');pb.textContent=o.body||'';pb.hidden=!o.body;if(o.okT)ok.textContent=o.okT;if(o.noT)no.textContent=o.noT;i0.value='';i1.value='';i2.value='';er.textContent='';
   i0.placeholder=o.old?'Текущий пароль':'Старый пароль';pwDisp(i0,o.old?'':'none');pwDisp(i2,o.two?'':'none');pwDisp(i1,o.info?'none':'');[i0,i1,i2].forEach(pwHide);i1.placeholder=o.ph||(o.old?'Новый пароль (пусто — убрать пароль)':'Пароль');no.style.display=o.info&&!o.ask?'none':'';
   if(o.meter)pwMeter(i1,o.role?function(){return o.role}:null);else pwMeterOff(i1);
   m.hidden=false;setTimeout(function(){(o.info?ok:o.old?i0:i1).focus()},30);
-  function done(v){m.hidden=true;pwMeterOff(i1);no.style.display='';pwDisp(i1,'');ok.onclick=no.onclick=m.onkeydown=null;res(v)}
+  function done(v){m.hidden=true;pwMeterOff(i1);no.style.display='';ok.textContent='OK';no.textContent='Отмена';pb.hidden=true;pwDisp(i1,'');ok.onclick=no.onclick=m.onkeydown=null;res(v)}
   async function submit(){var v=i1.value;er.textContent='';if(o.info){done(true);return}
     if(o.old&&!i0.value){er.textContent='Введите старый пароль';return}
     if(o.two&&v!==i2.value){er.textContent='Пароли не совпадают';return}
     ok.disabled=true;try{var e=o.check?await o.check(v,i0.value):'';if(e){er.textContent=e;ok.disabled=false;return}}catch(x){er.textContent='Не получилось проверить пароль';ok.disabled=false;return}
     ok.disabled=false;done(v)}
   ok.onclick=submit;no.onclick=function(){done(null)};
-  m.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();submit()}else if(e.key==='Escape'){e.preventDefault();done(null)}};
+  m.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();submit()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done(o.esc!==undefined?o.esc:null)}};
 })}
 /* ---------- пользователи (только разработчик) ---------- */
 /* ---------- устройства и токены ----------
