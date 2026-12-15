@@ -45,7 +45,7 @@ function finish() { console.log(ok ? '\nВСЁ ПРОШЛО' : '\nЕСТЬ ОШ�
 function noErrors(pages) { for (const p of pages) if (p.errs.length) C.fail('ошибки JS: ' + JSON.stringify(p.errs)); }
 
 /* ---------- сервер сайта: отдаёт папку (её можно сменить на ходу), с Last-Modified/ETag, как GitHub Pages ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml' };
 function site(dir, opts) {
   let root = dir; opts = opts || {};
   const srv = http.createServer((req, res) => {

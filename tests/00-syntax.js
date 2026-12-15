@@ -15,8 +15,9 @@ for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).sort()) {
 const CSP = require('./csp-update.js');
 for (const f of CSP.PAGES) { const s = fs.readFileSync(path.join(ROOT, f), 'utf8'), cur = CSP.current(s);
   C(f + ': политика безопасности ' + (cur ? (cur === CSP.tag(s) ? 'актуальна' : 'устарела — запустите node tests/csp-update.js') : 'отсутствует'), cur && cur === CSP.tag(s) && s.indexOf(cur) < s.indexOf('<script'));
+  const st = CSP.stale(s); C(f + ': версии подключаемых файлов ' + (st.length ? 'устарели (' + st.join(', ') + ') — запустите node tests/csp-update.js' : 'актуальны'), !st.length);
   C(f + ': нет встроенных обработчиков вида on…= в разметке', !/<[a-z][^>]*\son[a-z]+=/i.test(s.replace(/<script[\s\S]*?<\/script>/g, ''))); }
-for (const f of ['common.js', 'sw.js', 'desktop/app/main.js', 'desktop/app/preload.js', 'desktop/app/menu-preload.js', 'desktop/app/title-preload.js', 'desktop/installer/loader.js', 'desktop/sign-update.js']) {
+for (const f of [...fs.readdirSync(path.join(ROOT, 'zapis')).filter(f => f.endsWith('.js')).sort().map(f => 'zapis/' + f), 'common.js', 'sw.js', 'desktop/app/main.js', 'desktop/app/preload.js', 'desktop/app/menu-preload.js', 'desktop/app/title-preload.js', 'desktop/installer/loader.js', 'desktop/sign-update.js']) {
   let e = '';
   try { new Function(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^#!.*\n/, '')); } catch (x) { e = x.message; }
   C(f + (e ? ' — ' + e : ''), !e);
