@@ -72,7 +72,7 @@ window.zApi={
     act:function(id,k,c,lv,nr){return obDo(id,k,c,lv,nr)},
     edit:function(id,f){return obEdit(id,f||{})},
     book:function(id){return obBook(id)},
-    openBk:function(id){var bk=state.b[id];if(!bk||!live(bk))return;obShell('zapis');goto(bk.date,true);openForm(bk)},
+    openBk:function(id){var bk=state.b[id];if(!bk){var ab=arcB(id);if(ab&&phoneKey(ab.phone))ccOpen(phoneKey(ab.phone));return}if(!live(bk))return;obShell('zapis');goto(bk.date,true);openForm(bk)},
     logout:function(){doLogout()},
     myPw:function(){openMyPw()}
   }
@@ -129,13 +129,15 @@ function live(b){return b&&!b.del}
 function occupies(b){return live(b)}
 function postIdx(id){for(var i=0;i<state.cfg.posts.length;i++)if(state.cfg.posts[i].id===id)return i;return -1}
 function postName(id){var i=postIdx(id);return i<0?'Пост удалён':state.cfg.posts[i].name}
-function dayList(date){var r=[],k,b;for(k in state.b){b=state.b[k];if(live(b)&&b.date===date)r.push(b)}r.sort(function(a,b){return a.start-b.start||postIdx(a.post)-postIdx(b.post)});return r}
+/* дни раньше границы архива берём из архива (только просмотр); пока файл архива грузится, день пустой, потом лента перерисуется */
+function dayList(date){var r=[],k,b,src=state.b;if(arcDay(date)){arcWant();src=(ARC.d[date.slice(0,4)]||{}).b||{}}for(k in src){b=src[k];if(live(b)&&b.date===date)r.push(b)}r.sort(function(a,b){return a.start-b.start||postIdx(a.post)-postIdx(b.post)});return r}
 
 /* Проверка записи перед сохранением: часы работы, пост без наложений, не больше cap приёмов на полчаса */
 function isBrk(m){var b=CF().brk||[];return b.indexOf(m)>=0}
 function check(bk,ignoreId){
   var c=CF(),k,b,n=0;
   if(!bk.date)return 'Укажите дату';
+  if(arcDay(bk.date))return 'Записи раньше '+arcDate()+' уже в архиве: их можно смотреть, но не создавать и не менять. Выберите дату позже.';
   if(!bk.type)return 'Выберите вид работ';
   if(isBrk(bk.start))return 'С '+fm(CF().brk[0])+' до '+fm(CF().brk[CF().brk.length-1]+30)+' обед, запись на это время закрыта. Выберите другое время приезда.';
   if(postIdx(bk.post)<0)return 'Выберите пост';
@@ -196,13 +198,20 @@ function purge(s){var lim=now()-90*864e5,k;
   for(k in (s.dv||{}))if(s.dv[k].del&&(s.dv[k].u||0)<(s.dv[k].kill?now()-365*864e5:lim))delete s.dv[k];
   jrPurge(s)}
 /* ================= архив =================
-   Записи (по дате визита) и закрытые обращения старше года раз в день переносятся из zapis.json в archive/zapis-ГГГГ.json
-   (зашифрованы тем же ключом). Так основной файл не растёт и приложение не тормозит на телефонах.
-   Архив только для просмотра: его подгружают карточка клиента, поиск и отчёты, когда он нужен.
+   Записи (по дате визита) и закрытые обращения старше ARC_M месяцев раз в день переносятся из zapis.json в archive/zapis-ГГГГ.json
+   (зашифрованы тем же ключом). Так основной файл не растёт: он целиком скачивается, шифруется и сохраняется при каждой правке,
+   а в истории репозитория данных каждое сохранение — его полная копия. Поэтому срок короткий: в файле остаются 3–4 последних месяца и будущее.
+   Архив только для просмотра: его подгружают лента (дни до границы), карточка клиента, поиск и отчёты, когда он нужен.
    state.arc = {to:'ГГГГ-ММ-ДД' — всё раньше этой даты уже в архиве, y:[годы, у которых есть файл]} */
 var ARC={d:{},ld:{},busy:false,day:''};
 function arcPath(y){return 'archive/zapis-'+y+'.json'}
-function arcCut(){var d=new Date();return iso(new Date(d.getFullYear()-1,d.getMonth(),1))}
+var ARC_M=3;
+function arcCut(){var d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()-ARC_M,1))}
+function arcDate(){var d=parseIso(arcKnown());return d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()}
+/* запись из подгруженного архива */
+function arcB(id){for(var y in ARC.d){var b=ARC.d[y].b[id];if(b)return b}return null}
+/* день уже в архиве */
+function arcDay(date){var t=arcKnown();return !!(t&&date&&date<t)}
 function arcMax(a,b){if(!a&&!b)return undefined;a=a||{};b=b||{};var y={};(a.y||[]).concat(b.y||[]).forEach(function(x){y[x]=1});
   return{to:(a.to||'')>(b.to||'')?a.to||'':b.to||'',y:Object.keys(y).sort()}}
 function arcOldB(b,to){return !!(to&&b&&b.date&&b.date<to)}

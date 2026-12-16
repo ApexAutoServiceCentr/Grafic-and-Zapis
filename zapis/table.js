@@ -14,7 +14,7 @@ function topBottom(){return document.getElementById('hdr').getBoundingClientRect
 function anchor(){var y=topBottom()+40,ss=document.querySelectorAll('#days .day'),a=null,i;for(i=0;i<ss.length;i++){if(ss[i].getBoundingClientRect().top<=y)a=ss[i];else break}return a||ss[0]||null}
 /* таблица одного дня */
 function dayHtml(D){
-  var c=CF(),S=slots(),P=c.posts,l=dayList(D),cf=conflicts(D),h='',Q=query(),dd=parseIso(D);
+  var c=CF(),S=slots(),P=c.posts,l=dayList(D),AD=arcDay(D),cf=conflicts(D),h='',Q=query(),dd=parseIso(D);
   var tw=nar?44:76,cw=nar?62:118;
   h+='<div class="gh tm" style="grid-row:1;grid-column:1">Время</div>';
   var AV=P.map(function(p){return postAvail(p,D)});
@@ -25,7 +25,7 @@ function dayHtml(D){
     var n=recvCount(D,m),full=n>=c.cap;
     var brk=isBrk(m);
     h+='<div class="tc'+(m%60===0?' hr':'')+'" data-m="'+m+'" data-r="'+r+'" style="grid-row:'+(r+2)+';grid-column:1"><span>'+fm(m)+'</span>'+(brk?'<span class="rc lb" title="Обед: запись на это время закрыта">обед</span>':'<span class="rc'+(full?' full':'')+'" title="Приезжает клиентов / можно принять">'+n+'/'+c.cap+'</span>')+'</div>';
-    P.forEach(function(p,j){var a=AV[j],off=!a.free&&(!a.open||m>=a.end);h+='<button class="sl'+(off?' off':(full?' full':''))+(brk?' brk':'')+'" style="grid-row:'+(r+2)+';grid-column:'+(j+2)+'" data-p="'+p.id+'" data-t="'+m+'" data-r="'+r+'" aria-label="'+esc(p.name)+', '+fm(m)+'"></button>'});
+    P.forEach(function(p,j){var a=AV[j],off=AD||!a.free&&(!a.open||m>=a.end);h+='<button class="sl'+(off?' off':(full?' full':''))+(brk?' brk':'')+'" style="grid-row:'+(r+2)+';grid-column:'+(j+2)+'" data-p="'+p.id+'" data-t="'+m+'" data-r="'+r+'" aria-label="'+esc(p.name)+', '+fm(m)+'"></button>'});
   });
   var nOcc=0,nOff=0,nNw=0,tot=0;
   l.forEach(function(b){
@@ -42,7 +42,7 @@ function dayHtml(D){
     h+='<button class="bk '+(span===1?'one ':'')+b.type+' st-'+st(b)+(cf[b.id]?' cf':'')+(nw?' nw':'')+(Q?(match(b,Q)?' hit':' dim'):'')+'" style="grid-row:'+(r0+2)+' / span '+span+';grid-column:'+(j+2)+'" data-id="'+b.id+'" aria-label="'+esc(TN[b.type]+', '+fm(b.start)+'–'+fm(b.start+b.len)+(car?', '+car:'')+(who?', '+who:'')+(b.desc?', '+b.desc:''))+'">'+lines+'</button>';
   });
   var cdy=G.ok&&cDay(D),cdn=cdy?(cdy.t==='closed'?'Сервис закрыт':cdy.t==='short'?'Сокращённый день до '+fm(cdy.end):cdy.t==='hol'?'Выходной (перенос)':'Рабочий день (перенос)')+(cdy.n?': '+cdy.n:'')+' · ':'';
-  var cap=P.length*(c.close-c.open),wd=dd.getDay(),info=cdn+'Записей: '+nOcc+(nOff?' · не приехали: '+nOff:'')+' · загрузка постов: '+(cap?Math.round(tot/cap*100):0)+'%';
+  var cap=P.length*(c.close-c.open),wd=dd.getDay(),info=(AD?'Архив, только просмотр · ':'')+cdn+'Записей: '+nOcc+(nOff?' · не приехали: '+nOff:'')+' · загрузка постов: '+(cap?Math.round(tot/cap*100):0)+'%';
   var warn=(Object.keys(cf).length?' · есть наложения, проверьте записи с красной рамкой':'')+(nNw?' · у '+nNw+' записей мастер не на смене, перенесите клиентов':'')+(G.ok?'':' · график смен не загружен, посты не проверяются');
   return '<section class="day'+(D<iso(new Date())?' past':'')+'" data-d="'+D+'"><div class="dh'+(D===iso(new Date())?' td':'')+(wd===0||wd===6?' we':'')+'"><b>'+DNF[wd].charAt(0).toUpperCase()+DNF[wd].slice(1)+', '+dd.getDate()+' '+MN[dd.getMonth()]+(dd.getFullYear()!==new Date().getFullYear()?' '+dd.getFullYear():'')+(D===iso(new Date())?' · сегодня':'')+'</b><span class="sub">'+info+'<span class="bad">'+warn+'</span></span></div>'
     +'<div class="wrap"><div class="grid'+(RH<32?' tight':'')+'" style="grid-template-columns:'+tw+'px repeat('+P.length+',minmax('+cw+'px,1fr));grid-template-rows:auto repeat('+S.length+','+RH+'px);min-width:'+(tw+P.length*cw)+'px">'+h+'</div></div>'+'</section>';
@@ -128,7 +128,7 @@ function rowTrack(){rowT=false;var el=document.elementFromPoint(rowY.x,rowY.y),g
 gridEl.addEventListener('mousemove',function(e){rowY={x:e.clientX,y:e.clientY};if(!rowT){rowT=true;requestAnimationFrame(rowTrack)}});
 gridEl.addEventListener('mouseleave',rowClear);
 addEventListener('scroll',function(){if(rowHl&&rowY){if(!rowT){rowT=true;requestAnimationFrame(rowTrack)}}},{passive:true});
-gridEl.addEventListener('mouseover',function(e){var t=e.target.closest('.bk');if(!t||!state.b[t.dataset.id]){tip.style.display='none';return}tip.innerHTML=tipHtml(state.b[t.dataset.id]);tip.style.display='block';tipMove(e)});
+gridEl.addEventListener('mouseover',function(e){var t=e.target.closest('.bk'),tb=t&&(state.b[t.dataset.id]||arcB(t.dataset.id));if(!tb){tip.style.display='none';return}tip.innerHTML=tipHtml(tb);tip.style.display='block';tipMove(e)});
 gridEl.addEventListener('mousemove',function(e){if(tip.style.display==='block')tipMove(e)});
 gridEl.addEventListener('mouseleave',function(){tip.style.display='none'});
 gridEl.addEventListener('click',function(){tip.style.display='none'});
@@ -145,7 +145,10 @@ document.getElementById('days').addEventListener('click',function(e){
 });
 /* пустая клетка открывает новую запись двойным кликом (на телефоне — двойным касанием) */
 document.getElementById('days').addEventListener('dblclick',function(e){
-  var bk=e.target.closest('.bk');if(bk&&state.b[bk.dataset.id]){var sl0=window.getSelection&&getSelection();if(sl0&&sl0.removeAllRanges)sl0.removeAllRanges();openForm(state.b[bk.dataset.id]);return}
+  var bk=e.target.closest('.bk');
+  /* запись из архива не открывается для правки — показываем карточку клиента со всей историей */
+  if(bk&&!state.b[bk.dataset.id]){var ab=arcB(bk.dataset.id);if(ab&&phoneKey(ab.phone))ccOpen(phoneKey(ab.phone));return}
+  if(bk&&state.b[bk.dataset.id]){var sl0=window.getSelection&&getSelection();if(sl0&&sl0.removeAllRanges)sl0.removeAllRanges();openForm(state.b[bk.dataset.id]);return}
   var t=e.target.closest('button.sl');if(!t||t.classList.contains('off')||t.classList.contains('brk'))return;
   if(fSide&&dlg.open)return;
   if(canWrite&&KEY&&can('edit')){var sel=window.getSelection&&getSelection();if(sel&&sel.removeAllRanges)sel.removeAllRanges();openForm(null,{post:t.dataset.p,start:+t.dataset.t,date:t.closest('.day').dataset.d})}
