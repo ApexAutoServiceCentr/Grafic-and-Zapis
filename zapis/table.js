@@ -228,8 +228,11 @@ document.addEventListener('pointerup',function(){var D=fDrag;fDrag=null;if(!D||!
   fDragTxt(D);var d=D.day.dataset.d;
   if(fSide&&dlg.open){sv('fDate',d);sv('fPost',D.p);fillSelects(D.t,D.len);liveCheck();fPickMark()}
   else openForm(null,{date:d,post:D.p,start:D.t,len:D.len})});
+/* нажатие на клетку при открытой панели: новая запись занимает одну клетку (несколько — протягиванием),
+   а существующая переезжает на это место со своей длительностью */
 function fPick(t){var d=t.closest('.day').dataset.d;fFrame(null);sv('fDate',d);sv('fPost',t.dataset.p);var a=+t.dataset.t;
-  if(![].some.call(document.getElementById('fStart').options,function(o){return +o.value===a}))fillSelects(a,+fv('fLen'));else sv('fStart',a);
+  if(!edId)fillSelects(a,CF().step);
+  else if(![].some.call(document.getElementById('fStart').options,function(o){return +o.value===a}))fillSelects(a,+fv('fLen'));else sv('fStart',a);
   syncSelects();liveCheck();fPickMark()}
 /* ✕ и Esc: панель уезжает вправо, таблица в это время возвращается на всю ширину, потом окно закрывается */
 var fOutT=null;

@@ -55,8 +55,8 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup, login } = re
   await zev(a, () => { sv('fClient', 'Сергеев'); sv('fLen', 60); document.getElementById('fLen').dispatchEvent(new Event('change')); });
   await cell(P[3], 900).click(); await a.waitForTimeout(300);
   f = await form(); fr = await frame();
-  C('нажатие на клетку: пост и время из таблицы, клиент и длительность остались', f.post === P[3] && f.start === 900 && f.len === 60 && f.client === 'Сергеев');
-  C('рамка переехала, на 2 строки (1 ч), с подписью', fr && fr.row === (await rowOf(P[3], 900) + 2) + ' / span 2' && /15:00–16:00 · 1 ч/.test(fr.txt) && !fr.dash);
+  C('нажатие на клетку: пост и время из таблицы, клиент остался, новая запись — на одну клетку (30 мин)', f.post === P[3] && f.start === 900 && f.len === 30 && f.client === 'Сергеев');
+  C('рамка переехала, на 1 строку, с подписью', fr && fr.row === (await rowOf(P[3], 900) + 2) + ' / span 1' && /15:00–15:30 · 30 мин/.test(fr.txt) && !fr.dash);
   await zev(a, () => { sv('fStart', 960); document.getElementById('fStart').dispatchEvent(new Event('change')); });
   fr = await frame();
   C('время сменили в поле — рамка переехала', fr && fr.row.startsWith(String(await rowOf(P[3], 960) + 2)));
@@ -116,6 +116,10 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup, login } = re
   await a.mouse.move(b1.x + 20, b1.y + 8); await a.mouse.down(); await a.mouse.move(b2.x + 20, b2.y + 8, { steps: 5 }); await a.mouse.up(); await a.waitForTimeout(300);
   f = await form();
   C('протянули при открытой панели — 10:00, 1 ч, Пост 4, клиент остался', f.post === P[3] && f.start === 600 && f.len === 60 && f.client === 'Орлов');
+  // после выделения нескольких клеток нажатие на другую клетку выделяет одну её
+  await cell(P[2], 690).click(); await a.waitForTimeout(300);
+  f = await form(); fr = await frame();
+  C('выделили 2 клетки, нажали на другую — выделена одна: 11:30, 30 мин', f.post === P[2] && f.start === 690 && f.len === 30 && f.client === 'Орлов' && fr && / \/ span 1$/.test(fr.row));
 
   // 5. несохранённая запись и двойной клик по другой записи — вопрос
   await a.z.locator('#days .bk[data-id="x1"]').first().dblclick(); await a.waitForTimeout(300);
