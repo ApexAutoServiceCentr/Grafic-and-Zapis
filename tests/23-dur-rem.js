@@ -101,6 +101,9 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup } = require('
   L = await rows();
   C('перелистнули дни и вернулись — оповещённая запись видна', L.length === 2 && L[0].btn[1] === '✓ Оповещён+');
 
+  // карточка клиента: поиск — от 3 символов
+  const cc = await zev(a, () => ({ two: zApi.card.html('', 'Ки').h, three: zApi.card.html('', 'Кли').h }));
+  C('карточка клиента: 2 символа — «Введите хотя бы 3 символа», 3 — ищет', /Введите хотя бы 3 символа/.test(cc.two) && !/Введите хотя бы/.test(cc.three) && /Клиент/.test(cc.three));
   noErrors([a]);
   await b.close(); CUR.close(); finish();
 })();

@@ -45,12 +45,12 @@ function ccName(c){var n=Object.keys(c.names).sort(function(a,b){return c.names[
 /* открыть вкладку «Карточка клиента» (cli.html); q — телефон или текст для поиска */
 function ccOpen(q){if(!(feat('card')&&!noCli()))return;try{parent.tabGo('cli');var w=parent.document.getElementById('fc').contentWindow;if(w.cliOpen)w.cliOpen(String(q||''))}catch(e){}}
 function ccHtml(ccKey,qRaw){var box={innerHTML:''},back={hidden:true},q0=String(qRaw||'').trim();
-  if(!ccKey&&q0.length<2)return{h:'<div class="sub">Введите хотя бы 2 символа: часть телефона, имени или госномера.</div>',back:false};
+  if(!ccKey&&q0.length<3)return{h:'<div class="sub">Введите хотя бы 3 символа: часть телефона, имени или госномера.</div>',back:false};
   var M=ccAll();
   if(ccKey&&M[ccKey]){back.hidden=false;box.innerHTML=ccCard(M[ccKey]);return{h:box.innerHTML,back:!back.hidden}}
   if(ccKey&&!M[ccKey]){back.hidden=false;box.innerHTML='<div class="sub">По этому номеру ещё нет ни записей, ни обращений.</div>';return{h:box.innerHTML,back:!back.hidden}}
   back.hidden=true;var q=String(qRaw||'').trim().toLowerCase(),qd=digits(q),qp=normPlate(q),L=[];
-  for(var k in M){var c=M[k],hit=(qd.length>=3&&c.phone.indexOf(qd)>=0)||Object.keys(c.names).some(function(n){return n.toLowerCase().indexOf(q)>=0})||(qp.length>=2&&Object.keys(c.plates).some(function(p){return p.indexOf(qp)>=0}));if(hit)L.push(c)}
+  for(var k in M){var c=M[k],hit=(qd.length>=3&&c.phone.indexOf(qd)>=0)||Object.keys(c.names).some(function(n){return n.toLowerCase().indexOf(q)>=0})||(qp.length>=3&&Object.keys(c.plates).some(function(p){return p.indexOf(qp)>=0}));if(hit)L.push(c)}
   L.sort(function(a,b){return a.last<b.last?1:-1});
   box.innerHTML=L.length?'<div class="ccl">'+L.slice(0,40).map(function(c){var cars=Object.keys(c.cars).map(function(x){return c.cars[x]});return '<button type="button" class="ccr" data-ck="'+esc(c.key)+'"><b>'+esc(ccName(c))+'</b><span class="m">'+(c.phone?'+7 '+esc(phFmt(c.phone)):'без телефона')+'</span><span class="m" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(cars.join(', '))+'</span><span class="m">'+c.items.length+' · был '+fshort(c.last)+'</span></button>'}).join('')+'</div>':'<div class="sub">Никого не нашли.</div>';return{h:box.innerHTML,back:!back.hidden}}
 function ccCard(c){var cars=Object.keys(c.cars).map(function(x){return c.cars[x]}),nb=0,no=0,nd=0,nn=0,first='';
