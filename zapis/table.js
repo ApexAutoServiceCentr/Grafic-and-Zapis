@@ -141,7 +141,6 @@ document.getElementById('days').addEventListener('click',function(e){
   if(t.dataset.id)return;
   if(fDragged)return;
   if(t.dataset.p&&fSide&&dlg.open&&!document.getElementById('fPost').disabled){if(!t.classList.contains('off')&&!t.classList.contains('brk'))fPick(t);return}
-  if(t.dataset.p){var o=document.querySelector('#days .sl.sel');if(o)o.classList.remove('sel');if(!t.classList.contains('off'))t.classList.add('sel')}
 });
 /* пустая клетка открывает новую запись двойным кликом (на телефоне — двойным касанием) */
 document.getElementById('days').addEventListener('dblclick',function(e){
@@ -210,7 +209,9 @@ function fRow(day,p,t){var x=day&&day.querySelector('button.sl[data-p="'+p+'"][d
 function fPickMark(){if(!(fSide&&dlg.open)){fFrame(null);return}
   var d=fv('fDate'),p=fv('fPost'),a=+fv('fStart'),n=+fv('fLen'),l=n||CF().step,day=document.querySelector('#days .day[data-d="'+d+'"]'),ra=fRow(day,p,a);
   if(ra==null){fFrame(null);return}var rb=ra;for(var t=a+CF().step;t<a+l;t+=CF().step){var r=fRow(day,p,t);if(r==null)break;rb=r}
-  fFrame(day,p,ra,rb,(edId?'Запись':'Новая запись')+'\n'+fm(a)+(n?'–'+fm(a+n)+' · '+fdur(n):''))}
+  /* рамка поверх самой записи (её прежнее место) — без подписи, чтобы не наслаиваться на текст записи */
+  var o=edId&&state.b[edId],own=o&&o.date===d&&o.post===p&&o.start<a+l&&a<o.start+(o.len||0);
+  fFrame(day,p,ra,rb,own?'':(edId?'Запись':'Новая запись')+'\n'+fm(a)+(n?'–'+fm(a+n)+' · '+fdur(n):''))}
 function fPickShow(){var x=document.querySelector('#days .fpk');if(x){var r=x.getBoundingClientRect();if(r.top<120||r.bottom>innerHeight)scrollBy(0,r.top-innerHeight/3)}}
 /* выделение нескольких клеток мышью: нажать на свободную клетку и протянуть вниз (или вверх) по посту —
    получится время приезда и длительность работ. Без открытой записи — откроется новая запись на это место. */

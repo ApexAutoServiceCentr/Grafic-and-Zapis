@@ -132,9 +132,12 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup, login } = re
   f = await form();
   C('согласились — открыта запись Иванова в той же панели', f.open && f.side && f.client === 'Иванов' && f.title === 'Изменить запись');
   fr = await frame();
-  C('рамка «Запись 10:00–12:00 · 2 ч»', fr && /Запись\n10:00–12:00 · 2 ч/.test(fr.txt));
+  C('рамка поверх самой записи — без подписи (текст записи не перекрывается)', fr && /span 4$/.test(fr.row) && fr.txt === '');
   // перенос существующей записи нажатием на клетку и сохранение
   await cell(P[1], 900).click(); await a.waitForTimeout(200);
+  fr = await frame();
+  C('на новом месте — рамка «Запись 15:00–17:00 · 2 ч»', fr && /Запись\n15:00–17:00 · 2 ч/.test(fr.txt));
+  C('нажатая клетка не выделяется отдельной рамкой', await zev(a, () => ![...document.querySelectorAll('#days button.sl')].some(x => getComputedStyle(x).outlineStyle !== 'none')));
   await zev(a, () => document.getElementById('fSave').click()); await a.waitForTimeout(500);
   const x1 = await zev(a, () => ({ post: state.b.x1.post, start: state.b.x1.start, len: state.b.x1.len, open: dlg.open, body: document.body.classList.contains('fside') }));
   C('запись перенесена нажатием на клетку и сохранена; панель закрыта', x1.post === P[1] && x1.start === 900 && x1.len === 120 && !x1.open && !x1.body);

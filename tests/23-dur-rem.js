@@ -32,7 +32,7 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup } = require('
   await ty('sh'); C('Шиномонтаж — 1,5 ч', await len() === 90);
   await ty('gr'); C('Гарантия — 2 ч', await len() === 120);
   await ty('eq'); C('Дополнительное оборудование — 4 ч', await len() === 240);
-  await ty('dg'); C('Диагностика — длительность не меняется', await len() === 240);
+  await ty('dg'); C('Диагностика — 1 ч', await len() === 60);
   await ty('rm'); C('Ремонт — 2 ч', await len() === 120);
   const fr = await zev(a, () => { const f = document.querySelector('#days .fpk'); return f && f.style.gridRow; });
   C('рамка в таблице — на 4 клетки (2 ч)', /span 4$/.test(fr || ''));
