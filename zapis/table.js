@@ -281,6 +281,8 @@ function openForm(b,pre,force){
   var c=state.cfg,ro=!(canWrite&&KEY&&can('edit'));
   edId=b?b.id:null;fLenHand=!!(b||pre&&pre.len);fBase=b&&state.b[b.id]?JSON.parse(JSON.stringify(state.b[b.id])):null;delArm=false;
   var d=b||{date:pre.date||cur,post:pre.post||c.posts[0]&&c.posts[0].id,start:pre.start!=null?pre.start:firstFree(pre.date||cur),type:'',len:pre.len||0,status:'zap'};
+  /* пробег и комментарий обязательны только в новой записи — в старых записях их могло не быть */
+  dlg.classList.toggle('fedit',!!b);
   document.getElementById('fTitle').textContent=b?(ro?'Запись':'Изменить запись'):'Новая запись';
   sv('fDate',d.date);
   document.getElementById('fPost').innerHTML=c.posts.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+' · '+(KINDS[p.kind]||'')+'</option>'}).join('')+(postIdx(d.post)<0&&b?'<option value="'+esc(d.post)+'">Пост удалён</option>':'');
@@ -392,8 +394,8 @@ function liveCheck(){if(!(canWrite&&KEY&&can('edit')))return;document.getElement
 function missEl(id){var el=document.getElementById(id);if(id==='fSrc')return el;return id==='fPhone'?el.closest('.ph'):(el.closest('.cb')||el)}
 function markMiss(id){missEl(id).classList.add('miss')}
 function clearMiss(){[].forEach.call(document.querySelectorAll('#frm .miss'),function(x){x.classList.remove('miss')})}
-['fClient','fPhone','fBrand','fModel','fYear','fPlate'].forEach(function(id){['input','change'].forEach(function(ev){document.getElementById(id).addEventListener(ev,function(){if(document.getElementById(id).value.trim()){missEl(id).classList.remove('miss');missMsg()}})})});
-var MISSN={fSrc:'откуда клиент',fClient:'клиент',fPhone:'телефон',fBrand:'марку',fModel:'модель',fYear:'год выпуска',fPlate:'госномер'};
+['fClient','fPhone','fBrand','fModel','fYear','fPlate','fKm','fDesc'].forEach(function(id){['input','change'].forEach(function(ev){document.getElementById(id).addEventListener(ev,function(){if(document.getElementById(id).value.trim()){missEl(id).classList.remove('miss');missMsg()}})})});
+var MISSN={fSrc:'откуда клиент',fClient:'клиент',fPhone:'телефон',fBrand:'марку',fModel:'модель',fYear:'год выпуска',fPlate:'госномер',fKm:'пробег',fDesc:'комментарий'};
 function missMsg(){var e=document.getElementById('fErr');if(e.textContent.indexOf('Заполните:')!==0)return;var left=Object.keys(MISSN).filter(function(id){return missEl(id).classList.contains('miss')});e.textContent=left.length?'Заполните: '+left.map(function(id){return MISSN[id]}).join(', '):''}
 document.getElementById('fSave').onclick=function(){
   var d=collect(),err=check(d,edId),e=document.getElementById('fErr');
@@ -402,7 +404,7 @@ document.getElementById('fSave').onclick=function(){
   if(!err&&d.km&&+d.km>3000000)err='Проверьте пробег — слишком большое число';
   var pd=phLocal(fv('fPhone'));if(!err&&pd&&pd.length!==10)err='В номере телефона после +7 должно быть 10 цифр';
   clearMiss();
-  if(!err){var need=[['fSrc','откуда клиент',d.src],['fClient','клиент',d.client],['fPhone','телефон',d.phone],['fBrand','марку',d.brand],['fModel','модель',d.model],['fYear','год выпуска',d.year],['fPlate','госномер',d.plate]].filter(function(x){return !x[2]});
+  if(!err){var need=[['fSrc','откуда клиент',d.src],['fClient','клиент',d.client],['fPhone','телефон',d.phone],['fBrand','марку',d.brand],['fModel','модель',d.model],['fYear','год выпуска',d.year],['fPlate','госномер',d.plate]].concat(edId?[]:[['fKm','пробег',d.km],['fDesc','комментарий',d.desc]]).filter(function(x){return !x[2]});
     if(need.length){err='Заполните: '+need.map(function(x){return x[1]}).join(', ');need.forEach(function(x){markMiss(x[0])});var f=document.getElementById(need[0][0]);if(f)f.focus()}}
   if(err){e.textContent=err;return}
   if(!(canWrite&&KEY&&can('edit'))){e.textContent='Нет прав на изменение записей';return}

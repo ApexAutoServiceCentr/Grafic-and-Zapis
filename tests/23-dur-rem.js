@@ -31,7 +31,7 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup } = require('
   await ty('ak'); C('Акция — 30 мин', await len() === 30);
   await ty('sh'); C('Шиномонтаж — 1,5 ч', await len() === 90);
   await ty('gr'); C('Гарантия — 2 ч', await len() === 120);
-  await ty('eq'); C('Дополнительное оборудование — 4 ч', await len() === 240);
+  await ty('eq'); C('Доп. оборудование — 4 ч', await len() === 240);
   await ty('dg'); C('Диагностика — 1 ч', await len() === 60);
   await ty('rm'); C('Ремонт — 2 ч', await len() === 120);
   const fr = await zev(a, () => { const f = document.querySelector('#days .fpk'); return f && f.style.gridRow; });
@@ -59,6 +59,16 @@ const { chromium, ROOT, C, finish, noErrors, site, dev, zev, setup } = require('
   await ty('eq'); C('сохранённая запись: вид работ длительность не меняет', await len() === 60);
   await zev(a, async () => { document.getElementById('fSave').click(); await new Promise(r => setTimeout(r, 300)); });
   C('правка записи сохранила отметку «оповещён»', await zev(a, () => state.b.r1.type === 'eq' && !!state.b.r1.wn && state.b.r1.wnb === 'Владелец'));
+
+  // пробег и комментарий: обязательны в новой записи, в старой — нет
+  const nr = await zev(a, async (_, p) => { openForm(null, { post: p, start: 900, date: iso(new Date()) }); document.querySelector('#fType button[data-ty="rm"]').click(); setSrc('call'); sv('fClient', 'Тест'); setPhone('7011234567'); sv('fBrand', 'Kia'); sv('fModel', 'Rio'); sv('fYear', '2020'); sv('fPlate', '777AAA02');
+    const star = getComputedStyle(document.querySelector('label[for="fKm"] .req')).display !== 'none';
+    document.getElementById('fSave').click(); const e1 = document.getElementById('fErr').textContent, miss = ['fKm', 'fDesc'].map(id => missEl(id).classList.contains('miss'));
+    sv('fKm', '85000'); sv('fDesc', 'стук'); document.getElementById('fSave').click(); return { star, e1, miss, open: dlg.open }; }, P[2]);
+  C('новая запись без пробега и комментария не сохраняется: «Заполните: пробег, комментарий»', nr.star && /Заполните: пробег, комментарий/.test(nr.e1) && nr.miss.every(Boolean));
+  C('с пробегом и комментарием — сохранена', !nr.open);
+  const er = await zev(a, async () => { openForm(state.b.r2); const star = getComputedStyle(document.querySelector('label[for="fKm"] .req')).display !== 'none'; sv('fDesc', ''); sv('fKm', ''); sv('fPlate', 'B2r2'); document.getElementById('fSave').click(); return { star, open: dlg.open, err: document.getElementById('fErr').textContent }; });
+  C('старая запись без пробега и комментария сохраняется, звёздочек у них нет', !er.star && !er.open && !er.err);
 
   // 4. в форме нет «Клиент предупреждён» и выбора «Напоминание»; WhatsApp и «Скопировать» — подтверждение записи
   const f = await zev(a, () => ({ warn: !!document.getElementById('fWarn'), seg: !!document.querySelector('#frm .mseg, #frm [data-mt]'), lbl: document.querySelector('.msgl') && document.querySelector('.msgl').textContent, wa: !!document.getElementById('fMsgW'), cp: !!document.getElementById('fMsgC') }));
