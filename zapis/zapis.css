@@ -244,9 +244,6 @@ body.no-edit .pe,body.no-del .pdl,body.no-set .pset,body.no-users .pu{display:no
 .rng .cal:hover{color:var(--tx);background:var(--bd)}
 .rng .dpk{position:absolute;right:0;bottom:0;width:32px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 @media (max-width:599px){.bar .rng{justify-content:flex-start}}
-.wchk{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--tx)!important;padding:6px 0;flex-wrap:wrap}
-.wchk input{width:18px;height:18px;margin:0;accent-color:#1D9E75;cursor:pointer}
-.wchk small{color:var(--mu);font-size:12px}
 .wni{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:5px;border-radius:50%;background:#1D9E75;color:#fff;vertical-align:-2px}
 #tip .wn{color:#1D9E75}
 #tip .wno{color:var(--mu)}
@@ -369,9 +366,7 @@ body:not(.f-jr) #jrToggle{display:none}
 .msgr .sp{flex:1}
 .msgb{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;align-items:center}
 .msgb button{padding:5px 10px;font-size:13px}
-.mseg{display:inline-flex;border:1px solid var(--bd);border-radius:10px;padding:2px;gap:2px}
-.mseg button{border:0;padding:3px 9px;border-radius:8px;background:transparent;box-shadow:none}
-.mseg button.on{background:var(--tx);color:var(--bg)}
+.msgl{font-size:14px;color:var(--mu)}
 .svr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px 0}
 .svr input{max-width:200px}
 body.nocli .msgb{display:none!important}

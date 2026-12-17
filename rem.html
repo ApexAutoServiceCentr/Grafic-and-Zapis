@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-8mSa/2TbrgapxHoOJjK8rKwzSsuMNA8OlajwBRV59uY=' 'sha256-g2esxB1NjDqFpY55oYeXMX86WQqgSp8EIdBeJKUfwsU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MaZwrKADY8+KuQP7Or/llYdKnwJVg2Ou4sbUA41q2v8=' 'sha256-KGn5/oX/DFst0kp8APxv6Wo42nFN8FQnVly4Sp+hODo=' 'sha256-8mSa/2TbrgapxHoOJjK8rKwzSsuMNA8OlajwBRV59uY=' 'sha256-ty67oerWCSArLh8S1Z0eEtp9K5EiwU3ZJb0J2dyb3gs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Напоминания</title>
 <script>/* тема: авто (как в системе) / светлая / тёмная — выбор хранится на устройстве и общий для всех разделов */
@@ -84,11 +84,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .rml{max-width:900px;background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
 .rmr{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd);flex-wrap:wrap}.rmr:last-child{border-bottom:0}
 .rmr .tm{font-weight:700;width:46px}.rmr .who{flex:1;min-width:200px}.rmr .who small{display:block;color:var(--mu)}
-.rmr.ok{color:var(--mu)}.rmr button.wa{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.rmr button.wa{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
 .rml{max-width:none}
 .rmh{font-size:14px;color:var(--mu);margin:2px 0 12px}
 .rmmsg{color:var(--mu);padding:40px 0;text-align:center}
 .rmr .sub{color:var(--mu);font-size:13px}
+/* «Оповещён»: не нажата — тёмная (обычная кнопка), нажата — белая */
+.rmr button.ntf{min-width:118px}
+.rmr button.ntf.on{background:#fff;color:#1b1f24;border-color:#fff;font-weight:600}
+:root[data-theme="light"] .rmr button.ntf.on{border-color:#1b1f24}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .rmr button.ntf.on{border-color:#1b1f24}}
 </style>
 </head>
 <body>
@@ -108,7 +113,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </main>
 <script src="common.js?v=5607f7a94b"></script>
 <script>
-/* вкладка «Напоминания»: записи на выбранный день (по умолчанию — завтра), которых ещё не предупредили.
+/* вкладка «Напоминания»: записи на выбранный день (по умолчанию — завтра). WhatsApp открывает чат с готовым текстом,
+   а «Оповещён» отмечают сами — не у всех клиентов есть WhatsApp. Оповещённые остаются в списке, отметку можно снять.
    Данные и действия — из вкладки записи (zApi.rem), здесь только список. */
 var $=function(id){return document.getElementById(id)};
 function Z(){try{return parent.document.getElementById('fz').contentWindow.zApi.rem}catch(e){return null}}
@@ -119,7 +125,7 @@ function dObj(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
 function addD(s,n){var d=dObj(s);d.setDate(d.getDate()+n);return isoOf(d.getTime())}
 var DNF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'],MN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 function tmr(){return addD(isoOf(Date.now()),1)}
-var day=tmr(),undo={},lastSig='';
+var day=tmr(),lastSig='';
 function label(){var td=isoOf(Date.now()),d=dObj(day);
   $('dL').textContent=(day===addD(td,1)?'Завтра, ':day===td?'Сегодня, ':'')+DNF[d.getDay()]+', '+d.getDate()+' '+MN[d.getMonth()];
   $('dToday').hidden=day===tmr()}
@@ -129,24 +135,23 @@ function render(){var z=Z();
   if(!z.allowed()){$('msg').hidden=false;$('msg').textContent='Нет доступа к напоминаниям.';$('wrap').hidden=true;return}
   $('msg').hidden=true;$('wrap').hidden=false;label();
   var L=z.list(day),w=z.canMark();lastSig=JSON.stringify(L)+w;
-  var todo=L.filter(function(b){return !b.wn||undo[b.id]}),done=L.filter(function(b){return b.wn&&!undo[b.id]});
-  $('rmH').textContent=L.length?(todo.filter(function(b){return !b.wn}).length?'Осталось предупредить: '+todo.filter(function(b){return !b.wn}).length+' из '+L.length:'Все '+L.length+' клиентов предупреждены'):'На этот день записей нет';
+  var left=L.filter(function(b){return !b.wn}).length;
+  $('rmH').textContent=L.length?(left?'Осталось оповестить: '+left+' из '+L.length:'Все '+L.length+' клиентов оповещены'):'На этот день записей нет';
   if(!w&&L.length)$('rmH').textContent+=' · отмечать можно только с правом менять записи';
   var h='';
   if(L.length){h+='<div class="rml">';
-    todo.forEach(function(b){var ok=b.wn;
-      h+='<div class="rmr'+(ok?' ok':'')+'"><span class="tm">'+esc(b.tm)+'</span><span class="who">'+esc(b.client||'Без имени')+(b.phone?' · '+esc(b.phone):'')+'<small>'+esc(b.sub)+'</small></span>'+
-      (ok?'<span class="sub">✓ отметил(а) '+esc(b.wnb)+'</span><button type="button" data-u="'+b.id+'">Отменить</button>':
-      (b.wa?'<button type="button" class="wa" data-w="'+b.id+'">WhatsApp</button>':'')+(w?'<button type="button" data-c="'+b.id+'">Позвонил</button>':''))+'</div>'});
-    if(done.length)h+='<div class="rmr ok"><span>✓ Уже предупреждены: '+done.map(function(b){return esc(b.client||b.tm)}).join(', ')+'</span></div>';
+    L.forEach(function(b){
+      h+='<div class="rmr"><span class="tm">'+esc(b.tm)+'</span><span class="who">'+esc(b.client||'Без имени')+(b.phone?' · '+esc(b.phone):'')+'<small>'+esc(b.sub)+'</small></span>'+
+      (b.wn&&b.wnb?'<span class="sub">отметил(а) '+esc(b.wnb)+'</span>':'')+
+      (b.wa?'<button type="button" class="wa" data-w="'+b.id+'">WhatsApp</button>':'')+
+      '<button type="button" class="ntf'+(b.wn?' on':'')+'" data-n="'+b.id+'" aria-pressed="'+(b.wn?'true':'false')+'"'+(w?'':' disabled')+' title="'+(b.wn?'Снять отметку':'Отметить, что клиента оповестили')+'">'+(b.wn?'✓ Оповещён':'Оповещён')+'</button></div>'});
     h+='</div>'}
   $('rmBody').innerHTML=h}
 $('rmBody').addEventListener('click',function(e){var t=e.target.closest('button'),z=Z();if(!t||!z)return;
-  if(t.dataset.w){undo[t.dataset.w]=1;z.wa(t.dataset.w)}
-  else if(t.dataset.c){undo[t.dataset.c]=1;z.mark(t.dataset.c,true)}
-  else if(t.dataset.u){delete undo[t.dataset.u];z.mark(t.dataset.u,false)}
+  if(t.dataset.w)z.wa(t.dataset.w);
+  else if(t.dataset.n)z.mark(t.dataset.n,t.getAttribute('aria-pressed')!=='true');
   render()});
-function goto(d){day=d;undo={};render()}
+function goto(d){day=d;render()}
 $('dPrev').onclick=function(){goto(addD(day,-1))};$('dNext').onclick=function(){goto(addD(day,1))};$('dToday').onclick=function(){goto(tmr())};
 $('dPick').onchange=function(){if(this.value)goto(this.value)};
 $('calB').onclick=function(){var p=$('dPick');p.value=day;try{p.showPicker()}catch(e){p.style.pointerEvents='auto';p.focus();p.click();p.style.pointerEvents=''}};

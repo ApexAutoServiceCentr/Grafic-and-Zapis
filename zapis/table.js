@@ -226,12 +226,12 @@ document.addEventListener('pointermove',function(e){if(!fDrag)return;var el=docu
   fFrame(fDrag.day,fDrag.p,fDrag.r0,fDrag.r1,fDragTxt(fDrag),true)});
 document.addEventListener('pointerup',function(){var D=fDrag;fDrag=null;if(!D||!D.moved)return;document.body.classList.remove('fdrag');fDragged=true;setTimeout(function(){fDragged=false},0);
   fDragTxt(D);var d=D.day.dataset.d;
-  if(fSide&&dlg.open){sv('fDate',d);sv('fPost',D.p);fillSelects(D.t,D.len);liveCheck();fPickMark()}
+  if(fSide&&dlg.open){sv('fDate',d);sv('fPost',D.p);fillSelects(D.t,D.len);if(!edId)fLenHand=true;liveCheck();fPickMark()}
   else openForm(null,{date:d,post:D.p,start:D.t,len:D.len})});
-/* нажатие на клетку при открытой панели: новая запись занимает одну клетку (несколько — протягиванием),
-   а существующая переезжает на это место со своей длительностью */
+/* нажатие на клетку при открытой панели: новая запись занимает обычную длительность выбранного вида работ, а без него — одну клетку
+   (своя длительность — протягиванием); существующая переезжает на это место со своей длительностью */
 function fPick(t){var d=t.closest('.day').dataset.d;fFrame(null);sv('fDate',d);sv('fPost',t.dataset.p);var a=+t.dataset.t;
-  if(!edId)fillSelects(a,CF().step);
+  if(!edId){fLenHand=false;fillSelects(a,durOf(fType,fv('fTon'))||CF().step)}
   else if(![].some.call(document.getElementById('fStart').options,function(o){return +o.value===a}))fillSelects(a,+fv('fLen'));else sv('fStart',a);
   syncSelects();liveCheck();fPickMark()}
 /* ✕ и Esc: панель уезжает вправо, таблица в это время возвращается на всю ширину, потом окно закрывается */
@@ -266,6 +266,10 @@ function fillSelects(start,len){
   document.getElementById('fLen').innerHTML=o;
   if(typeof syncSelects==='function')syncSelects();
 }
+/* длительность задана вручную (протягиванием по клеткам или в поле) — вид работ её больше не меняет; у сохранённой записи — всегда */
+var fLenHand=false;
+function fAutoLen(){if(fLenHand||!(canWrite&&KEY&&can('edit')))return;var m=durOf(fType,fv('fTon')),c=CF();if(!m||m>c.close-c.open)return;
+  sv('fLen',m);syncSelects();fPickMark();liveCheck()}
 function setType(t){fType=t;[].forEach.call(document.querySelectorAll('#fType button'),function(b){b.classList.toggle('on',b.dataset.ty===t)});if(t!=='to'){tonClose()}tonLabel()}
 function fv(id){return document.getElementById(id).value}
 function sv(id,v){document.getElementById(id).value=v==null?'':v}
@@ -274,7 +278,7 @@ function openForm(b,pre,force){
   if(!force&&fSide&&dlg.open&&!(b&&b.id===edId)&&fUnsaved()){pwDialog('Запись в панели не сохранена. Открыть другую без сохранения?',{info:true,ask:true}).then(function(ok){if(ok)openForm(b,pre,true)});return false}
   document.getElementById('fAsk').hidden=true;
   var c=state.cfg,ro=!(canWrite&&KEY&&can('edit'));
-  edId=b?b.id:null;fBase=b&&state.b[b.id]?JSON.parse(JSON.stringify(state.b[b.id])):null;delArm=false;
+  edId=b?b.id:null;fLenHand=!!(b||pre&&pre.len);fBase=b&&state.b[b.id]?JSON.parse(JSON.stringify(state.b[b.id])):null;delArm=false;
   var d=b||{date:pre.date||cur,post:pre.post||c.posts[0]&&c.posts[0].id,start:pre.start!=null?pre.start:firstFree(pre.date||cur),type:'',len:pre.len||0,status:'zap'};
   document.getElementById('fTitle').textContent=b?(ro?'Запись':'Изменить запись'):'Новая запись';
   sv('fDate',d.date);
@@ -283,7 +287,6 @@ function openForm(b,pre,force){
   fillSelects(d.start,d.len);setType(d.type);setSrc(d.src||'');
   var bm=splitCar(d);sv('fClient',d.client);setPhone(d.phone);sv('fBrand',bm.brand);sv('fModel',bm.model);fillModels();setTon(d.ton||'');sv('fPlate',d.plate);hideHint();document.getElementById('fKm').placeholder='85 000';sv('fYear',d.year);sv('fKm',d.km?fkm(d.km).replace(' км',''):'');sv('fDesc',d.desc);sv('fStatus',b?st(b):'zap');
   sv('fBy',b?(d.by||''):(me()?me().name:''));
-  document.getElementById('fWarn').checked=!!(b&&b.wn);document.getElementById('fWarnI').textContent=b&&b.wn?'отметил(а) '+(b.wnb||'—')+', '+hWhen(b.wn):'';
   document.getElementById('fErr').textContent='';
   var del=document.getElementById('fDel');del.textContent='Удалить (отмена)';del.className='eo pdl';del.style.display=b?'':'none';
   document.getElementById('fMeta').textContent=b&&b.u?'Последнее изменение: '+new Date(b.u).toLocaleString('ru-RU')+(b.ub?' · '+b.ub:''):'';
@@ -296,8 +299,8 @@ function openForm(b,pre,force){
   if(!ro&&!b)setTimeout(function(){document.getElementById('fClient').focus()},50);
 }
 function firstFree(date){var S=slots(),i;for(i=0;i<S.length;i++)if(!isBrk(S[i])&&recvCount(date,S[i])<CF().cap)return S[i];return S[0]}
-document.getElementById('fType').addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.disabled)return;var wasTo=fType==='to';setType(t.dataset.ty);if(t.dataset.ty==='to'){var l=document.getElementById('tonList');if(wasTo&&!l.hidden)tonClose();else tonOpen()}liveCheck()});
-document.getElementById('fLen').addEventListener('change',liveCheck);
+document.getElementById('fType').addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.disabled)return;var wasTo=fType==='to';setType(t.dataset.ty);if(t.dataset.ty==='to'){var l=document.getElementById('tonList');if(wasTo&&!l.hidden)tonClose();else tonOpen()}fAutoLen();liveCheck()});
+document.getElementById('fLen').addEventListener('change',function(){fLenHand=true;liveCheck()});
 ['fDate','fPost','fStart','fStatus'].forEach(function(id){document.getElementById(id).addEventListener('change',liveCheck)});
 ['fDate','fPost','fStart','fLen'].forEach(function(id){document.getElementById(id).addEventListener('change',function(){fPickMark();fPickShow()})});
 (function(){
@@ -313,11 +316,11 @@ function tonOpen(){var b=document.querySelector('#fType button[data-ty="to"]'),l
   h+='<div role="option" data-v="" class="'+(cur===''?'cur':'')+'" style="color:var(--mu)">Без номера</div>';
   l.innerHTML=h;l.style.left=b.offsetLeft+'px';l.style.top=(b.offsetTop+b.offsetHeight+3)+'px';l.hidden=false;tonAct=-1;l.scrollTop=0;var c=cur!==''&&l.querySelector('.cur');if(c)c.scrollIntoView({block:'nearest'})}
 function tonClose(){document.getElementById('tonList').hidden=true}
-document.getElementById('tonList').addEventListener('mousedown',function(e){var d=e.target.closest('div[data-v]');if(!d)return;e.preventDefault();setTon(d.dataset.v);tonClose();liveCheck()});
+document.getElementById('tonList').addEventListener('mousedown',function(e){var d=e.target.closest('div[data-v]');if(!d)return;e.preventDefault();setTon(d.dataset.v);tonClose();fAutoLen();liveCheck()});
 document.addEventListener('mousedown',function(e){if(!e.target.closest('#tonList')&&!e.target.closest('#fType button[data-ty="to"]'))tonClose()});
 document.getElementById('fType').addEventListener('keydown',function(e){var l=document.getElementById('tonList');if(l.hidden)return;var n=l.children.length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();tonAct=(tonAct+(e.key==='ArrowDown'?1:-1)+n)%n;[].forEach.call(l.children,function(c,i){c.classList.toggle('act',i===tonAct)});l.children[tonAct].scrollIntoView({block:'nearest'})}
-  else if(e.key==='Enter'&&tonAct>=0){e.preventDefault();setTon(l.children[tonAct].dataset.v);tonClose()}
+  else if(e.key==='Enter'&&tonAct>=0){e.preventDefault();setTon(l.children[tonAct].dataset.v);tonClose();fAutoLen()}
   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tonClose()}});
 /* телефон: «+7» стоит отдельно, в поле только 10 цифр, форматируем «701 123 45 67» */
 function phLocal(v){var d=digits(v);if(d.length===11&&(d[0]==='7'||d[0]==='8'))d=d.slice(1);return d.slice(0,10)}
@@ -408,7 +411,8 @@ function fCommit(d,merged){var e=document.getElementById('fErr');
   var id=edId||uid(),old=state.b[id]||{},u=me();
   d.car=[d.brand,d.model].filter(Boolean).join(' ');
   d.by=edId?(old.by||''):u.name;
-  if(!merged&&document.getElementById('fWarn').checked){if(old.wn){d.wn=old.wn;d.wnb=old.wnb||''}else{d.wn=now();d.wnb=u.name}}
+  /* «клиент оповещён» отмечают во вкладке «Напоминания»; правка записи отметку сохраняет */
+  if(old.wn){d.wn=old.wn;d.wnb=old.wnb||''}
   var ch=edId?hDiff(old,d):null;
   if(edId&&!Object.keys(ch).length){dlg.close();return}
   d.id=id;d.u=now();d.ub=u.name;d.ui=UID;d.c=old.c||d.u;

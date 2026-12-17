@@ -109,7 +109,7 @@ zApi.rem={
     sub:[[bm.brand,bm.model].filter(Boolean).join(' '),tName(b),postName(b.post)].filter(Boolean).join(' · '),wn:!!b.wn,wnb:b.wnb||'',wa:feat('wa')&&ph.length>=10}})},
   count:function(){return feat('rem')?rmList(addDays(iso(new Date()),1)).filter(function(b){return !b.wn}).length:0},
   mark:function(id,on){var b=state.b[id];if(b)rmMark(b,!!on)},
-  wa:function(id){var b=state.b[id];if(!b)return;waOpen('7'+digits(b.phone).slice(-10),msgFor(b,'r'));if(!b.wn&&canWrite&&KEY&&can('edit'))rmMark(b,true)}
+  wa:function(id){var b=state.b[id];if(!b)return;waOpen('7'+digits(b.phone).slice(-10),msgFor(b,'r'))}
 };
 /* ================= резервные копии =================
    Раз в день первый, у кого есть токен, кладёт копию data.json и zapis.json в папку backups/ГГГГ-ММ-ДД в том же репозитории.

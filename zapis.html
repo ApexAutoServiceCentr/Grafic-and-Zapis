@@ -15,7 +15,7 @@ if(!ok){document.documentElement.style.display='none';try{window.top.location.re
 try{if(window.parent===window&&/^https?:$/.test(location.protocol))location.replace('index.html#zapis')}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3QgeD0iMSIgeT0iNyIgd2lkdGg9IjYyIiBoZWlnaHQ9IjU2IiByeD0iOSIgZmlsbD0iIzM3NDE1MSIvPjxwYXRoIGQ9Ik0xIDE2IGE5IDkgMCAwIDEgOSAtOSBoNDQgYTkgOSAwIDAgMSA5IDkgdjggaC02MiB6IiBmaWxsPSIjNjBhNWZhIi8+PHJlY3QgeD0iMTMiIHk9IjEiIHdpZHRoPSI3IiBoZWlnaHQ9IjEzIiByeD0iMy41IiBmaWxsPSIjOTRhM2I4Ii8+PHJlY3QgeD0iNDQiIHk9IjEiIHdpZHRoPSI3IiBoZWlnaHQ9IjEzIiByeD0iMy41IiBmaWxsPSIjOTRhM2I4Ii8+PGcgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1IDMyIDQzKSI+PHJlY3QgeD0iMjcuNSIgeT0iMzAiIHdpZHRoPSI5IiBoZWlnaHQ9IjI5IiByeD0iNC41IiBmaWxsPSIjZmJiZjI0Ii8+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMCIgcj0iMTAuNSIgZmlsbD0iI2ZiYmYyNCIvPjxyZWN0IHg9IjI4IiB5PSIxOCIgd2lkdGg9IjgiIGhlaWdodD0iMTIiIHJ4PSIxLjUiIGZpbGw9IiMzNzQxNTEiLz48L2c+PC9zdmc+">
 <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3QgeD0iMSIgeT0iNyIgd2lkdGg9IjYyIiBoZWlnaHQ9IjU2IiByeD0iOSIgZmlsbD0iIzM3NDE1MSIvPjxwYXRoIGQ9Ik0xIDE2IGE5IDkgMCAwIDEgOSAtOSBoNDQgYTkgOSAwIDAgMSA5IDkgdjggaC02MiB6IiBmaWxsPSIjNjBhNWZhIi8+PHJlY3QgeD0iMTMiIHk9IjEiIHdpZHRoPSI3IiBoZWlnaHQ9IjEzIiByeD0iMy41IiBmaWxsPSIjOTRhM2I4Ii8+PHJlY3QgeD0iNDQiIHk9IjEiIHdpZHRoPSI3IiBoZWlnaHQ9IjEzIiByeD0iMy41IiBmaWxsPSIjOTRhM2I4Ii8+PGcgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1IDMyIDQzKSI+PHJlY3QgeD0iMjcuNSIgeT0iMzAiIHdpZHRoPSI5IiBoZWlnaHQ9IjI5IiByeD0iNC41IiBmaWxsPSIjZmJiZjI0Ii8+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMCIgcj0iMTAuNSIgZmlsbD0iI2ZiYmYyNCIvPjxyZWN0IHg9IjI4IiB5PSIxOCIgd2lkdGg9IjgiIGhlaWdodD0iMTIiIHJ4PSIxLjUiIGZpbGw9IiMzNzQxNTEiLz48L2c+PC9zdmc+">
-<link rel="stylesheet" href="zapis/zapis.css?v=571e999f34">
+<link rel="stylesheet" href="zapis/zapis.css?v=419717acee">
 </head>
 <body class="ro">
 <main>
@@ -96,7 +96,7 @@ try{if(window.parent===window&&/^https?:$/.test(location.protocol))location.repl
 <div class="f w2"><label for="fDesc">Комментарий: что нужно сделать, жалоба клиента</label><textarea id="fDesc" maxlength="1000"></textarea></div>
 <div class="f"><label for="fStatus">Статус</label><select id="fStatus"></select></div>
 <div class="f"><label for="fBy">Кто записал</label><input type="text" id="fBy" maxlength="40" readonly tabindex="-1" placeholder="заполнится автоматически"></div>
-<div class="f w2 msgr"><label class="wchk"><input type="checkbox" id="fWarn"><span>Клиент предупреждён</span><small id="fWarnI"></small></label><span class="sp"></span><span class="msgb pe cli"><span class="mseg" role="group" aria-label="Какое сообщение"><button type="button" class="on" data-mt="c">Подтверждение</button><button type="button" data-mt="r">Напоминание</button></span><button type="button" id="fMsgC" title="Скопировать текст по шаблону">Скопировать</button><button type="button" id="fMsgW" title="Открыть WhatsApp с этим текстом">WhatsApp</button></span><small id="fMsgOk" class="msgok"></small></div>
+<div class="f w2 msgr"><span class="msgb pe cli"><span class="msgl">Подтверждение записи:</span><button type="button" id="fMsgC" title="Скопировать текст по шаблону">Скопировать</button><button type="button" id="fMsgW" title="Открыть WhatsApp с этим текстом">WhatsApp</button></span><small id="fMsgOk" class="msgok"></small></div>
 </div>
 <div class="reqn eo"><span class="req">*</span> обязательные поля. Госномер можно указать не полностью.</div>
 <div class="err" id="fErr" role="alert" style="margin-top:8px"></div>
@@ -132,11 +132,11 @@ try{if(window.parent===window&&/^https?:$/.test(location.protocol))location.repl
 
 
 <script src="common.js?v=5607f7a94b"></script>
-<script src="zapis/core.js?v=017322d34c"></script>
-<script src="zapis/table.js?v=e6d24e2f6d"></script>
-<script src="zapis/extra.js?v=4a9a819275"></script>
+<script src="zapis/core.js?v=585d13e4bf"></script>
+<script src="zapis/table.js?v=a8bd95d695"></script>
+<script src="zapis/extra.js?v=e25a2860e4"></script>
 <script src="zapis/users.js?v=0ab5e0b520"></script>
 <script src="zapis/panels.js?v=3e02f5e7fa"></script>
-<script src="zapis/start.js?v=a00f8b89db"></script>
+<script src="zapis/start.js?v=5332fdccaf"></script>
 </body>
 </html>

@@ -17,7 +17,6 @@ function msgFor(b,t,now){var d=b.date?parseIso(b.date):null,bm=splitCar(b),v={'�
 function msgCur(){return collect()}
 function msgOk(t){var e=document.getElementById('fMsgOk');e.textContent=t;clearTimeout(msgOk.t);msgOk.t=setTimeout(function(){e.textContent=''},3500)}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(x){}document.body.removeChild(a);return ok}}
-document.querySelector('.mseg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;msgT=b.dataset.mt;[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)})});
 document.getElementById('fMsgC').onclick=async function(){var t=msgFor(msgCur());msgOk(await copyText(t)?MSG_N[msgT]+' скопировано — вставьте в WhatsApp':'Не удалось скопировать')};
 /* WhatsApp Web. Сайт сам не может управлять чужой вкладкой WhatsApp (защита браузера), поэтому:
    есть расширение «Apex — WhatsApp в одной вкладке» → чат открывается в уже открытой вкладке без перезагрузки;
@@ -25,12 +24,12 @@ document.getElementById('fMsgC').onclick=async function(){var t=msgFor(msgCur())
 function waOpen(phone,text){var url='https://web.whatsapp.com/send?phone='+phone+'&text='+encodeURIComponent(text);
   /* в программе для ПК ссылку перехватывает сама программа и открывает чат в своей панели WhatsApp */
   var dk=false;try{dk=!!(window.apexDesktop||parent.apexDesktop)}catch(e){}
-  function old(){var w=window.open(url,'zapis-whatsapp');try{if(w)w.focus()}catch(e){}msgOk((dk?'Чат открыт в панели WhatsApp':'Чат открыт во вкладке WhatsApp Web')+' — после отправки отметьте «Клиент предупреждён»')}
+  function old(){var w=window.open(url,'zapis-whatsapp');try{if(w)w.focus()}catch(e){}msgOk((dk?'Чат открыт в панели WhatsApp':'Чат открыт во вкладке WhatsApp Web')+' — текст уже вставлен, осталось нажать «Отправить»')}
   if(dk){old();return}
   if(document.documentElement.dataset.apexWa!=='1'){old();return}
   var id=Date.now()+''+Math.random(),done=false;
   function on(e){if(e.source!==window||!e.data||e.data.type!=='APEX_WA_RESULT'||e.data.id!==id)return;done=true;window.removeEventListener('message',on);
-    if(e.data.ok)msgOk('Чат открыт в WhatsApp — после отправки отметьте «Клиент предупреждён»');else old()}
+    if(e.data.ok)msgOk('Чат открыт в WhatsApp — текст уже вставлен, осталось нажать «Отправить»');else old()}
   window.addEventListener('message',on);window.postMessage({type:'APEX_WA_OPEN',id:id,phone:phone,text:text},'*');
   setTimeout(function(){if(!done){window.removeEventListener('message',on);old()}},2000)}
 document.getElementById('fMsgW').onclick=function(){if(!feat('wa'))return;var d=msgCur(),ph=digits(d.phone||'');if(ph.length<10){msgOk('Сначала укажите телефон клиента');return}
@@ -108,7 +107,7 @@ function obShell(k){try{if(window.parent!==window&&parent.showTab&&parent.docume
 /* «Записать» из обращения: переходим в таблицу записи, внизу — плашка с клиентом; карточка открывается, когда выберут время */
 function obBook(id){var o=state.o&&state.o[id];if(!obCanAct(o)||!can('edit'))return 'Нет прав записывать';  obPending=o.id;obBanUpd();obShell('zapis');return ''}
 function obFill(o){var bm={brand:o.brand==='Другое'?'':o.brand,model:o.model};
-  sv('fClient',o.client||'');if(o.phone)setPhone(o.phone);sv('fBrand',bm.brand||'');sv('fModel',bm.model||'');fillModels();var tyOk=TYPES.some(function(x){return x.k===o.wk});if(tyOk){setType(o.wk);tonClose()}if(o.year)sv('fYear',o.year);sv('fDesc',tyOk?(o.desc||''):[o.why,o.desc].filter(Boolean).join(': '));if(o.way==='WhatsApp'||o.way==='Instagram')setSrc('online');else if(o.way==='Визит')setSrc('visit');else setSrc('call')}
+  sv('fClient',o.client||'');if(o.phone)setPhone(o.phone);sv('fBrand',bm.brand||'');sv('fModel',bm.model||'');fillModels();var tyOk=TYPES.some(function(x){return x.k===o.wk});if(tyOk){setType(o.wk);tonClose();fAutoLen()}if(o.year)sv('fYear',o.year);sv('fDesc',tyOk?(o.desc||''):[o.why,o.desc].filter(Boolean).join(': '));if(o.way==='WhatsApp'||o.way==='Instagram')setSrc('online');else if(o.way==='Визит')setSrc('visit');else setSrc('call')}
 function obBanUpd(){var el=document.getElementById('obBan'),o=obPending&&state.o&&state.o[obPending];if(o&&(o.del||o.st==='done'||!(KEY&&me()))){obPending=null;o=null}
   if(!o){el.hidden=true;return}var car=[o.brand,o.model,o.year].filter(Boolean).join(' ');
   document.getElementById('obBanT').innerHTML='<b>Запись по обращению № '+(o.n||'')+'</b>'+esc([noCli()?'':o.client,noCli()?'':o.phone,car,o.why].filter(Boolean).map(function(x){return ' · '+x}).join(''))+'<span class="obh"> — дважды нажмите на свободное время, данные клиента подставятся сами</span>';el.hidden=false}
@@ -246,7 +245,6 @@ function cfFormNote(){var el=document.getElementById('fCf');if(!el)return;var c=
   el.hidden=false}
 /* сохранение формы, когда запись изменили или удалили, пока она была открыта */
 async function cfForm(d,cur0){var who=cur0.ub||'другой сотрудник',r;
-  if(document.getElementById('fWarn').checked){d.wn=fBase.wn||now();d.wnb=fBase.wn?(fBase.wnb||''):me().name}
   if(cur0.del){r=await pwDialog('Запись удалил(а) '+who,{info:true,ask:true,esc:'esc',body:'Пока вы правили запись, её удалили. Сохранить вашу версию? Запись вернётся.',okT:'Сохранить мою',noT:'Не сохранять'});
     if(r==='esc')return;if(!r){fBase=null;fClose();return}
     state.b[edId]=JSON.parse(JSON.stringify(fBase));fBase=null;fCommit(d,true);return}
